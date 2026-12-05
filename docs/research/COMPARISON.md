@@ -9,6 +9,14 @@ One row per candidate, from all lanes. Merge duplicates (same physics, different
 | R3 | **Dark vessels, Danish straits**: S1 detections unmatched by DMA AIS | rhat27 B1 | 2: DTU OpenOceanWatch already does this ([DTU](https://www.dtu.dk/english/newsarchive/2026/06/free-tool-reveals-hidden-ships-in-danish-waters)) | 4: Paolo et al. Nature 2024 method | 5: verified | 5 | 4 | 4 | one day S1 × AIS match rate | [lane B](rhat27/2026-12-05-all-lanes/lane_B_maritime_industrial.md) |
 | R4 | **GERD storage through clouds**: S1 shoreline + pre-flood DEM hypsometry | rhat27 A1 | 4 | 2: 2–4 m threshold sensitivity vs ~2 m needed | 3: S1/DEM verified; DAHITI needs a login | 3 | 4 | 2 | full-res level vs DAHITI altimetry < 2 m, hour 3 | [lane A](rhat27/2026-12-05-all-lanes/lane_A_water_climate_land.md) |
 | R5 | **Central Valley subsidence as a groundwater meter** (OPERA DISP-S1 + GNSS) | rhat27 A2 | 2 | 5: 1.16 m at GNSS station CRCN | 3: Earthdata login | 3 | 3 | 4 | OPERA vs GNSS at 3 stations | [lane A](rhat27/2026-12-05-all-lanes/lane_A_water_climate_land.md) |
+| R6 | **Fossil groundwater pumped at East Oweinat**: Landsat thermal energy balance → ET ≈ abstraction (no rain) per pivot, 2013–2026 | fabianfrankwerner (lane A notes) | 3 | 2: model-vs-model only (WaPOR AETI); irrigation efficiency unknown | 4: Landsat C2 L2 `lwir11` verified (20 scenes 2026, 29 in 2013); WaPOR API no key, 2025 raster is 10.1 GB | 3: per-pivot fan-out | 3 | 3 | pivot ET vs WaPOR AETI, hour 3 | [notes](fabianfrankwerner/2026-12-06-lane-scan/notes/lane_A_water_climate_land.md) |
+
+### Notes from fabianfrankwerner (2026-12-06)
+
+- **R1:** a fresh co-located pair is verified, no login needed. Sentinel-2 `S2A_MSIL2A_20261128T102311_R065_T32UPG` (Great Belt, 8.5% cloud) with DMA `aisdk-2026-11-28.zip`. Prior ship validation (Heiselberg 2019) covers **3 ships** only, so validating hundreds is the contribution. Details: [B.md](B.md).
+- **R1 region:** the NOAA MarineCadastre 2025 index returned 404, and so did a HEAD on a 2024 file (2026-12-06). Confirm the InPort `.zst` URL before choosing US waters. DMA works today.
+- **R3/R4:** Planetary Computer `sentinel-1-rtc` reports `msft:requires_account: true`, but a signed HEAD returned 200 in another query. Test once before relying on RTC; `sentinel-1-grd` is the fallback.
+- **R2:** mean F1 0.74 and r = 0.82 (Fisser 2022) are **[reported]**; the MDPI page returned 403. Read the PDF before quoting.
 
 ## Finalists for discussion
 
