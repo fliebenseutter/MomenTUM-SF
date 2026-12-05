@@ -1,7 +1,7 @@
 # Research C: Physics-based inference and Chalk capabilities
 
 Lane C, written 2026-12-05. Chalk platform checks were out of scope for this lane; the "Chalk role" lines are proposals only.
-Scratch files are in `docs/research/scripts/laneC/` (scripts only; data, PDFs and query outputs were not committed): the papers as PDF/TXT, `s2crop.py`, `ash.py`, the PNG crops and `s2.json`.
+Scratch files are in `docs/research/rhat27/2026-12-05-all-lanes/scripts/laneC/` (scripts only; data, PDFs and query outputs were not committed): the papers as PDF/TXT, `s2crop.py`, `ash.py`, the PNG crops and `s2.json`.
 Labels: [verified] means I opened the source or ran the check, with the link or command given. [reported] means a secondary source I did not check. [speculation] means my own guess.
 
 ---
@@ -37,7 +37,7 @@ Sentinel-2 records its bands at slightly different times. A moving truck or airc
 ### Datasets
 | Dataset | Link | License | Spatial/temporal res | Coverage | Volume | Access verified? |
 |---|---|---|---|---|---|---|
-| Sentinel-2 L2A COGs (Earth Search) | https://earth-search.aws.element84.com/v1 , `s3://sentinel-cogs` | Copernicus open | 10 m (B02/B03/B04), revisit 2-5 d | global land, 2015- | about 100 MB per band per tile; a road-buffer read is about 1% of that | **Yes, 2026-12-05.** STAC search over the Munich bbox, Jun-Sep 2026, cloud <5%, returned 37 items. Read 120x120 px windows of B02/B03/B04 from `S2A_32UPU_20260926_0_L2A` with rasterio over HTTP range requests, no full download. The A9 crop ([`img/s2_a9_vehicle_rainbow.png`](img/s2_a9_vehicle_rainbow.png)) shows multicoloured vehicle speckles on the motorway that are absent off-road. Item properties: `s2:processing_baseline 05.13`, `earthsearch:boa_offset_applied: True`, raster offset -0.1. |
+| Sentinel-2 L2A COGs (Earth Search) | https://earth-search.aws.element84.com/v1 , `s3://sentinel-cogs` | Copernicus open | 10 m (B02/B03/B04), revisit 2-5 d | global land, 2015- | about 100 MB per band per tile; a road-buffer read is about 1% of that | **Yes, 2026-12-05.** STAC search over the Munich bbox, Jun-Sep 2026, cloud <5%, returned 37 items. Read 120x120 px windows of B02/B03/B04 from `S2A_32UPU_20260926_0_L2A` with rasterio over HTTP range requests, no full download. The A9 crop ([`rhat27/2026-12-05-all-lanes/img/s2_a9_vehicle_rainbow.png`](rhat27/2026-12-05-all-lanes/img/s2_a9_vehicle_rainbow.png)) shows multicoloured vehicle speckles on the motorway that are absent off-road. Item properties: `s2:processing_baseline 05.13`, `earthsearch:boa_offset_applied: True`, raster offset -0.1. |
 | BASt hourly counts per station (motorways) | https://www.bast.de/videos/2025_A_S.zip (also `YYYY_B_S.zip`, 2003-2025) | attribution to BASt requested; no formal licence found | hourly, about 1,900 permanent stations [reported] | Germany | 2025 A: 267.5 MB | **HEAD only:** 200 OK, 267,533,108 bytes, last-modified 2026-12-02. Contents not opened; truck-class columns [reported]. |
 | OSM roads | Overpass / Geofabrik | ODbL | vector | global | small per AOI | not checked (standard) |
 | ADS-B for aircraft validation: adsb.lol daily globe history | https://github.com/adsblol/globe_history_2026/releases | ODbL [reported] | 1 s-ish | global, volunteer receivers | about 3.5 GB/day (2 tar parts) | **Release listing verified** (tag v2026.12.04, parts of 2.0 GB + 1.5 GB). Not downloaded. |
