@@ -72,7 +72,7 @@ The PR template asks for purpose, changes, checks and handover notes. Merge smal
 
 **Review and merge.** By default, a PR is reviewed by a fresh `pr-reviewer` agent and then auto-merged with `gh pr merge <n> --auto --squash --delete-branch`. In Claude Code, `/land-pr` does all of this; see "PR review and auto-merge" in `AGENTS.md`. A human teammate still reviews PRs that touch shared files, someone else's files or the decision log, and PRs whose CI is failing.
 
-**Guardrails.** CI (`.github/workflows/ci.yml`) runs `scripts/ci/check_repo.py` on every PR. It catches secrets, files over 5 MB and data artifacts, so run it locally first with `uv run python scripts/ci/check_repo.py --base origin/main`. In Claude Code, the `.claude/hooks/guard.py` hook also blocks:
+**Guardrails.** CI (`.github/workflows/ci.yml`, added in a follow-up PR) runs `scripts/ci/check_repo.py` on every PR. It catches secrets, files over 5 MB and data artifacts, so run it locally first with `uv run python scripts/ci/check_repo.py --base origin/main`. In Claude Code, the `.claude/hooks/guard.py` hook also blocks:
 - commits and pushes to `main`;
 - force-pushes;
 - `--admin` merges;

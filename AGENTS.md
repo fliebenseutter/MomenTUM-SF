@@ -2,7 +2,7 @@
 
 These rules apply to every coding agent in this repo: Claude Code, Codex, Cursor, Copilot and Devin. Claude Code loads this file through the `@AGENTS.md` import in `CLAUDE.md`, and the Chalk guide that follows it there has lower precedence. Context and decisions: `docs/PROJECT.md`. Git workflow: `CONTRIBUTING.md`.
 
-**Goal: ship small, correct increments fast.** Agents work autonomously within the guardrails below. Hooks in `.claude/hooks/` and CI in `.github/workflows/` enforce the hard limits; the rest is up to you.
+**Goal: ship small, correct increments fast.** Agents work autonomously within the guardrails below. The Claude Code hook `.claude/hooks/guard.py` enforces the hard limits, and so will CI (`.github/workflows/ci.yml`, pending a token with `workflow` scope) once it is added. The rest is up to you.
 
 ## Fast loop
 
@@ -15,6 +15,8 @@ uv run python scripts/ci/check_repo.py      # same repo hygiene check as CI
 chalk lint --local                          # once Chalk code exists
 chalk apply --branch <github-user>-<topic>  # your own Chalk branch only
 ```
+
+In Windows PowerShell 5.1, `&&` does not exist: run the commands one by one or join them with `;`.
 
 Then land the PR with the `land-pr` skill (`/land-pr` in Claude Code), or follow **PR review and auto-merge** below by hand. Merge every 30–90 minutes. Do not let branches drift.
 
@@ -33,7 +35,7 @@ Parallel agents on one machine each get their own worktree: `claude -w <task>` (
 
 ## PR review and auto-merge (default)
 
-Every PR you open gets an independent code review and then auto-merge. You do not wait for a human, except in the cases listed at the end of this section. `main` requires a PR and squash merges but no approvals, so the review subagent and CI are the gate. Never skip them.
+Every PR you open gets an independent code review and then auto-merge. You do not wait for a human, except in the cases listed at the end of this section. `main` requires a PR and squash merges but no approvals, so the review subagent is the gate until CI becomes a required check. Never skip it.
 
 1. **Review with a new subagent every time.** In Claude Code, use the `pr-reviewer` agent. Start it fresh; it must not have seen your reasoning. Give it only the PR number. It reads `gh pr diff <n>` and `gh pr view <n>` itself, and you do not pass it your conclusions. It checks:
    - **Code:** correctness bugs, and these rules.
@@ -41,7 +43,7 @@ Every PR you open gets an independent code review and then auto-merge. You do no
    - **All PRs:** secrets, data or large files.
 2. **Fix and review again.** Fix every blocking finding, push, and start a *new* reviewer. Repeat until it reports no blocking findings. Do not reuse the previous reviewer or mark your own findings as resolved.
 3. **Record the review.** Post the reviewer's final summary on the PR with `gh pr comment <n>`. GitHub does not let you approve your own PR, so this comment is the review record.
-4. **Enable auto-merge:** `gh pr merge <n> --auto --squash --delete-branch`. Never use `--admin` or bypass the ruleset.
+4. **Enable auto-merge:** `gh pr merge <n> --auto --squash --delete-branch`. Never use `--admin` or bypass the ruleset. Until a required status check exists, GitHub can leave an auto-merge request pending with `mergeStateStatus: CLEAN`. In that case, after a clean review, merge with `gh pr merge <n> --squash --delete-branch`.
 
 **Wait for a human teammate instead of auto-merging** when the PR:
 - changes shared files (`pyproject.toml`, `uv.lock`, `chalk.yaml`, shared schemas or feature definitions, `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `.claude/settings.json`, `.claude/hooks/`, `.github/`);

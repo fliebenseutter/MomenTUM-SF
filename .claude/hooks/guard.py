@@ -54,7 +54,8 @@ def check_push(seg: str, cwd: str) -> str | None:
     for ref in args[1:]:  # args[0] is the remote
         if ref.split(":")[-1].removeprefix("refs/heads/") in PROTECTED_BRANCHES:
             return "Pushing to main is blocked. Push your branch and open a PR."
-    if len(args) <= 1 and current_branch(cwd) in PROTECTED_BRANCHES:
+    bare_or_head = len(args) <= 1 or all(r in ("HEAD", "@") for r in args[1:])
+    if bare_or_head and current_branch(cwd) in PROTECTED_BRANCHES:
         return "You are on main. Create a branch (git switch -c feat/<user>/<task>) and push that."
     return None
 
@@ -81,14 +82,30 @@ def check_commit(cwd: str) -> str | None:
     return None
 
 
-def check_segment(seg: str, cwd: str) -> str | None:
+QUOTED = re.compile(r"\"(?:\\.|[^\"\\])*\"|'[^']*'")
+
+
+def normalize(seg: str) -> str:
+    """Canonical form: drop `&`/`env` prefixes, `git.exe` -> `git`, and `git -C <dir>` / `-c k=v` options."""
     s = seg.strip()
+    s = re.sub(r"^(&\s*|env\s+(\w+=\S+\s+)*)", "", s)
+    s = re.sub(r"^(\S*[\\/])?git(\.exe)?(?=\s)", "git", s, flags=re.IGNORECASE)
+    s = re.sub(r"^git((\s+-C\s+\S+)|(\s+-c\s+\S+))+", "git", s)
+    return s
+
+
+def check_segment(seg: str, cwd: str) -> str | None:
+    s = normalize(seg)
     low = s.lower()
     if re.match(r"^git\s+push\b", low):
+        if "--mirror" in low.split():
+            return "git push --mirror can overwrite every remote branch, including main."
         return check_push(s, cwd)
     if re.match(r"^git\s+commit\b", low):
         return check_commit(cwd)
-    if re.match(r"^git\s+reset\s+.*--hard\b", low) or re.match(r"^git\s+clean\s+-\w*f", low):
+    if re.match(r"^git\s+reset\s+.*--hard\b", low) or (
+        re.match(r"^git\s+clean\b", low) and re.search(r"\s-(\w*f\w*)\b|\s--force\b", low)
+    ):
         return "git reset --hard / git clean -f discard work. Ask the user first."
     if re.match(r"^gh\s+pr\s+merge\b", low) and "--admin" in low:
         return "gh pr merge --admin bypasses the ruleset. Use --auto --squash."
@@ -104,6 +121,9 @@ def main() -> int:
         return 0
     command = (payload.get("tool_input") or {}).get("command") or ""
     cwd = payload.get("cwd") or "."
+    # Quoted text (commit messages, PR bodies) is data, not commands: blank it before splitting.
+    command = re.sub(r"""&?\s*["'][^"']*[\\/]git(\.exe)?["'](?=\s)""", "git", command, flags=re.IGNORECASE)
+    command = QUOTED.sub('""', command)
     for seg in SEPARATORS.split(command):
         reason = check_segment(seg, cwd)
         if reason:

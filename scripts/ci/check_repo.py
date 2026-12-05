@@ -19,7 +19,6 @@ import sys
 from pathlib import Path
 
 MAX_BYTES = 5 * 1024 * 1024  # 5 MiB; fixtures should stay < 1 MB
-FIXTURE_DIRS = ("data/fixtures/", "tests/fixtures/")
 
 FORBIDDEN_NAMES = re.compile(
     r"(^|/)(\.env(\..*)?|\.chalk\.yml|\.netrc|credentials[^/]*\.json|service-account[^/]*\.json|id_rsa|id_ed25519)$",
@@ -50,7 +49,7 @@ def check_paths(paths: list[str], root: Path = Path(".")) -> list[str]:
         p = root / rel
         if not p.is_file():
             continue
-        in_fixtures = any(rel.startswith(d) or f"/{d}" in rel for d in FIXTURE_DIRS)
+        in_fixtures = "fixtures" in rel.split("/")[:-1]  # same rule as `!**/fixtures/**` in .gitignore
         if FORBIDDEN_NAMES.search(rel) and not ALLOWED_NAMES.search(rel):
             problems.append(f"{rel}: credentials/env file")
             continue
