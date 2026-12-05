@@ -68,7 +68,15 @@ git push -u origin HEAD
 gh pr create --fill --base main # or use the link git prints after the push
 ```
 
-The PR template asks for purpose, changes, checks and handover notes. Ask one teammate to review. Merge small PRs quickly and do not let them pile up.
+The PR template asks for purpose, changes, checks and handover notes. Merge small PRs quickly and do not let them pile up.
+
+**Review and merge.** By default, a PR is reviewed by a fresh `pr-reviewer` agent and then auto-merged with `gh pr merge <n> --auto --squash --delete-branch`. In Claude Code, `/land-pr` does all of this; see "PR review and auto-merge" in `AGENTS.md`. A human teammate still reviews PRs that touch shared files, someone else's files or the decision log, and PRs whose CI is failing.
+
+**Guardrails.** CI (`.github/workflows/ci.yml`) runs `scripts/ci/check_repo.py` on every PR. It catches secrets, files over 5 MB and data artifacts, so run it locally first with `uv run python scripts/ci/check_repo.py --base origin/main`. In Claude Code, the `.claude/hooks/guard.py` hook also blocks:
+- commits and pushes to `main`;
+- force-pushes;
+- `--admin` merges;
+- mainline `chalk apply`.
 
 ### After your PR is merged
 
@@ -80,6 +88,8 @@ git push origin --delete research/<github-user>/<topic>   # if GitHub did not de
 ```
 
 ## Several agents on one machine
+
+In Claude Code, `claude -w <task>` creates a worktree under `.claude/worktrees/<task>/` (git-ignored) on its own branch. Otherwise:
 
 Each concurrent agent gets its own worktree and branch, so agents do not overwrite each other's working files:
 

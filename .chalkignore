@@ -28,3 +28,12 @@ idea
 # Git artifacts
 .git
 .github
+
+# --- Team additions: not needed in Chalk deployments ---
+.claude
+.cursor
+docs
+scripts/ci
+AGENTS.md
+CLAUDE.md
+CONTRIBUTING.md
