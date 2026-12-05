@@ -1,7 +1,7 @@
 # Research synthesis: ranked comparison and three finalists
 
 **Status:** Phase 1 research done on 2026-12-05. **No project has been selected.** This is a recommendation for the team to grill and decide on (Phase 2).
-**Inputs:** [lane A](lane_A_water_climate_land.md) (water/climate/land), [lane B](lane_B_maritime_industrial.md) (maritime/industrial), [C.md](../../C.md) (physics observables + Chalk checks). All three lanes were researched in one session by rhat27 with Claude Code and parallel research agents, so the A and B owners should review their lane notes and correct them.
+**Inputs:** [lane A](lane_A_water_climate_land.md) (water/climate/land), [lane B](lane_B_maritime_industrial.md) (maritime/industrial), [lane C](lane_C_physics_and_chalk.md) (physics observables + Chalk checks). All three lanes were researched in one session by rhat27 with Claude Code and parallel research agents, so the A and B owners should review their lane notes and correct them.
 
 > **Update (2026-12-05, after reading [Ferdinand's scan](../../fliebenseutter/2026-12-05-unconventional-scan/summary.md)).**
 >
@@ -44,7 +44,7 @@ Dropped or demoted with reasons in the lane notes: contrails→flights (C2; Goog
 - User and decision: coast guard or maritime analyst (#1), freight economist (#2), water negotiator or downstream planner (#3)?
 - Validation standard: what match rate, speed RMSE or km³ error makes the demo credible?
 - Scope: one strait × 1–2 weeks (#1) or one motorway corridor × one summer (#2)?
-- Chalk: who owns the first mainline deploy? None exists yet; see the Chalk checks in [C.md](../../C.md#chalk-capability-checks). Which GPU types does **Settings > Quotas** show?
+- Chalk: who owns the first mainline deploy? None exists yet; see the Chalk checks in [lane C](lane_C_physics_and_chalk.md#chalk-capability-checks). Which GPU types does **Settings > Quotas** show?
 
 ## Open blockers (all lanes)
 
