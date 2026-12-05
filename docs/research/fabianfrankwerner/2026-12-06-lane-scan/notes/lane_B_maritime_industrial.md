@@ -8,18 +8,18 @@ Research pass on 2026-12-06. Data checks were run live. Paper figures come from 
 
 - **Danish Maritime Authority (DMA) AIS**
   - The download page, aisdata.ais.dk, is a JavaScript listing over the S3 bucket `http://aisdata.ais.dk.s3.eu-central-1.amazonaws.com/`. List it with `?list-type=2&prefix=aisdk-2026-11`.
-  - There is one zip per day, about 570–880 MB. Coverage runs from 2006 to **`aisdk-2026-12-02.zip`**, so the archive lags real time by about 4 days. Every day from Nov 20 to Dec 2, 2026 was confirmed present.
+  - Recent files are one zip per day, about 570–630 MB (567–629 MB observed for 2026-11-17 to 12-02); the oldest years are monthly files. Coverage runs from 2006 to **`aisdk-2026-12-02.zip`**, so the archive lags real time by about 4 days. Every day from Nov 20 to Dec 2, 2026 was confirmed present.
   - Each zip holds a CSV with 26 columns, including Timestamp, MMSI, Lat/Lon, SOG, COG, **Heading**, Ship type, Width, Length, **Draught**, Destination, and the GPS antenna offsets A–D. That gives ground truth for heading, speed and length.
   - No login is needed. **The licence text was not found on the page; check it before use.**
 - **NOAA MarineCadastre AIS**
-  - The 2024 index (`coast.noaa.gov/htdata/CMSP/AISDataHandler/2024/index.html`) lists 365 daily zips.
+  - The 2024 index (`coast.noaa.gov/htdata/CMSP/AISDataHandler/2024/index.html`) lists daily zips (2024 was a leap year, so expect 366; count not rechecked).
   - The 2025 index returns 404, and a HEAD request on a 2024 file also returned 404, so the URL pattern is unverified.
   - DMA is the better source for today.
 - **Planetary Computer STAC, Great Belt** (bbox `[10.5, 55.0, 11.2, 55.6]`)
 
 | Collection | Scenes found |
 |---|---|
-| Sentinel-2 L2A | **`S2A_MSIL2A_20261128T102311_R065_T32UPG`** (cloud 8.5%, 10:23 UTC); S2B T32UPG 2026-11-21 (cloud 2.5%); T32UPG/UPF 2025-06-14 (cloud 0.008%) and 2025-06-12 (cloud 0.3%) |
+| Sentinel-2 L2A | **`S2A_MSIL2A_20261128T102311_R065_T32UPG_20261128T151506`** (cloud 8.5%, 10:23 UTC); S2B T32UPG 2026-11-21 (cloud 2.5%); T32UPG/UPF 2025-06-14 (cloud 0.008%) and 2025-06-12 (cloud 0.3%) |
 | Sentinel-1 GRD IW VV+VH | **S1C 2026-12-02 05:24 UTC**; S1D 2026-12-01 05:32; S1C 2026-11-30 05:40 and 16:52 |
 
   - Every scene date above has a DMA daily file, so AIS and imagery overlap in both time and place.
@@ -47,7 +47,7 @@ Research pass on 2026-12-06. Data checks were run live. Paper figures come from 
 
   - Speed is the position shift divided by the time offset; heading is the direction of the shift.
   - Over about 1 s, a ship at 10 m/s moves 10 m, which is one 10 m pixel. Slow ships therefore need the shift measured to a fraction of a pixel.
-- **Evidence:** Heiselberg 2019, *Sensors* 19:2873 ([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC6651096/), doi:10.3390/s19132873, peer-reviewed), using L2A over the Øresund.
+- **Evidence:** Heiselberg 2019, *Sensors* 19:2873 ([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC6651096/), doi:10.3390/s19132873, peer-reviewed), using L2A imagery (the paper uses Øresund and Channel scenes; where each ship example was taken is not stated).
 
 | Ship | Image estimate | AIS | Note |
 |---|---|---|---|

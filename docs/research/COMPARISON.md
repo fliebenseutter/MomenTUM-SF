@@ -13,7 +13,7 @@ One row per candidate, from all lanes. Merge duplicates (same physics, different
 
 ### Notes from fabianfrankwerner (2026-12-06)
 
-- **R1:** a fresh co-located pair is verified, no login needed. Sentinel-2 `S2A_MSIL2A_20261128T102311_R065_T32UPG` (Great Belt, 8.5% cloud) with DMA `aisdk-2026-11-28.zip`. Prior ship validation (Heiselberg 2019) covers **3 ships** only, so validating hundreds is the contribution. Details: [B.md](B.md).
+- **R1:** a fresh co-located pair is verified, no login needed. Sentinel-2 `S2A_MSIL2A_20261128T102311_R065_T32UPG_20261128T151506` (Great Belt, 8.5% cloud) with DMA `aisdk-2026-11-28.zip`. Prior ship validation (Heiselberg 2019) covers **3 ships** only, so validating hundreds is the contribution. Details: [B.md](B.md).
 - **R1 region:** the NOAA MarineCadastre 2025 index returned 404, and so did a HEAD on a 2024 file (2026-12-06). Confirm the InPort `.zst` URL before choosing US waters. DMA works today.
 - **R3/R4:** Planetary Computer `sentinel-1-rtc` reports `msft:requires_account: true`, but a signed HEAD returned 200 in another query. Test once before relying on RTC; `sentinel-1-grd` is the fallback.
 - **R2:** mean F1 0.74 and r = 0.82 (Fisser 2022) are **[reported]**; the MDPI page returned 403. Read the PDF before quoting.

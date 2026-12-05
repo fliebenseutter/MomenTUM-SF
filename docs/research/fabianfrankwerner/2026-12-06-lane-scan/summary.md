@@ -9,7 +9,7 @@
 Three independent scans have now reached the same lead idea: this run, [rhat27's](../../rhat27/2026-12-05-all-lanes/summary.md) and [fliebenseutter's](../../fliebenseutter/2026-12-05-unconventional-scan/summary.md). Sentinel-2 records its colour bands up to about 2 s apart. One "still" image therefore holds each moving ship's speed and heading, which we can check against what the ship reports over AIS. **The lead remains "Rainbow Ghosts", the kinematic AIS check (COMPARISON R1).** This run adds:
 
 - **A fresh, verified scene pair that overlaps in place and time, with no logins** **[verified]**:
-  - Sentinel-2 `S2A_MSIL2A_20261128T102311_R065_T32UPG` (Great Belt, 8.5% cloud, 10:23 UTC) together with DMA `aisdk-2026-11-28.zip`.
+  - Sentinel-2 `S2A_MSIL2A_20261128T102311_R065_T32UPG_20261128T151506` (Great Belt, 8.5% cloud, 10:23 UTC) together with DMA `aisdk-2026-11-28.zip`.
   - Sentinel-1 S1C 2026-12-02 05:24 UTC together with DMA `aisdk-2026-12-02.zip`. The DMA archive runs to 2026-12-02, so it is about 4 days behind.
 - **How thin the prior validation is** **[verified]**: Heiselberg 2019 checked ship speed against AIS for **3 ships** (15±1 vs 15 kph; 30±4 vs 25 kph; 29±3 vs 30 kph) and says more cases are needed. Checking hundreds of ships, with error bars, is our contribution.
 - **One new water candidate**: fossil groundwater pumping at East Oweinat (row R6 in COMPARISON).
@@ -26,7 +26,7 @@ Three independent scans have now reached the same lead idea: this run, [rhat27's
 
 | Rank | Candidate | COMPARISON row | Verdict |
 |---|---|---|---|
-| 1 | Kinematic AIS check: ship speed and heading from Sentinel-2 band lag vs AIS | R1 | **Lead.** Data verified; kill test in hour 1 |
+| 1 | Kinematic AIS check: ship speed and heading from Sentinel-2 band lag vs AIS | R1 | **Lead.** Data verified; kill test starts hour 1, go/no-go by hour 5 (R1) |
 | 2 | Dark-vessel layer: Sentinel-1 detections × DMA AIS | R3 | Supporting layer only (DTU prior art) |
 | 3 | GERD storage ledger: Sentinel-1 shoreline + pre-flood DEM | R4 | Runner-up. Strong story; error bars and RTC access unresolved |
 | 4 | Truck freight index from band-lag streaks | R2 | Extension: "one trick, any moving thing" |
@@ -66,6 +66,8 @@ Three independent scans have now reached the same lead idea: this run, [rhat27's
 - **Rejected:** data-centre heat, snow on roofs, building heights from shadows. Free images are too blurry for these.
 
 ## Proposed workstreams if R1 is chosen
+
+**Proposal only, not agreed by the team.**
 
 - **A (fliebenseutter):** detection, sub-pixel shift measurement, validation against AIS.
 - **B (fabianfrankwerner):** Chalk features (`Vessel`, `Detection`), AIS-ingest Sandbox, shift-measurement Function fanned out per tile.

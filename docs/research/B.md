@@ -33,14 +33,14 @@
 ### Evidence
 - **Heiselberg 2019, *Sensors* 19:2873** (doi:10.3390/s19132873) **[verified]**: image speed vs AIS for 3 ships: 15±1 vs 15 kph; 30±4 vs 25 kph (after wake correction); 29±3 vs 30 kph. The author says many more cases are needed. **Our contribution: hundreds of ships, with error bars.**
 - **Global Fishing Watch** calls its Sentinel-2 speed estimates "rough" ([docs](https://globalfishingwatch.github.io/GFW_technical_documentation/files/s2-vessel-detections.html)) **[verified]**. Ai2/Skylight estimate speed with machine learning ([arXiv 2312.03207](https://arxiv.org/abs/2312.03207), preprint) **[reported]**.
-- **rhat27 pilot:** 4 of 11 clean fits at about 12 kn (~0.6 px shift) ([lane B](rhat27/2026-12-05-all-lanes/lane_B_maritime_industrial.md)). The signal is near the noise for slow ships.
+- **rhat27 pilot:** 4 of 11 clean fits; the one example clean fit was about 27 kn and is unvalidated. rhat27 separately estimates the shift at 12 kn as only ~0.62 px **[speculation, theoretical]** ([lane B](rhat27/2026-12-05-all-lanes/lane_B_maritime_industrial.md)). The signal is near the noise for slow ships.
 
 ### Datasets
 | Dataset | Link | License | Spatial/temporal resolution | Coverage | Volume | Access verified? (how, when) |
 |---|---|---|---|---|---|---|
-| Sentinel-2 L2A | Planetary Computer STAC `sentinel-2-l2a` | Copernicus open | 10 m; every 2–5 days | Great Belt `T32UPG` | ~1 GB/scene; read COG windows | **[verified]** 2026-12-06: `S2A_MSIL2A_20261128T102311_R065_T32UPG` (8.5% cloud), S2B 2026-11-21 (2.5%) |
+| Sentinel-2 L2A | Planetary Computer STAC `sentinel-2-l2a` | Copernicus open | 10 m; every 2–5 days | Great Belt `T32UPG` | ~1 GB/scene; read COG windows | **[verified]** 2026-12-06: `S2A_MSIL2A_20261128T102311_R065_T32UPG_20261128T151506` (8.5% cloud), S2B 2026-11-21 (2.5%) |
 | Sentinel-2 L1C | Earth Search `sentinel-2-l1c` | Copernicus open | 10 m | global | same | **[verified]** item `S2A_32UPF_20250612_0_L1C` exists; not on Planetary Computer |
-| DMA AIS | `http://aisdata.ais.dk.s3.eu-central-1.amazonaws.com/` (`?list-type=2&prefix=aisdk-2026-11`) | **not checked** | 2–10 s per ship; daily zips | Danish waters, 2006 → 2026-12-02 | ~570–880 MB/day | **[verified]** listing 2026-12-06; daily files Nov 20 – Dec 2 present; 26 columns incl. SOG, COG, Heading, Length, Draught |
+| DMA AIS | `http://aisdata.ais.dk.s3.eu-central-1.amazonaws.com/` (`?list-type=2&prefix=aisdk-2026-11`) | **not checked** | 2–10 s per ship; daily zips | Danish waters, 2006 → 2026-12-02 | ~570–630 MB/day | **[verified]** listing 2026-12-06; daily files Nov 20 – Dec 2 present; 26 columns incl. SOG, COG, Heading, Length, Draught |
 | NOAA MarineCadastre AIS | `coast.noaa.gov/htdata/CMSP/AISDataHandler/` | public domain **[reported]** | 1 min | US waters | ~daily zips | **Not working:** 2025 index 404, a 2024 file HEAD 404 (2026-12-06). Check [InPort 77594](https://www.fisheries.noaa.gov/inport/item/77594) |
 
 ### Confounders, uncertainty, validation
@@ -73,7 +73,7 @@
   - DMA licence not checked.
   - Whether L1C keeps more sub-pixel detail than L2A is untested.
   - The novelty of using band lag as an AIS-consistency check is unverified.
-- **Recommendation: pursue (lead).** Three independent scans reached this idea. The data is open and overlaps in time and place. The ground truth is dense and independent. The kill test can run in the first hour.
+- **Recommendation: pursue (lead).** Three independent scans reached this idea. The data is open and overlaps in time and place. The ground truth is dense and independent. The kill test can start in hour 1; COMPARISON R1 sets the go/no-go deadline at hour 5.
 
 ---
 

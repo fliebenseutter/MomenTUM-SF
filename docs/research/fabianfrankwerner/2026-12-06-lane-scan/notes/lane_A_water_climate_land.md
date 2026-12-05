@@ -9,13 +9,13 @@ Research pass on 2026-12-06. Planetary Computer STAC queries were run live; noth
 ### 1. GERD storage and release ledger (top pick for this lane)
 
 - **What it reveals:** an independent estimate, roughly every 6 days, of how much water the Grand Ethiopian Renaissance Dam (GERD) stored or released, from all-weather Sentinel-1 SAR plus pre-impoundment terrain. Users are Sudan's Roseires dam operators and civil protection, who would get an independent upstream signal for pre-releases and evacuation warnings.
-- **Why it matters now:** GERD reached full pool on 10 Sep 2025. Sudan flooded in late September and early October 2025. Egypt called Ethiopia's releases "reckless"; Ethiopia says the dam absorbed the flood.
+- **Why it matters now:** GERD reached full pool on 10 Sep 2025. Sudan flooded in late September and early October 2025. Egypt called Ethiopia's releases "reckless"; Ethiopia says the dam absorbed the flood **[reported: news sources below, not independently checked]**.
   - [Ahram](https://english.ahram.org.eg/NewsContent/1/1234/554319/Egypt/Foreign-Affairs/Egypt-accuses-Ethiopia-of-%E2%80%98reckless%E2%80%99-GERD-manageme.aspx)
   - [Africanews](https://www.africanews.com/2025/10/04/egypt-accuses-ethiopia-of-reckless-nile-management-as-flooding-fears-rise/)
   - [AllAfrica, Ethiopian position](https://allafrica.com/stories/202510060064.html)
 - **Observable to output:**
   1. Sentinel-1 backscatter gives the water extent (area A).
-  2. The Copernicus DEM (TanDEM-X, acquired about 2011–2015, before filling began in 2020) maps area A to water level h.
+  2. The Copernicus DEM (TanDEM-X, acquired about 2011–2015 **[speculation: from memory, unchecked]**, before filling began in 2020) maps area A to water level h.
   3. Integrating that DEM up to h gives volume V(h). Storage change is dV/dt.
 - **Key caveat:** storage change is not outflow. Outflow = inflow − dV/dt, and inflow can only be estimated roughly (for example from GPM IMERG rainfall, which is on Planetary Computer).
 - **Prior work:**
