@@ -16,3 +16,68 @@ idea
 
 # Git artifacts
 .git
+
+# --- Team additions (keep the chalk init section above) ---
+
+# Credentials and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+service-account*.json
+secrets.*
+*.secret
+.chalk.yml
+.mcp.json
+.netrc
+
+# Virtual environments, caches, tooling
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.coverage
+htmlcov/
+.DS_Store
+Thumbs.db
+.claude/settings.local.json
+
+# Downloaded satellite data and rasters (keep small fixtures)
+data/*
+!data/fixtures/
+!data/README.md
+*.tif
+*.tiff
+*.jp2
+*.nc
+*.h5
+*.hdf
+*.hdf5
+*.zarr/
+*.SAFE/
+*.grib
+*.grib2
+*.parquet
+!**/fixtures/**
+
+# Model weights and checkpoints
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.bin
+checkpoints/
+/weights/
+wandb/
+mlruns/
+
+# Generated artifacts
+outputs/
+artifacts/
+runs/
+logs/
+*.log

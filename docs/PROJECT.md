@@ -1,0 +1,59 @@
+# Project: MomenTUM SF, Chalk challenge
+
+## Context
+
+- **Event:** MomenTUM SF, December 5–6, 2026. We are entering the **Chalk challenge**.
+- **Objective:** an unconventional satellite-data project with a demo that works, surprises people and holds up to scrutiny.
+- **Judging criteria:** impact; how data/context improves the result; what the working demo proves; Chalk's role.
+- **Chalk must do real computational work.** It should not just wrap the project.
+- **Data:** the datasets must be high quality, large enough and actually accessible. Ferdinand has satellite-data experience and TUM academic access.
+- **Team:** Ferdinand Lieben-Seutter (`fliebenseutter`), Fabian Frank Werner (`fabianfrankwerner`), `rhat27`. Everyone uses Claude Code or similar coding agents.
+- **Resources (claimed, not yet verified):** hackathon Claude/ChatGPT credits; a shared Chalk team space with GPU resources and advertised unlimited credits; possibly Cognition and Modal credits.
+
+## Working sequence
+
+1. Research promising ideas, scientific evidence, usable datasets and demo feasibility (`docs/research/A|B|C.md`).
+2. Compare findings and select one idea as a team.
+3. Define three independent implementation workstreams.
+4. Build one real end-to-end example early, then expand.
+5. Reserve the final 2–3 hours for integration and rehearsal.
+
+## Confirmed constraints
+
+| Constraint | Status |
+|---|---|
+| Repo `fliebenseutter/MomenTUM-SF`, private, default branch `main` | Verified 2026-12-05 |
+| All three teammates have repo access (fliebenseutter admin; fabianfrankwerner, rhat27 write) | Verified 2026-12-05 via GitHub API |
+| Chalk project initialized with `chalk init` (uv, Python 3.12 runtime, Claude Code skills) | In repo, commit `a22ebfb` |
+| Hacking cutoff **December 6, 13:00 Pacific** | **Needs confirmation** against on-site updates |
+
+## Open questions
+
+- [ ] Confirm the hacking cutoff and submission format on site.
+- [ ] Chalk team space: which project/environment do we use (`chalk.yaml` says `project: Default`)? Can every member log in?
+- [ ] Chalk roles: per the docs, branch deploys need the Data Scientist/Developer role or higher; mainline `chalk apply` needs Admin/Owner/Team Manager. What role does each of us have?
+- [ ] Does the environment already have a mainline deployment? Branch deploys need one first.
+- [ ] Actual GPU types, quotas, runtime limits and storage in the Chalk team space (owner: C).
+- [ ] Are the Cognition and Modal credits available, and how much?
+- [ ] Where do we keep shared large data (bucket, Chalk storage, TUM)? It cannot go in Git.
+
+## Chalk deployments
+
+| Purpose | Name | Owner |
+|---|---|---|
+| Personal dev (A) | `chalk apply --branch fliebenseutter-<topic>` | fliebenseutter |
+| Personal dev (B) | `chalk apply --branch fabianfrankwerner-<topic>` | fabianfrankwerner |
+| Personal dev (C) | `chalk apply --branch rhat27-<topic>` | rhat27 |
+| Demo deployment (mainline `chalk apply`) | TBD | **Owner: unassigned. Backup: unassigned** |
+
+Do not change existing deployments. Only the demo owner deploys mainline, and announces it first.
+
+## Decision log
+
+Newest first. Record decisions here with date, decision, who and why.
+
+| Date | Decision | By | Notes |
+|---|---|---|---|
+| 2026-12-05 | Repo setup: shared docs, research templates, branch workflow | fliebenseutter | No project selected |
+| 2026-12-05 | Chalk project initialized with uv + Claude Code skills | fabianfrankwerner | Tooling only (commit `a22ebfb`) |
+| 2026-12-05 | **Project selection pending.** Provisional research split: A water/climate/land/infrastructure + synthesis; B maritime/AIS/SAR/optical fusion/logistics/industrial; C physics-based inference + Chalk capability checks | team | Change when the team selects an idea |
