@@ -1,7 +1,15 @@
 # Research synthesis: ranked comparison and three finalists
 
 **Status:** Phase 1 research done on 2026-12-05. **No project has been selected.** This is a recommendation for the team to grill and decide on (Phase 2).
-**Inputs:** [A.md](A.md) (water/climate/land), [B.md](B.md) (maritime/industrial), [C.md](C.md) (physics observables + Chalk checks). All three lanes were researched in one session by rhat27 with Claude Code and parallel research agents, so the A and B owners should review their lane notes and correct them.
+**Inputs:** [lane A](lane_A_water_climate_land.md) (water/climate/land), [lane B](lane_B_maritime_industrial.md) (maritime/industrial), [C.md](../../C.md) (physics observables + Chalk checks). All three lanes were researched in one session by rhat27 with Claude Code and parallel research agents, so the A and B owners should review their lane notes and correct them.
+
+> **Update (2026-12-05, after reading [Ferdinand's scan](../../fliebenseutter/2026-12-05-unconventional-scan/summary.md)).**
+>
+> **Prior art for #1 [verified].** DTU's **OpenOceanWatch** already maps ships in Danish waters that do not transmit AIS ([DTU news, 2026-06-03](https://www.dtu.dk/english/newsarchive/2026/06/free-tool-reveals-hidden-ships-in-danish-waters)). It was built by Peder Heiselberg, the author of the Sentinel-2 ship/aircraft velocity papers we cite. Plain "dark vessels in the Danish straits" is therefore **not novel**. Lane B missed this.
+>
+> **What survives** is the physics check: measure each ship's speed and heading from the image (Sentinel-2 band lag, Sentinel-1 Doppler) and flag ships whose AIS disagrees. Per Ferdinand's notes, OpenOceanWatch colour-codes detection vs AIS but does not test kinematics. That is the same idea as Ferdinand's independent **Finalist 1, "Rainbow Ghosts"**. Two separate scans converging on it is a useful signal.
+>
+> **Revised recommendation.** Lead with the kinematic AIS check (our #1 + #2 merged, his Finalist 1). Prefer US waters (NOAA AIS) or another region outside OpenOceanWatch's coverage, and keep Danish AIS as a validation set. Our dark-vessel and Danish-straits framing drops to a supporting layer. The ranking table below is the original pre-update ranking.
 
 ## Independent spot-checks
 
@@ -36,7 +44,7 @@ Dropped or demoted with reasons in the lane notes: contrails→flights (C2; Goog
 - User and decision: coast guard or maritime analyst (#1), freight economist (#2), water negotiator or downstream planner (#3)?
 - Validation standard: what match rate, speed RMSE or km³ error makes the demo credible?
 - Scope: one strait × 1–2 weeks (#1) or one motorway corridor × one summer (#2)?
-- Chalk: who owns the first mainline deploy? None exists yet; see the Chalk checks in [C.md](C.md#chalk-capability-checks). Which GPU types does **Settings > Quotas** show?
+- Chalk: who owns the first mainline deploy? None exists yet; see the Chalk checks in [C.md](../../C.md#chalk-capability-checks). Which GPU types does **Settings > Quotas** show?
 
 ## Open blockers (all lanes)
 
