@@ -10,6 +10,19 @@ These rules apply to every coding agent in this repo (Claude Code, Codex, Cursor
 - **Evidence vs. speculation:** mark each claim as *verified* (with a link, command output or file), *reported* (from a source you did not check), or *speculation*. Do not state dataset access, licences, GPU capacity or Chalk APIs as facts unless you checked them. For Chalk APIs, check the official docs (links below) and do not guess.
 - **Secrets and data:** never commit credentials, tokens, `.env` files, `~/.chalk.yml` contents, `.mcp.json` files that hold secrets, downloaded satellite data, model weights or checkpoints. `.gitignore` covers the common cases. Small fixtures go in `data/fixtures/` or `tests/fixtures/`.
 - **Chalk deployments:** deploy only to your own branch: `chalk apply --branch <github-user>-<topic>`. Only the demo deployment owner (listed in `docs/PROJECT.md`) runs `chalk apply` without `--branch`. Never delete or change other people's Chalk branches or deployments.
+- **PR review and auto-merge (default):** every PR you open gets an independent code review and then auto-merge. You do not wait for a human, except in the cases below. `main` requires a PR and squash merges, but no approvals and no status checks. The review subagent is therefore the only gate, so never skip it.
+  1. **Review with a new subagent every time.** Start a fresh subagent that has not seen your reasoning. Give it the PR number and have it read `gh pr diff <n>` and `gh pr view <n>` itself; do not pass it your conclusions. It checks:
+     - **Code:** correctness bugs, and these team rules.
+     - **Research:** claim labels, working links, numbers that match their sources, and file ownership.
+     - **All PRs:** secrets, data or large files.
+  2. **Fix and review again.** Fix every blocking finding, push, and start a *new* reviewer subagent. Repeat until it reports no blocking findings. Do not reuse the previous reviewer or mark your own findings as resolved.
+  3. **Record the review.** Post the reviewer's final summary on the PR with `gh pr comment <n>`. GitHub does not let you approve your own PR, so this comment is the review record.
+  4. **Enable auto-merge:** `gh pr merge <n> --auto --squash --delete-branch`. Never use `--admin` or bypass the ruleset.
+  - **Wait for a human teammate instead of auto-merging** when the PR:
+    - changes shared files (`pyproject.toml`, `uv.lock`, `chalk.yaml`, shared schemas or feature definitions, `CLAUDE.md`, `CONTRIBUTING.md`, `.github/`);
+    - edits another person's lane file, research folder or branch;
+    - records a project decision in `docs/PROJECT.md`; or
+    - still has open findings from the reviewer.
 
 ---
 
