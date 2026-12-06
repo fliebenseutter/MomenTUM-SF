@@ -52,9 +52,13 @@ def main() -> None:
         r = polaris.rio(np.where(ds["land"].values.astype(bool), np.nan, sic), np.clip(ds["SOD"].values[0], 0, 11), cls)
         b = polaris.blocked(r, cls)
         for name, (la, lo) in (("start", start), ("end", end)):
-            i = int(np.abs(ds.lat.values - la).argmin()); j = int(np.abs(ds.long.values - lo).argmin())
-            if b[i, j]:
-                print(f"WARNING {cls}: {name} waypoint is in a POLARIS-blocked cell (RIO {r[i, j]:.0f})")
+            # Checked on the 2x2 max-coarsened input of build_inputs (MeshiPhi may coarsen further).
+            if not route.in_mesh_input(ds, la, lo):
+                print(f"WARNING {cls}: {name} waypoint lies in the trimmed edge, outside the mesh input")
+            elif "ice_aware" in args.variants and route.blocked_in_mesh(b, ds, la, lo):
+                # Only the ice_aware plan makes blocked cells inaccessible; naive ignores them.
+                print(f"WARNING {cls}: {name} waypoint is in a POLARIS-blocked cell of the mesh input "
+                      "(ice_aware plan)")
 
     features = []
     for cls in args.classes:
@@ -67,7 +71,8 @@ def main() -> None:
                 f = route.to_feature(out, ds, layers, args.corridor, cls, variant)
             except RuntimeError as e:
                 msg = str(e)
-                kind = "no path found" if "NoRouteFoundError" in msg else "PolarRoute FAILED"
+                no_path = "NoRouteFoundError" in msg or msg.startswith("no path found")
+                kind = "no path found" if no_path else "PolarRoute FAILED"
                 print(f"{cls}/{variant}: {kind} ({msg.splitlines()[-1][:160]})")
                 continue
             features.append(f)
