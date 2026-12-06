@@ -50,6 +50,18 @@ def run_name(value: str) -> str:
     return value
 
 
+def sandbox_prefix(run: str) -> str:
+    """Name prefix shared by a run's sandboxes (used by `status` to find them)."""
+    r = re.sub(r"-+", "-", run.lower().replace("_", "-"))[:16].strip("-") or "run"
+    return f"ws-b-route-{r}-"
+
+
+def sandbox_name(run: str, date: str, cls: str, variant: str) -> str:
+    """DNS-safe sandbox name (lowercase letters, digits, '-'; at most 63 characters). The run name may hold
+    uppercase or '_' (allowed by the API), so it is lowercased, '_' becomes '-', and it is cut to 16 characters."""
+    return f"{sandbox_prefix(run)}{date.replace('-', '')}-{cls.lower()}-{variant.replace('_', '')}-{uuid.uuid4().hex[:4]}"
+
+
 def select_jobs(dates, classes, variants, only, max_jobs) -> list[tuple[str, str, str]]:
     """All (date, class, variant) jobs, restricted to --only triples (date:class:variant), then capped at max_jobs.
     Raises ValueError for --only triples that match no job (typo, or a date missing from --dates)."""
@@ -119,7 +131,7 @@ def launch(args) -> int:
     deadline = time.time() + args.wait_minutes * 60
     while queue:
         date, cls, variant = queue.pop(0)
-        name = f"ws-b-route-{args.run}-{date.replace('-', '')}-{cls.lower()}-{variant.replace('_', '')}-{uuid.uuid4().hex[:4]}"
+        name = sandbox_name(args.run, date, cls, variant)
         cmd = (f"{UNPACK} && python -u routing/scripts/route_job.py --ice-grid grids/{grids[date].name} "
                f"--ship-class {cls} --variant {variant} --corridor {args.corridor} --out /routes/{args.run}; "
                f"rc=$?; {COMMIT}; exit $rc")
@@ -152,7 +164,7 @@ def launch(args) -> int:
 def status(args) -> int:
     for info in Sandbox.list_all():  # returns SandboxInfo records
         name = info.name or ""
-        if name.startswith(f"ws-b-route-{args.run}-"):
+        if name.startswith(sandbox_prefix(args.run)):
             print(name, info.status, info.status_message or "")
     return 0
 

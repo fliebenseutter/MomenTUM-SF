@@ -28,6 +28,14 @@ def test_run_name_accepts_only_names_the_api_serves():
             launch_routes.run_name(bad)
 
 
+def test_sandbox_name_is_dns_safe_for_any_valid_run_name():
+    import re
+
+    for run in ("r1", "R1_cp2-B", "_" * 64, "a" * 64):
+        name = launch_routes.sandbox_name(launch_routes.run_name(run), "2025-08-20", "none", "ice_aware")
+        assert len(name) <= 63 and re.fullmatch(r"[a-z0-9]([a-z0-9-]*[a-z0-9])?", name), name
+
+
 def test_select_jobs_applies_only_before_max_and_rejects_unmatched_triples():
     sel = launch_routes.select_jobs
     assert sel(["2025-08-20"], ["PC3", "PC7"], ["naive"], ["2025-08-20:PC7:naive"], 1) == [("2025-08-20", "PC7", "naive")]
