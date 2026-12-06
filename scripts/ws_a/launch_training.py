@@ -117,7 +117,11 @@ def launch(args) -> int:
     return 0 if all(results) else 1
 
 
-COMMIT = "if [ -x /weights/.chalk-volume/commit ]; then (cd /weights/.chalk-volume && ./commit); fi"
+# Always say what happened to the volume commit: a silent skip hid a non-persisting grid before.
+COMMIT = ("if [ ! -x /weights/.chalk-volume/commit ]; then "
+          "echo 'volume commit: no commit hook at /weights/.chalk-volume/commit, grid may not persist'; "
+          "elif (cd /weights/.chalk-volume && ./commit); then echo 'volume commit: committed'; "
+          "else echo 'volume commit: FAILED' >&2; exit 1; fi")
 
 
 def export_cmd(args) -> str:
@@ -147,18 +151,19 @@ def export(args) -> int:
     except Exception as exc:
         print(f"FAILED export: {exc}", file=sys.stderr, flush=True)
         return 1
-    print(f"started export id={sb.id}. It runs in the background: wait until `chalk sandbox list --all` "
-          f"shows it succeeded, then: chalk volume cp chalk://ice-weights/{args.run}/grids/<file> .", flush=True)
+    print(f"started export id={sb.id}. It runs in the background: wait until "
+          f"`launch_training.py status --run {args.run}` shows it succeeded, then: "
+          f"chalk volume cp chalk://ice-weights/{args.run}/grids/<file> .", flush=True)
     return 0
 
 
 def status(args) -> int:
-    for sb in Sandbox.list_all():
-        info = sb.refresh()
-        name = getattr(info, "name", "") or ""
-        if name.startswith(f"ws-a-train-{args.run}-"):
-            print(name, sb.id, getattr(info, "status", info))
-    print("logs: chalk volume cp chalk://ice-weights/<run>/<variant>/seed<k>/train.log -")
+    for info in Sandbox.list_all():  # SandboxInfo records (chalkcompute 2.15.2): no refresh() needed
+        name = info.name or ""
+        if name.startswith((f"ws-a-train-{args.run}-", f"ws-a-export-{args.run}-")):
+            print(name, info.id, info.status, info.status_message or "")
+    print("logs: chalk volume cp chalk://ice-weights/<run>/<variant>/seed<k>/train.log -  "
+          "(--one-sandbox stdout: <run>/stdout/<variant>-s<k>.out; export grids: <run>/grids/)")
     return 0
 
 
