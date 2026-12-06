@@ -54,8 +54,19 @@ def resize_bilinear(a: np.ndarray, shape: tuple[int, int]) -> np.ndarray:
     return (top * (1 - wy) + bot * wy).astype(np.float32)
 
 
-def load_scene(path: Path | str, variant: str, ds: int = 5, reference: Path | str | None = None) -> Scene:
-    """Load one scene. ``reference`` is the test set's ``*_prep_reference.nc`` holding the targets."""
+def reference_for(path: Path | str) -> Path | None:
+    """The test set keeps targets in a sibling ``*_prep_reference.nc``; None if absent."""
+    p = Path(path)
+    ref = p.with_name(p.name.replace("_prep.nc", "_prep_reference.nc"))
+    return ref if ref != p and ref.exists() else None
+
+
+def load_scene(path: Path | str, variant: str, ds: int = 5, reference: Path | str | None = None,
+               targets: bool = True) -> Scene:
+    """Load one scene. ``reference`` is the test set's ``*_prep_reference.nc`` holding the targets.
+
+    With ``targets=False`` (inference on a scene without labels), ``y`` is empty.
+    """
     import xarray as xr
 
     sar_ch, coarse_ch = split_grids(variant)
@@ -65,6 +76,8 @@ def load_scene(path: Path | str, variant: str, ds: int = 5, reference: Path | st
         coarse = [resize_bilinear(d[c].values.astype(np.float32), shape) for c in coarse_ch]
         by_name = dict(zip(sar_ch + coarse_ch, sar + coarse))
         x = np.stack([by_name[c] for c in channels(variant)]).astype(np.float32)
+    if not targets:
+        return Scene(name=Path(path).name, x=x, y={})
     with xr.open_dataset(reference if reference is not None else path) as t_src:
         y = {t: block_centre(t_src[t].values, ds).astype(np.uint8) for t in TARGETS}
     for t in TARGETS:
@@ -78,9 +91,4 @@ def list_train(root: Path) -> list[Path]:
 
 
 def list_test(root: Path) -> list[tuple[Path, Path]]:
-    pairs = []
-    for p in sorted((root / "test").glob("*_prep.nc")):
-        ref = p.with_name(p.name.replace("_prep.nc", "_prep_reference.nc"))
-        if ref.exists():
-            pairs.append((p, ref))
-    return pairs
+    return [(p, ref) for p in sorted((root / "test").glob("*_prep.nc")) if (ref := reference_for(p))]

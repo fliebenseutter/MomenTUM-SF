@@ -48,5 +48,18 @@ def test_grid_to_latlong_mean_majority_and_fill():
     assert np.isfinite(g["sic_percent"]).all()
 
 
+def test_reference_for_finds_sibling(tmp_path):
+    from dromos.model.data import list_test, reference_for
+
+    (tmp_path / "test").mkdir()
+    scene = tmp_path / "test" / "20180917T121813_cis_prep.nc"
+    scene.touch()
+    assert reference_for(scene) is None
+    ref = tmp_path / "test" / "20180917T121813_cis_prep_reference.nc"
+    ref.touch()
+    assert reference_for(scene) == ref
+    assert list_test(tmp_path) == [(scene, ref)]  # the reference file is not itself a scene
+
+
 def test_scene_date():
     assert scene_date("20180311T111524_cis_prep.nc") == "2018-03-11"

@@ -35,7 +35,11 @@ def log(msg: str, fh) -> None:
 
 def sample_batch(scenes: list[Scene], weights: np.ndarray, batch: int, patch: int, rng: random.Random):
     xs, sics, sods = [], [], []
+    attempts = 0
     while len(xs) < batch:
+        attempts += 1
+        if attempts > 1000 * batch:
+            raise RuntimeError(f"could not sample {batch} labelled {patch}px patches; check data or --patch")
         s = scenes[rng.choices(range(len(scenes)), weights=weights)[0]]
         _, h, w = s.x.shape
         if h < patch or w < patch:
@@ -176,15 +180,14 @@ def main() -> None:
             m = evaluate(model, test, device) | {"step": step, "minutes": (time.time() - start) / 60}
             history.append(m)
             log(f"eval {json.dumps(m)}", fh)
-            if m["score"] > best:
-                best = m["score"]
-                torch.save(model.state_dict(), out / "model.pt")
-                commit_volume(args.out, fh)
+            best = max(best, m["score"])
+            # Save the latest weights (no selection on the test set), so a crash keeps progress.
+            torch.save(model.state_dict(), out / "model.pt")
+            commit_volume(args.out, fh)
 
     final = evaluate(model, test, device) | {"step": step} if test else {"step": step}
     history.append(final)
-    if not test or final["score"] >= best or not (out / "model.pt").exists():
-        torch.save(model.state_dict(), out / "model.pt")
+    torch.save(model.state_dict(), out / "model.pt")  # model.pt == the weights "final" describes
     config = {
         "variant": args.variant, "channels": list(channels(args.variant)), "seed": args.seed,
         "ds": args.ds, "pixel_spacing_m": 80 * args.ds, "widths": [32, 64, 128, 256],
@@ -192,7 +195,13 @@ def main() -> None:
         "model_version": f"{args.run}-{args.variant}-seed{args.seed}",
     }
     (out / "config.json").write_text(json.dumps(config, indent=1))
-    (out / "metrics.json").write_text(json.dumps({"final": final, "best_score": best, "history": history}, indent=1))
+    metrics = {
+        "final": final, "best_score": best, "history": history,
+        # model.pt is the final weights (fixed time budget, no checkpoint selection), so "final"
+        # is an unbiased test score for it. best_score is the max over evals: optimistic, info only.
+        "note": "model.pt = final weights; report 'final'. best_score is the max over evals (optimistic)",
+    }
+    (out / "metrics.json").write_text(json.dumps(metrics, indent=1))
     log(f"done: {json.dumps(final)}", fh)
     commit_volume(args.out, fh)
 

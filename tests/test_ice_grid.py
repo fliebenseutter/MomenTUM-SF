@@ -55,7 +55,6 @@ def test_model_grid_valid_and_attrs():
 @pytest.mark.parametrize(
     "override, msg",
     [
-        ({"sic_percent": np.full(SHAPE, 0.5)}, "fraction"),
         ({"sic_percent": np.full(SHAPE, 120.0)}, "percent"),
         ({"sod_polaris": np.full(SHAPE, 12, dtype=np.int8)}, "POLARIS"),
         ({"sic_std_percent": np.full(SHAPE, -1.0)}, "SIC_std"),
@@ -66,6 +65,11 @@ def test_model_grid_valid_and_attrs():
 def test_rejects_bad_input(override, msg):
     with pytest.raises(IceGridError, match=msg):
         model_grid(**override)
+
+
+def test_near_ice_free_grid_is_valid():
+    g = model_grid(sic_percent=np.full(SHAPE, 0.4), sod_polaris=np.zeros(SHAPE, dtype=np.int8))
+    assert g.SIC.max() == pytest.approx(0.4)
 
 
 def test_rejects_nan():

@@ -1,4 +1,4 @@
-﻿"""Launch WS A training runs on Chalk GPU sandboxes: one sandbox per (variant, seed).
+"""Launch WS A training runs on Chalk GPU sandboxes: one sandbox per (variant, seed).
 
 Each sandbox's entrypoint is the training command, so the sandbox exits, and stops billing,
 when training ends. ``lifetime`` is a backstop. Volumes: ``ai4arctic`` -> /data (read),
@@ -101,9 +101,12 @@ def launch(args) -> int:
     members = parse_members(args)
     if args.one_sandbox:
         # GPU quota in momentum-sf is 1: train all members as parallel processes on one GPU.
-        # Group after UNPACK so every process runs in /app; per-member stdout so crashes are visible.
-        procs = " ".join(f"{train_cmd(args, v, s)} > /tmp/{v}-s{s}.out 2>&1 &" for v, s in members)
-        ok = start(args, img, sandbox_name(args.run, f"x{len(members)}"), f"{{ {procs} wait; }}")
+        # Group after UNPACK so every process runs in /app. Per-member stdout goes to the weights
+        # volume (host /tmp is in-memory and counts against the memory quota) so crashes are visible.
+        logs = f"/weights/{shlex.quote(args.run)}/stdout"
+        procs = " ".join(f"{train_cmd(args, v, s)} > {logs}/{v}-s{s}.out 2>&1 &" for v, s in members)
+        cmd = f"mkdir -p {logs} && {{ {procs} wait; }}"
+        ok = start(args, img, sandbox_name(args.run, f"x{len(members)}"), cmd)
         return 0 if ok else 1
     results = [start(args, img, sandbox_name(args.run, f"{v}-s{s}"), train_cmd(args, v, s)) for v, s in members]
     return 0 if all(results) else 1

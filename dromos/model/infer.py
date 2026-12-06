@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 
 from ..ice_grid import IceGrid, polaris_from_ai4arctic_sod, sic_percent_from_ai4arctic
-from .data import load_scene
+from .data import load_scene, reference_for
 from .variants import N_SOD_CLASSES
 
 
@@ -144,11 +144,15 @@ def export(args) -> Path:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     models, configs = load_members([Path(m) for m in args.members], device)
     cfg = configs[0]
-    scene = load_scene(args.scene, cfg["variant"], cfg["ds"])
+    # Test scenes keep targets in a sibling *_prep_reference.nc; train scenes carry them inline.
+    ref = Path(args.reference) if args.reference else reference_for(args.scene)
+    scene = load_scene(args.scene, cfg["variant"], cfg["ds"], reference=ref, targets=args.mask_land)
     pred = predict_ensemble(models, scene.x, device)
     lat, lon = scene_latlon(args.scene, scene.x.shape[1:])
     valid = np.isfinite(scene.x).all(axis=0)
     if args.mask_land:
+        if "SIC" not in scene.y:
+            raise SystemExit("--mask-land needs ice-chart targets (inline or a *_prep_reference.nc)")
         valid &= scene.y["SIC"] != 255  # ice-chart mask: land and unlabelled areas
     bbox = tuple(args.bbox) if args.bbox else None
     lat_ax, lon_ax, g, coverage = grid_to_latlong(lat, lon, pred, valid, args.res_lat, args.res_lon, bbox)
@@ -181,6 +185,7 @@ def main() -> None:
     sub = ap.add_subparsers(dest="cmd", required=True)
     e = sub.add_parser("export")
     e.add_argument("--scene", required=True)
+    e.add_argument("--reference", help="targets file; default: sibling *_prep_reference.nc if present")
     e.add_argument("--members", nargs="+", required=True)
     e.add_argument("--corridor", default="nwp")
     e.add_argument("--out", default="grids")

@@ -148,10 +148,10 @@ class IceGrid:
                 raise IceGridError(f"{name} has shape {arr.shape}, expected (lat, long) = {shape}")
             if name != "SOD" and not np.all(np.isfinite(arr)):
                 raise IceGridError(f"{name} has NaN/inf; fill gaps (e.g. from CMEMS/Bremen) before export")
+        # A 0-1 fraction cannot be told apart from a near-ice-free percent grid, so producers must
+        # convert explicitly (sic_percent_from_ai4arctic; CMEMS siconc x 100).
         if self.SIC.min() < 0 or self.SIC.max() > 100:
-            raise IceGridError("SIC must be percent 0-100 (did you pass a 0-1 fraction?)")
-        if self.SIC.max() <= 1.0 and self.SIC.size > 1 and np.any(self.SIC > 0):
-            raise IceGridError("SIC max <= 1: looks like a 0-1 fraction; the format is percent 0-100")
+            raise IceGridError("SIC must be percent 0-100")
         if self.SOD.min() < 0 or self.SOD.max() > 11:
             raise IceGridError("SOD must be a POLARIS index 0-11")
         if self.SIC_std.min() < 0 or self.SIC_std.max() > 100:
