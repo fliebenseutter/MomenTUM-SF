@@ -44,7 +44,7 @@
 | Personal dev (A) | `chalk apply --branch fliebenseutter-<topic>` | fliebenseutter |
 | Personal dev (B) | `chalk apply --branch fabianfrankwerner-<topic>` | fabianfrankwerner |
 | Personal dev (C) | `chalk apply --branch rhat27-<topic>` | rhat27 |
-| Demo deployment (mainline `chalk apply`) | TBD | **Owner: unassigned. Backup: unassigned** |
+| Demo deployment (mainline `chalk apply`) | dromos demo (name TBD at first deploy) | **Owner: fliebenseutter. Backup: fabianfrankwerner** |
 
 Do not change existing deployments. Only the demo owner deploys mainline, and announces it first.
 
@@ -54,6 +54,8 @@ Newest first. Record decisions here with date, decision, who and why.
 
 | Date | Decision | By | Notes |
 |---|---|---|---|
+| 2026-12-05 | **Project selected: dromos** (working title), satellite sea-ice detection → POLARIS-aware PolarRoute routing for Arctic shipowners, on Chalk. Scope, owners, formats and timeline in [`PLAN.md`](../PLAN.md) | fliebenseutter (grill-me session; pending team review in this PR) | Basis: `docs/research/fliebenseutter/2026-12-05-arctic-ice-routing/summary.md`. Supersedes the provisional research split |
+| 2026-12-05 | Workstreams: A data+model = fabianfrankwerner; B routing+API = fliebenseutter; C UI+story = rhat27. Demo deployment owner fliebenseutter, backup fabianfrankwerner | fliebenseutter | Owners can be changed by the team |
 | 2026-12-05 | Repo setup: shared docs, research templates, branch workflow | fliebenseutter | No project selected |
 | 2026-12-05 | Chalk project initialized with uv + Claude Code skills | fabianfrankwerner | Tooling only (commit `a22ebfb`) |
 | 2026-12-05 | **Project selection pending.** Provisional research split: A water/climate/land/infrastructure + synthesis; B maritime/AIS/SAR/optical fusion/logistics/industrial; C physics-based inference + Chalk capability checks | team | Change when the team selects an idea |
