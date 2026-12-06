@@ -16,6 +16,7 @@ import { AbsoluteFill, Freeze, useCurrentFrame } from "remotion";
 import manifest from "../../player/manifest.json";
 import { clipById } from "../clips";
 import { baseMap, riskHatch } from "../lib/mapImage";
+import { scene } from "../lib/scene";
 import { FPS, H, W } from "../lib/theme";
 
 type DeckFrame = { id: string; title: string; loop: string; trans?: string; once: boolean };
@@ -271,6 +272,11 @@ const Deck: React.FC = () => {
 // before the deck starts, so no frame waits for them.
 const warmImages = async () => {
   const urls = [baseMap(), ...(["PC7", "none"] as const).flatMap((c) => [riskHatch(c, 1), riskHatch(c, 2)])];
+  // Hero scenes: the conventional ship's week-old chart (frame 05b) has its own base map and hatch.
+  if (scene.stale) {
+    const c = scene.hero?.ship_class ?? "PC7";
+    urls.push(baseMap("stale"), riskHatch(c, 1, "stale"), riskHatch(c, 2, "stale"));
+  }
   await Promise.all(
     urls.map((u) => {
       const img = new Image();

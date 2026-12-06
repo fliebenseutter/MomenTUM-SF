@@ -44,6 +44,37 @@ export type Grid = {
   sic_std: number[] | null;
 };
 
+/** Hero comparison (docs/hero/<date>/): dromos route vs a conventional ship planning on a week-old, coarse chart. */
+export type Hero = {
+  date: string;
+  ship_class: ShipClass;
+  /** WS B route run, e.g. "r2". */
+  run: string;
+  /** e.g. "no safe passage on week-old coarse ice data -> detour via Panama Canal" */
+  status: string;
+  /** SCENARIO: a modelled detour via Panama at open-water speed and fuel rate, not a routed or recorded voyage. */
+  conventional: { distance_nm: number; duration_h: number | null; fuel_t: number | null; co2_t: number | null; basis: string; coords: LonLat[] };
+  saved: { distance_nm: number; distance_pct: number; time_h: number; fuel_t: number; co2_t: number; fuel_cost_usd: number; charter_cost_usd: number };
+  /** Scenario assumptions from compare.json (team choices, not market quotes). */
+  assumptions: { fuel_usd_per_t: number; day_rate_usd: number; co2_per_t_fuel: number; conventional_plan: string };
+  source: { hero: string; compare: string };
+};
+
+/** The week-old, coarse ice chart the conventional ship planned on (same cells as `grid`). */
+export type StaleGrid = {
+  date: string;
+  lag_days: number;
+  coarse_km: number;
+  model_version: string;
+  credit: string;
+  file: string;
+  sic: number[];
+  risk: Record<ShipClass, number[]>;
+};
+
+/** Which ice chart a map frame shows: the fresh grid (dromos) or the stale one (conventional ship, hero scenes). */
+export type Chart = "fresh" | "stale";
+
 export type Scene = {
   /** <corridor>_<YYYYMMDD>, chosen with DROMOS_SCENE. */
   scene: string;
@@ -66,6 +97,10 @@ export type Scene = {
   };
   grid: Grid;
   routes: Route[];
+  /** Set on hero scenes (DROMOS_SCENE=nwp_20240825), else null. */
+  hero: Hero | null;
+  /** The conventional ship's chart on hero scenes, else null. */
+  stale: StaleGrid | null;
   land: LonLat[][];
   /** Arctic land rings (Natural Earth 1:110m, >= 30°N) for the orbital view. */
   globe: LonLat[][];
@@ -84,3 +119,7 @@ export const startPoint = (): LonLat | undefined =>
 export const hasModel = (): boolean => Boolean(scene.grid.coverage?.some((c) => c === 1));
 
 export const sicAt = (g: Grid, i: number, j: number): number => g.sic[i * g.nlon + j] ?? -1;
+
+/** SIC and POLARIS risk for one chart. The stale chart exists on hero scenes only; elsewhere this is the fresh grid. */
+export const chartData = (chart: Chart = "fresh"): { sic: number[]; risk: Record<ShipClass, number[]> } =>
+  chart === "stale" && scene.stale ? scene.stale : scene.grid;

@@ -6,6 +6,7 @@ import { Frame04bChalk } from "./frames/Frame04bChalk";
 import { Frame05Routes, type RoutesProps } from "./frames/Frame05Routes";
 import { Frame06Cost, ONCE_06, type CostProps } from "./frames/Frame06Cost";
 import { Trans04bto05, Trans04to04b, Trans05to05b, Trans05to06 } from "./frames/Transitions";
+import { scene } from "./lib/scene";
 import { LOOP, TRANS } from "./lib/theme";
 import { Frame07Why, ONCE_07 } from "./frames/own/Frame07Why";
 import { Frame08Orbit } from "./frames/own/Frame08Orbit";
@@ -18,12 +19,22 @@ import { Frame03bLayers, ONCE_03B } from "./frames/intro/Frame03bLayers";
 import { T_01_02, T_02_03, T_03_03B, T_03B_04, Trans01to02, Trans02to03, Trans03bto04, Trans03to03b } from "./frames/intro/IntroTransitions";
 
 const routes: RoutesProps = { shipClass: "PC7" };
-export const COST: CostProps = {
-  shipClass: "PC7",
-  bunkerUsdPerT: 600, // PLACEHOLDER: replace with a sourced value
-  charterUsdPerDay: 20000, // PLACEHOLDER: replace with a sourced value
-  assumptionsSource: "", // empty = shown on screen as "PLACEHOLDER, source TBD"
-};
+// 05b: hero scenes show the conventional ship's week-old chart; other scenes the same day for a non-ice-class ship.
+const routes05b: RoutesProps = scene.hero ? { shipClass: scene.hero.ship_class, chart: "stale" } : { shipClass: "none" };
+// Hero scenes use the hero's scenario assumptions (docs/hero/<date>/compare.json): team choices, not market quotes.
+export const COST: CostProps = scene.hero
+  ? {
+      shipClass: scene.hero.ship_class,
+      bunkerUsdPerT: scene.hero.assumptions.fuel_usd_per_t,
+      charterUsdPerDay: scene.hero.assumptions.day_rate_usd,
+      assumptionsSource: "scenario values, not quotes (docs/hero)",
+    }
+  : {
+      shipClass: "PC7",
+      bunkerUsdPerT: 600, // PLACEHOLDER: replace with a sourced value
+      charterUsdPerDay: 20000, // PLACEHOLDER: replace with a sourced value
+      assumptionsSource: "", // empty = shown on screen as "PLACEHOLDER, source TBD"
+    };
 
 export type Clip = {
   id: string;
@@ -48,11 +59,11 @@ export const CLIPS: Clip[] = [
   { id: "loop-04b", component: Frame04bChalk, duration: LOOP },
   { id: "trans-04b-05", component: Trans04bto05, duration: TRANS, props: routes },
   { id: "loop-05", component: Frame05Routes, duration: LOOP, props: routes },
-  // 05b: same day, non-ice-class (blocked by POLARIS on the real CP1 data)
-  { id: "trans-05-05b", component: Trans05to05b, duration: TRANS, props: { from: "PC7", to: "none" } },
-  { id: "loop-05b", component: Frame05Routes, duration: LOOP, props: { shipClass: "none" } },
-  { id: "trans-05b-06", component: Trans05to06, duration: TRANS, props: { ...COST, fromClass: "none" } },
-  { id: "trans-05-06", component: Trans05to06, duration: TRANS, props: { ...COST, fromClass: "PC7" } },
+  // 05b: hero = last week's chart (the conventional ship's view); else same day, non-ice-class
+  { id: "trans-05-05b", component: Trans05to05b, duration: TRANS, props: { from: routes, to: routes05b } },
+  { id: "loop-05b", component: Frame05Routes, duration: LOOP, props: routes05b },
+  { id: "trans-05b-06", component: Trans05to06, duration: TRANS, props: { ...COST, from: routes05b } },
+  { id: "trans-05-06", component: Trans05to06, duration: TRANS, props: { ...COST, from: routes } },
   { id: "loop-06", component: Frame06Cost, duration: ONCE_06, props: COST },
   // 07–09: own satellites (why, orbit, business case). Numbers: docs/research/fliebenseutter/2026-12-05-own-satellite/
   { id: "trans-06-07", component: Trans06to07, duration: TRANS, props: COST },
