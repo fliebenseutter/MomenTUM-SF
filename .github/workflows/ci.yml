@@ -7,7 +7,7 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -38,7 +38,7 @@ jobs:
         run: |
           if [ -d tests ]; then
             uv sync --frozen
-            uv run pytest -q
+            uv run --frozen pytest -q
           else
             echo "No tests/ directory yet; skipping."
           fi
