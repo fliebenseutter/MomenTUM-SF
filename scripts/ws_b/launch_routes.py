@@ -174,11 +174,11 @@ def collect(args) -> int:
     records: dict[str, tuple[datetime, dict]] = {}
     seen: set[tuple[str, str]] = set()  # (path, hash): skip identical copies across versions
     for ver in vol.versions():  # pages through the server cursor (limit is the page size), so all versions
+        snap = vol.at_version(ver.id)
         try:
-            entries = vol.at_version(ver.id).listdir(args.run)
+            entries = snap.listdir(args.run)
         except Exception:
             continue
-        snap = vol.at_version(ver.id)
         for entry in entries:
             path = getattr(entry, "path", str(entry))
             if not path.startswith(f"{args.run}/") or not path.endswith(".json"):  # no r1 vs r10 mixing
@@ -218,7 +218,7 @@ def collect(args) -> int:
         print(f"{p['route_id']:<34} {p['distance_nm']:>7} nm  {p['duration_h']} h  fuel {p['fuel_t']}  "
               f"minRIO {p['min_rio']}  blocked={p['blocked']}  capped {p.get('speed_capped_nm')} nm  ({p.get('compute_s')} s)")
     for r in other:
-        print(f"{r.get('route_id', '?'):<34} {r['status']}: {r.get('error', '')[:100]}")
+        print(f"{r.get('route_id', '?'):<34} {r.get('status')}: {str(r.get('error') or '')[:100]}")
     print(f"wrote {out}")
     return 0
 
