@@ -20,6 +20,8 @@ export type Route = {
   blocked: boolean;
   model_version: string;
   synthetic?: boolean;
+  /** "ice_free": time/fuel/CO2 are an ice-free estimate (naive plan), not achievable in the real ice. */
+  kpi_basis: "ice" | "ice_free";
   coords: LonLat[];
 };
 
@@ -30,12 +32,15 @@ export type Grid = {
   dlon: number;
   nlat: number;
   nlon: number;
-  sic: number[]; // percent, -1 = missing; row-major by lat then lon
+  sic: number[]; // percent, -1 = land / missing; row-major by lat then lon
+  /** Per ship class: 0 normal, 1 elevated risk, 2 blocked (POLARIS), -1 land / no data. */
+  risk: Record<ShipClass, number[]>;
 };
 
 export type Scene = {
-  source: { routes: string; sic: string };
+  source: { routes: string; ice: string };
   synthetic: boolean;
+  ice: { source: string; model_version: string; credit: string; note: string };
   grid: Grid;
   routes: Route[];
   land: LonLat[][];

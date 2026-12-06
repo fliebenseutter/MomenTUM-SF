@@ -9,7 +9,7 @@ import { ChalkCaption, ShipColumn, Tiles } from "./Frame04bChalk";
 import { Legend, dateLabel } from "./Frame04Map";
 import { Ship } from "../lib/RouteMap";
 import { project } from "../lib/projection";
-import { findRoute, scene } from "../lib/scene";
+import { findRoute, scene, type ShipClass } from "../lib/scene";
 import { CostScene, type CostProps } from "./Frame06Cost";
 import { RoutesScene, type RoutesProps } from "./Frame05Routes";
 
@@ -28,7 +28,7 @@ export const Trans04to04b: React.FC = () => {
       </svg>
       <AbsoluteFill style={{ opacity: 1 - t }}>
         <Vignette />
-        <Title kicker={`Northwest Passage · ${dateLabel(scene.routes[0]?.date ?? "")}`} title="The ice, seen from orbit" />
+        <Title kicker={`Northwest Passage · ${dateLabel(scene.routes[0]?.date ?? "")}`} title="Where the ice is" />
         <Legend />
         <DataTag />
       </AbsoluteFill>
@@ -62,13 +62,28 @@ export const Trans04bto05: React.FC<RoutesProps> = ({ shipClass }) => {
   );
 };
 
-/** 5 → 6: the map recedes and the cost chart rises. */
-export const Trans05to06: React.FC<RoutesProps & CostProps> = (props) => {
+/** 5 → 5b: same map and day, the ship class switches (risk hatch, routes and KPI card cross-fade). */
+export const Trans05to05b: React.FC<{ from: ShipClass; to: ShipClass }> = ({ from, to }) => {
+  const t = useT();
+  return (
+    <AbsoluteFill style={{ background: color.ocean900 }}>
+      <RoutesScene shipClass={from} frame={0} />
+      <AbsoluteFill style={{ opacity: t }}>
+        <RoutesScene shipClass={to} frame={0} />
+      </AbsoluteFill>
+      <Wordmark />
+      <Grain />
+    </AbsoluteFill>
+  );
+};
+
+/** 5 (or 5b) → 6: the map recedes and the cost chart rises. */
+export const Trans05to06: React.FC<CostProps & { fromClass: ShipClass }> = ({ fromClass, ...props }) => {
   const t = useT();
   return (
     <AbsoluteFill style={{ background: color.ocean900 }}>
       <AbsoluteFill style={{ opacity: 1 - t, transform: `scale(${1 - 0.12 * t})`, filter: `blur(${(t * 6).toFixed(1)}px)` }}>
-        <RoutesScene shipClass={props.shipClass} frame={0} />
+        <RoutesScene shipClass={fromClass} frame={0} />
       </AbsoluteFill>
       <AbsoluteFill style={{ transform: `translateY(${(1 - t) * 40}px)` }}>
         <CostScene {...props} grow={0} opacity={t} />

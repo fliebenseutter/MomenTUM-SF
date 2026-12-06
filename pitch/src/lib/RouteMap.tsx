@@ -1,8 +1,8 @@
 import React, { useMemo } from "react";
 import { AbsoluteFill, Img } from "remotion";
-import { baseMap, blockedHatch, firstBlockedPoint } from "./mapImage";
+import { baseMap, firstBlockedPoint, riskHatch } from "./mapImage";
 import { densify, project } from "./projection";
-import type { LonLat, Route } from "./scene";
+import type { LonLat, Route, ShipClass } from "./scene";
 import { color, num } from "./theme";
 
 type Pt = [number, number];
@@ -40,6 +40,8 @@ export const Ship: React.FC<{ p: Pt; angle: number; size?: number; opacity?: num
 );
 
 export type RouteMapProps = {
+  /** Ship class whose POLARIS risk is hatched and checked along the naive route. */
+  shipClass: ShipClass;
   aware?: Route;
   naive?: Route;
   /** 0..1: how much of the dromos route is drawn (for transitions). */
@@ -55,6 +57,7 @@ export type RouteMapProps = {
 };
 
 export const RouteMap: React.FC<RouteMapProps> = ({
+  shipClass,
   aware,
   naive,
   reveal = 1,
@@ -67,7 +70,7 @@ export const RouteMap: React.FC<RouteMapProps> = ({
 }) => {
   const a = useMemo(() => (aware ? polyline(aware.coords) : undefined), [aware]);
   const n = useMemo(() => (naive ? polyline(naive.coords) : undefined), [naive]);
-  const stop = useMemo(() => (naive ? firstBlockedPoint(naive.coords) : undefined), [naive]);
+  const stop = useMemo(() => (naive ? firstBlockedPoint(naive.coords, shipClass) : undefined), [naive, shipClass]);
   const stopPx = stop ? project(stop) : undefined;
 
   // Deviation label: the point of the dromos route farthest from the naive route.
@@ -91,7 +94,8 @@ export const RouteMap: React.FC<RouteMapProps> = ({
   return (
     <AbsoluteFill style={{ transformOrigin: "0 0", ...style }}>
       <Img src={baseMap()} style={{ position: "absolute", inset: 0 }} />
-      {hatch > 0 && <Img src={blockedHatch()} style={{ position: "absolute", inset: 0, opacity: 0.55 * hatch }} />}
+      {hatch > 0 && <Img src={riskHatch(shipClass, 1)} style={{ position: "absolute", inset: 0, opacity: 0.35 * hatch }} />}
+      {hatch > 0 && <Img src={riskHatch(shipClass, 2)} style={{ position: "absolute", inset: 0, opacity: 0.6 * hatch }} />}
       <svg width="100%" height="100%" style={{ position: "absolute", inset: 0 }}>
         {n && (
           <path d={n.d} fill="none" stroke={color.neutral400} strokeWidth={3.5} strokeDasharray="14 10" strokeDashoffset={dashOffset} strokeLinecap="round" />

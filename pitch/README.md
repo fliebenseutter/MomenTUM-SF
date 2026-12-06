@@ -6,11 +6,11 @@ Remotion project and clip player for the pitch opener described in [`docs/ui/ani
 
 | Path | What |
 |---|---|
-| `src/frames/` | Code-built frames: **04** ice map, **04b** Chalk fan-out, **05** routes + KPI card, **06** voyage cost, and the transitions between them |
+| `src/frames/` | Code-built frames: **04** ice map, **04b** Chalk fan-out, **05** routes + KPI card (PC7), **05b** same day for a non-ice-class ship, **06** voyage cost, and the transitions between them |
 | `src/lib/` | Theme tokens (brief §2), polar projection, cached map bitmap, route map, shared UI |
-| `scripts/prepare-data.mjs` | Turns `../data/fixtures` (ice grid CSV + route GeoJSON) into `src/data/scene.json` (git-ignored) |
+| `scripts/prepare-data.mjs` | Reads the ice grid (`.nc`, NetCDF4 via `h5wasm`) and route GeoJSON from the fixtures, computes POLARIS risk per cell and ship class, and writes `src/data/scene.json` (git-ignored) |
 | `scripts/render.mjs` | Renders clips to `clips/*.mp4` and rest keyframes to `keyframes/rest_*.png` |
-| `player/` | Arrow-key player: loops each frame until →, finishes the loop, plays the transition, starts the next loop. `manifest.json` lists the 8 frames |
+| `player/` | Arrow-key player: loops each frame until →, finishes the loop, plays the transition, starts the next loop. `manifest.json` lists the 9 frames |
 
 Frames 01–03b are AI clips from Higgsfield (brief §4). Drop them into `clips/` with the names in `player/manifest.json`. Until a clip exists, the player shows a placeholder card, so you can rehearse the deck right away.
 
@@ -33,21 +33,29 @@ Rendering needs a Chromium. Set `REMOTION_BROWSER` to use an installed Chrome in
 $env:REMOTION_BROWSER = "C:\Program Files\Google\Chrome\Application\chrome.exe"; npm run render
 ```
 
-Player keys: → / space / click = next (or the next caption step), ← = back (cut), 1–8 = jump, F = fullscreen, H = hide the status bar. Add `?frame=5` to the URL to start at a given frame.
+Player keys: → / space / click = next (or the next caption step), ← = back (cut), 1–9 = jump, F = fullscreen, H = hide the status bar. Add `?frame=5` to the URL to start at a given frame.
 
 ## Data and honesty
 
-- Every number on frames 05 and 06 comes from the route GeoJSON (`distance_nm`, `duration_h`, `fuel_t`, `co2_t`, `min_rio`, `blocked`). Null KPIs (blocked routes) render as "—".
-- While the inputs are the **synthetic fixtures**, every data frame carries the tag "Synthetic fixture · illustrative, not a result" (`PLAN.md` §5).
-- To switch to real WS B outputs, point the script at them:
+**Which data.** `prepare-data` looks in `DROMOS_FIXTURES` (default `../data/fixtures`) and prefers **real** route files over synthetic ones. It pairs the routes with the ice grid of the same corridor and date (`ice_<corridor>_<YYYYMMDD>_*.nc`).
+- The current renders use **WS B's CP1 sample** (PR #17, not merged yet): `routes_nwp_20250820_cmems.geojson` + `ice_nwp_20250820_cmems_coarse.nc`, i.e. Copernicus Marine ice for 20 Aug 2025.
+- Until #17 is on `main`, point the script at a folder holding those two files:
   ```powershell
-  $env:DROMOS_ROUTES = "path\to\routes.geojson"; $env:DROMOS_SIC = "path\to\sic.csv"; npm run render
+  $env:DROMOS_FIXTURES = "C:\path\to\cp1-files"; npm run render
   ```
-  The tag disappears once `synthetic` is false.
-- **Blocked zone is a placeholder:** cells with SIC ≥ 90 % are hatched as "blocked" until WS B provides a POLARIS RIO grid (`src/lib/mapImage.ts`, `BLOCKED_SIC`). The legend says so.
+- After the merge, plain `npm run render` picks them up. Override single files with `DROMOS_ROUTES` / `DROMOS_ICE`.
+
+**What's real and what's derived.**
+- **Route numbers:** every number on frames 05, 05b and 06 comes straight from the route GeoJSON (`distance_nm`, `duration_h`, `fuel_t`, `co2_t`, `min_rio`, `blocked`). Null KPIs render as "—".
+- **Risk hatching** is computed per cell from the ice grid's `SIC` and `SOD`. It uses the same POLARIS model as WS B's `routing/dromos_routing/polaris.py`: Circ.1519 Table 1.3, one dominant ice type per cell.
+  - **Blocked** = RIO < −10 for polar classes, RIO < 0 for non-ice-class.
+  - **Elevated** = −10 ≤ RIO < 0.
+  - These cell counts are the same formula on the 2×2-coarsened sample grid. They are not cross-checked against WS B's routing mesh.
+- **Naive KPIs are ice-free estimates.** On CMEMS data, the naive route is planned as if ice-free (`routing/README.md`), so its time, fuel and CO2 are not achievable. The frames show them with "*" and a footnote, hide the Δ against them, and frame 06 shows the compliant voyage cost instead of a "saved per voyage" figure. If WS B adds a `kpi_basis` property to the GeoJSON, it overrides this rule.
+- **Credit and tags:** real data carries the credit "E.U. Copernicus Marine Service Information" and the model id. Synthetic data carries "Synthetic fixture · illustrative, not a result" (`PLAN.md` §5).
 - **Cost assumptions are placeholders:** frame 06 uses bunker price and charter rate placeholders ($600/t, $20,000/day), shown in red as "PLACEHOLDER, source TBD". Set real values and a source in `src/Root.tsx` (`cost`).
 - **Map orientation:** the map uses a polar stereographic projection centred on the corridor (−97.5°), not EPSG:3413's −45°, so the passage reads left to right. Coastlines are Natural Earth 1:50m (public domain, via `world-atlas`).
-- The fixture routes cross land, because the fixtures have no land mask yet (`data/fixtures/README.md`).
+- The synthetic fixture routes cross land (no land mask). The CP1 routes use the model's land mask.
 
 ## Not in Git
 

@@ -15,6 +15,7 @@
   "dependencies": {
     "@remotion/cli": "4.0.548",
     "@remotion/google-fonts": "4.0.548",
+    "h5wasm": "0.10.3",
     "react": "19.2.0",
     "react-dom": "19.2.0",
     "remotion": "4.0.548",

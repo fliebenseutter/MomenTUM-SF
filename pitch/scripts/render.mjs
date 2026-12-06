@@ -9,7 +9,7 @@ import path from "node:path";
 
 const cli = path.join(path.dirname(createRequire(import.meta.url).resolve("@remotion/cli/package.json")), "remotion-cli.js");
 
-const ALL = ["loop-04", "trans-04-04b", "loop-04b", "trans-04b-05", "loop-05", "trans-05-06", "loop-06"];
+const ALL = ["loop-04", "trans-04-04b", "loop-04b", "trans-04b-05", "loop-05", "trans-05-05b", "loop-05b", "trans-05b-06", "trans-05-06", "loop-06"];
 const args = process.argv.slice(2);
 const stills = args.includes("--stills");
 const ids = args.filter((a) => !a.startsWith("--"));
