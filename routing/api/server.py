@@ -71,6 +71,9 @@ class Handler(BaseHTTPRequestHandler):
                 return all(props.get(k) == q[k] for k in ("date", "ship_class", "variant", "corridor") if k in q)
 
             features = [f for f in features if keep(f["properties"])]
+            # route_id = <corridor>-<class>-<variant>-<date>: filter no-route records the same way
+            no_route = [r for r in no_route if all(str(q[k]) in str(r.get("route_id", ""))
+                                                   for k in ("date", "ship_class", "variant", "corridor") if k in q)]
             return self._send(200, {"type": "FeatureCollection", "features": features,
                                     "properties": {"run": run, "no_route": no_route}})
         return self._send(404, {"error": "not found", "endpoints": ["/health", "/runs", "/routes?run="]})

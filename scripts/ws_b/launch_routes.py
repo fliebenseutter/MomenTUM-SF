@@ -118,18 +118,43 @@ def status(args) -> int:
 
 
 def collect(args) -> int:
+    """Merge job records across ALL volume versions.
+
+    Each sandbox commits a version based on the snapshot it mounted at start, so concurrent jobs
+    overwrite each other in `main` (last commit wins). Every record still exists in the version
+    its job committed, so we read every version and keep the newest record per route_id.
+    """
     vol = Volume(VOLUME)
-    features, other = [], []
-    for entry in vol.listdir(args.run):
-        name = entry if isinstance(entry, str) else getattr(entry, "path", getattr(entry, "name", str(entry)))
-        if not str(name).endswith(".json"):
+    records: dict[str, tuple[int, dict]] = {}
+    for ver in vol.versions():
+        try:
+            entries = vol.at_version(ver.id).listdir(args.run)
+        except Exception:
             continue
-        path = name if str(name).startswith(f"{args.run}/") else f"{args.run}/{Path(str(name)).name}"
-        rec = json.loads(vol.read_file(path))
+        snap = vol.at_version(ver.id)
+        for entry in entries:
+            path = getattr(entry, "path", str(entry))
+            if not path.endswith(".json"):
+                continue
+            rid = Path(path).stem
+            if rid in records and records[rid][0] >= ver.id:
+                continue
+            raw = snap.read_file(path)
+            records[rid] = (ver.id, json.loads(raw if isinstance(raw, str) else raw.decode()))
+    features, other = [], []
+    for _, rec in sorted(records.values(), key=lambda t: t[1].get("route_id") or t[1].get("feature", {}).get("properties", {}).get("route_id", "")):
         if rec.get("status") == "ok":
             features.append(rec["feature"] | {"properties": rec["feature"]["properties"] | {"compute_s": rec.get("seconds")}})
         else:
             other.append(rec)
+    if args.publish:
+        # Write the merged records back to `main` in one commit, so a fresh mount (route API) sees all.
+        stage = Path(tempfile.mkdtemp(prefix="dromos_publish_")) / args.run
+        stage.mkdir(parents=True)
+        for rid, (_, rec) in records.items():
+            (stage / f"{rid}.json").write_text(json.dumps(rec))
+        vol.put_dir(stage, args.run)
+        print(f"published {len(records)} records to chalk://{VOLUME}/{args.run}/ (main)")
     out = CACHE / f"routes_{args.run}.geojson"
     out.write_text(json.dumps({"type": "FeatureCollection", "features": features,
                                "properties": {"run": args.run, "no_route": other}}, indent=1))
@@ -163,6 +188,8 @@ def main() -> int:
     for name in ("status", "collect"):
         sp = sub.add_parser(name)
         sp.add_argument("--run", required=True)
+        if name == "collect":
+            sp.add_argument("--publish", action="store_true", help="write merged records back to the volume's main")
     args = ap.parse_args()
     return {"launch": launch, "status": status, "collect": collect}[args.cmd](args)
 

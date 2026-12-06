@@ -104,3 +104,29 @@ uv run python scripts/ws_b/launch_routes.py collect --run r1     # → data/cach
 - Endpoints: `GET /health`, `GET /runs`, `GET /routes?run=r1[&date=][&ship_class=][&variant=]`. The last returns the shared GeoJSON plus `properties.no_route`. CORS is open.
 - Deploy as the Chalk ScalingGroup `dromos-route-api` with `uv run python scripts/ws_b/deploy_route_api.py deploy`. It mounts `dromos-routes` read-only; redeploy after new runs, because a mount shows the volume version from replica start.
 - Local: `python routing/api/server.py --root <folder with run/*.json> --port 8765`.
+
+**Live:** `dromos-route-api` at https://crtcc97c7d38-dromos-route-api.mdwje5.svls.customers.gcp.chalk.ai (`/health`, `/runs`, `/routes?run=r1&date=2025-08-20`). Deployed 2026-12-06 by fliebenseutter, the demo deployment owner.
+
+**Volume gotcha (verified):** each sandbox commits a version based on the snapshot it mounted at start, so concurrent jobs overwrite each other in `main` (last commit wins). Every record survives in its own version.
+- `collect` therefore merges across all versions.
+- `collect --publish` writes the merged set back to `main` in one commit, so the API sees everything.
+- Run r1 lost 3 of 12 records this way; they were rerun.
+
+## CP2 results: run r1 (12 jobs on Chalk, 72–641 s each)
+
+| Route | Distance | Time | Fuel | Min RIO | Blocked | Capped |
+|---|---|---|---|---|---|---|
+| 2025-08-20 PC3 ice-aware | 1373 nm | 470.5 h | 746 t | −2 | no | 21 nm |
+| 2025-08-20 PC7 ice-aware | 1320 nm | 553.1 h | 868 t | −10 | no | 209 nm |
+| 2025-08-20 PC3 / PC7 naive | 1165 nm | 90.2 h* | 103 t* | 22 / −10 | no | – |
+| 2025-08-20 non-ice-class naive | 1165 nm | – | – | **−42** | **yes** | – |
+| 2025-08-20 non-ice-class ice-aware | **no path** | | | | | |
+| 2026-12-05 PC3 ice-aware | 1183 nm | 581.3 h | 944 t | 10 | no | 0 |
+| 2026-12-05 PC3 naive | 1165 nm | 90.2 h* | 103 t* | 10 | no | – |
+| 2026-12-05 PC7 / non-ice-class naive | 1165 nm | – | – | **−30 / −70** | **yes** | – |
+| 2026-12-05 PC7 ice-aware | **no path** (closed today for PC7) | | | | | |
+| 2026-12-05 non-ice-class ice-aware | **no path** (start waypoint itself inaccessible) | | | | | |
+
+\* `kpi_basis: ice_free_estimate`.
+
+**Story gap for CP3:** ice-aware times (470–581 h) look worse than naive ones (90 h), because the naive estimate ignores ice. CP3 should re-cost each naive path through the real ice (the same speed model), so that the comparison is like for like. The ice-aware times come from the BAS research-vessel model in thick multi-year ice (≈2–3 kn average) [model-dependent].
