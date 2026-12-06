@@ -42,7 +42,7 @@ def deploy() -> int:
     sg = ScalingGroup(
         image=img,
         name=NAME,
-        cpu="0.5",
+        cpu="500m",  # allowed values: 250m, 500m or a power of two; memory >= 2Gi per core
         memory="1Gi",
         volumes=[("dromos-routes", "/routes")],
         entrypoint=["sh", "-c", cmd],
@@ -52,8 +52,7 @@ def deploy() -> int:
         max_replicas=1,
         tags={"owner": "fliebenseutter", "purpose": "ws-b-route-api"},
     )
-    sg.deploy()
-    sg.wait_ready()
+    sg.deploy()  # builds, uploads and waits for a ready replica
     print("route API ready:", sg.web_url)
     return 0
 

@@ -21,6 +21,7 @@ import time
 import tarfile
 import tempfile
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
 from chalkcompute import Image, Sandbox, Volume
@@ -118,6 +119,18 @@ def status(args) -> int:
     return 0
 
 
+def record_time(rec: dict, updated_at: datetime | None) -> datetime:
+    """When a job record was written: its own `finished_at`, else the volume file's `updated_at`.
+
+    Both become timezone-aware datetimes, so records with and without `finished_at` compare correctly.
+    """
+    try:
+        ts = datetime.fromisoformat(rec["finished_at"])
+    except (KeyError, TypeError, ValueError):
+        ts = updated_at if isinstance(updated_at, datetime) else datetime.min
+    return ts if ts.tzinfo else ts.replace(tzinfo=timezone.utc)
+
+
 def collect(args) -> int:
     """Merge job records across ALL volume versions.
 
@@ -128,9 +141,9 @@ def collect(args) -> int:
     timestamp (written by route_job.py), falling back to the file's `updated_at`, never by version id.
     """
     vol = Volume(VOLUME)
-    records: dict[str, tuple[str, dict]] = {}
+    records: dict[str, tuple[datetime, dict]] = {}
     seen: set[tuple[str, str]] = set()  # (path, hash): skip identical copies across versions
-    for ver in vol.versions():
+    for ver in vol.versions():  # pages through the server cursor (limit is the page size), so all versions
         try:
             entries = vol.at_version(ver.id).listdir(args.run)
         except Exception:
@@ -146,7 +159,7 @@ def collect(args) -> int:
             seen.add(key)
             raw = snap.read_file(path)
             rec = json.loads(raw if isinstance(raw, str) else raw.decode())
-            ts = rec.get("finished_at") or str(getattr(entry, "updated_at", ""))
+            ts = record_time(rec, getattr(entry, "updated_at", None))
             rid = Path(path).stem
             if rid not in records or ts > records[rid][0]:
                 records[rid] = (ts, rec)

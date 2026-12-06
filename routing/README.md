@@ -93,7 +93,7 @@ Samples for the UI (real data, CMEMS-derived): `data/fixtures/routes_nwp_2025082
 **Model changes**
 - PolarRoute now gets the grid's real ice `thickness` (CMEMS, or the WS A model grid) through `scalar_csv` instead of MeshiPhi's climatology table.
 - POLARIS Table 1.2 speed caps are applied per route segment in elevated-risk cells for polar classes. The new property `speed_capped_nm` gives the distance sailed under a cap.
-  - **Gap:** route *choice* does not see the caps yet. They only stretch the time, and each segment is capped or not based on one midpoint sample (approximation).
+  - **Gap:** route *choice* does not see the caps yet. They only stretch the time. Each segment is sampled at 20 points, and the elevated-risk share of those samples sets how much of the segment is capped (approximation). Fuel is not rescaled for capped segments. `speed_capped_nm` is null when caps do not apply (naive variant, non-polar class).
 
 **Chalk fan-out** (`scripts/ws_b/launch_routes.py`, root env):
 - One CPU sandbox per (date, ship class, variant) runs `routing/scripts/route_job.py`. The image is `python:3.12-slim` + `libexpat1` + the PolarRoute stack.
@@ -138,4 +138,6 @@ uv run python scripts/ws_b/launch_routes.py collect --run r1     # → data/cach
 
 \* `kpi_basis: ice_free_estimate`.
 
-**Story gap for CP3:** ice-aware times (470–581 h) look worse than naive ones (90 h), because the naive estimate ignores ice. CP3 should re-cost each naive path through the real ice (the same speed model), so that the comparison is like for like. The ice-aware times come from the BAS research-vessel model in thick multi-year ice (≈2–3 kn average) [model-dependent].
+Run r1 predates two later changes: mean-coarsened SIC (#21), and the 20-sample segment capping, which replaced a single midpoint sample. A rerun may shift the Time and Capped columns (*speculation*: not rerun yet). In r1, naive and non-polar routes show `speed_capped_nm: 0`; new runs give null there.
+
+**Story gap for CP3:** ice-aware times (470–581 h) look worse than naive ones (90 h), because the naive estimate ignores ice. CP3 should re-cost each naive path through the real ice (the same speed model), so that the comparison is like for like. The ice-aware times come from the BAS research-vessel model in thick multi-year ice (≈2–3 kn average; *speculation*: an artefact of that vessel model, not checked against real transit speeds).
