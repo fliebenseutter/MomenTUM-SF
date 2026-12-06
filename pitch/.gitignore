@@ -1,0 +1,9 @@
+# Generated from ../data/fixtures by `npm run data`
+src/data/
+# Rendered and generated media: keep out of Git (see docs/ui/animation-brief.md §6)
+clips/
+keyframes/
+out/
+*.mp4
+*.mov
+*.webm

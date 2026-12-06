@@ -1,0 +1,30 @@
+{
+  "name": "dromos-pitch",
+  "private": true,
+  "version": "0.1.0",
+  "description": "dromos pitch animation: Remotion data frames, overlays and clip player (WS C)",
+  "type": "module",
+  "scripts": {
+    "data": "node scripts/prepare-data.mjs",
+    "studio": "npm run data && remotion studio",
+    "typecheck": "tsc --noEmit",
+    "still": "npm run data && node scripts/render.mjs --stills",
+    "render": "npm run data && node scripts/render.mjs",
+    "player": "node scripts/serve.mjs"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.548",
+    "@remotion/google-fonts": "4.0.548",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "remotion": "4.0.548",
+    "topojson-client": "3.1.0",
+    "world-atlas": "2.0.2"
+  },
+  "devDependencies": {
+    "@types/geojson": "7946.0.16",
+    "@types/react": "19.2.2",
+    "@types/topojson-client": "3.1.5",
+    "typescript": "5.9.3"
+  }
+}
