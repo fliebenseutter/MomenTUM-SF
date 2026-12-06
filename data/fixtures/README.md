@@ -1,6 +1,9 @@
-# Fixtures (SYNTHETIC)
+# Fixtures
 
-Small development files so the UI (WS C) and routing (WS B) can start before real ice data exists. **Everything here is invented.** Each file is flagged `synthetic`. Never present these as real ice or real savings.
+Small development files for the UI (WS C) and routing (WS B). There are two kinds; check the flag in each file:
+
+- **Synthetic** (`*_synthetic.*`, flag `synthetic=true`): invented. Never present these as real ice or real savings.
+- **Real samples** (`*_cmems*`, flag `synthetic=false`): derived from Copernicus Marine model data by `routing/` (credit: E.U. Copernicus Marine Service Information).
 
 Regenerate with `uv run scripts/fixtures/make_synthetic.py`. Its dependencies are declared inline, so the shared `pyproject.toml` is untouched.
 
@@ -10,6 +13,15 @@ Regenerate with `uv run scripts/fixtures/make_synthetic.py`. Its dependencies ar
 | `ice_nwp_20240915_synthetic_sic.csv` | `lat,long,SIC` (SIC in %) | MeshiPhi `scalar_csv` loader (PolarRoute input) |
 | `routes_nwp_20240915_synthetic.geojson` | Route FeatureCollection (PLAN.md §3) | WS C: map and KPI panel. **`duration_h`, `fuel_t` and `co2_t` are `null` when `blocked` is true**, so the UI must handle null KPIs. A PC7 route with `min_rio` < −10 is "special consideration" under POLARIS: label it as such, not as normal |
 | `currents_zero_nwp.csv` | `lat,long,uC,vC`, all zero | PolarRoute requires current fields |
+| `routes_nwp_20250820_cmems.geojson` | **Real.** Route FeatureCollection, NWP 2025-08-20 (PC7 ice-aware, PC7 naive, non-ice-class naive) | WS C: real demo routes. The non-ice-class ice-aware route is **absent because no compliant route exists**; show "no route" |
+| `ice_nwp_20250820_cmems_coarse.nc` | **Real.** Shared ice grid, 2×2-coarsened from CMEMS (≈0.125° × 0.16°) plus a `land` mask | WS C: ice layer for the map |
+
+**Route KPI contract:**
+- `duration_h`, `fuel_t` and `co2_t` are `null` when `blocked` is true.
+- `kpi_basis` says how the KPIs were computed:
+  - `polarroute_ice_resistance` for ice-aware routes;
+  - `ice_free_estimate` for naive routes (planned as if there were no ice, so label the numbers as estimates);
+  - `null` when blocked.
 
 ## Ice grid format (as built here)
 

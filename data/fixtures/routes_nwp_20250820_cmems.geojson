@@ -454,7 +454,8 @@
     "min_rio": -10.0,
     "blocked": false,
     "model_version": "cmems_mod_arc_phy_anfc_6km_detided_P1D-m",
-    "synthetic": false
+    "synthetic": false,
+    "kpi_basis": "polarroute_ice_resistance"
    }
   },
   {
@@ -798,7 +799,8 @@
     "min_rio": -10.0,
     "blocked": false,
     "model_version": "cmems_mod_arc_phy_anfc_6km_detided_P1D-m",
-    "synthetic": false
+    "synthetic": false,
+    "kpi_basis": "ice_free_estimate"
    }
   },
   {
@@ -1136,14 +1138,20 @@
     "variant": "naive",
     "ice_source": "cmems",
     "distance_nm": 1164.6,
-    "duration_h": 90.2,
-    "fuel_t": 102.6,
-    "co2_t": 319.6,
+    "duration_h": null,
+    "fuel_t": null,
+    "co2_t": null,
     "min_rio": -42.0,
     "blocked": true,
     "model_version": "cmems_mod_arc_phy_anfc_6km_detided_P1D-m",
-    "synthetic": false
+    "synthetic": false,
+    "kpi_basis": null
    }
   }
- ]
+ ],
+ "properties": {
+  "synthetic": false,
+  "source": "CMEMS cmems_mod_arc_phy_anfc_6km_detided_P1D-m, 2025-08-20; routes by PolarRoute 1.2.0 with POLARIS blocking",
+  "note": "Non-ice-class ice-aware: no compliant route found (absent on purpose)."
+ }
 }

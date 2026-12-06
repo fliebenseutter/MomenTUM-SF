@@ -45,8 +45,11 @@ def _haversine_nm(lat1, lon1, lat2, lon2):
 
 
 def nearest_sea(ds: xr.Dataset, lat: float, lon: float) -> tuple[float, float]:
-    """Snap a waypoint to the nearest sea cell of the grid."""
-    land = ds["land"].values.astype(bool)
+    """Snap a waypoint to the nearest sea cell at least 3 cells from land."""
+    from scipy.ndimage import binary_dilation
+
+    # Buffer the land by 3 cells so the snapped point also stays sea on the 2x2 max-coarsened mesh input.
+    land = binary_dilation(ds["land"].values.astype(bool), iterations=3)
     la, lo = np.meshgrid(ds.lat.values, ds.long.values, indexing="ij")
     d = (la - lat) ** 2 + ((lo - lon) * np.cos(np.radians(lat))) ** 2
     d[land] = np.inf
@@ -155,10 +158,12 @@ def to_feature(routes: dict, ds: xr.Dataset, layers: dict, corridor: str, ship_c
             "variant": variant,
             "ice_source": ds.attrs.get("source", "unknown"),
             "distance_nm": round(dist, 1),
-            # Naive routes are planned ice-free; their time/fuel are ice-free estimates, flagged via `blocked`.
-            "duration_h": None if hours is None else round(hours, 1),
-            "fuel_t": None if fuel is None else round(fuel, 1),
-            "co2_t": None if fuel is None else round(fuel * CO2_PER_T_FUEL, 1),
+            # Contract (data/fixtures/README.md): KPIs are null when the route is blocked.
+            # Non-blocked naive routes keep ice-free estimates, flagged via `kpi_basis`.
+            "duration_h": None if (hours is None or blocked_route) else round(hours, 1),
+            "fuel_t": None if (fuel is None or blocked_route) else round(fuel, 1),
+            "co2_t": None if (fuel is None or blocked_route) else round(fuel * CO2_PER_T_FUEL, 1),
+            "kpi_basis": None if blocked_route else ("ice_free_estimate" if variant == "naive" else "polarroute_ice_resistance"),
             "min_rio": float(np.nanmin(rio_along)) if np.isfinite(rio_along).any() else None,
             "blocked": blocked_route,
             "model_version": ds.attrs.get("model_version", ""),
