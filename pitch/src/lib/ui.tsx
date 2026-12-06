@@ -2,20 +2,29 @@ import React from "react";
 import { AbsoluteFill } from "remotion";
 import { scene } from "./scene";
 import { ChalkLogo } from "./logos";
-import { color, font, num } from "./theme";
+import { Baked } from "./baked";
+import { color, font, H, num, W } from "./theme";
 
 /** Static paper grain over everything (static, so loops stay seamless). */
 export const Grain: React.FC<{ opacity?: number }> = ({ opacity = 0.09 }) => (
+  // A seeded noise canvas, not an SVG turbulence filter: the filter rastered at device pixels (≈ 50 MB per
+  // mounted clip on a 250 % display), and the deck mounts up to four clips at once (see lib/baked.tsx).
   <AbsoluteFill style={{ pointerEvents: "none", mixBlendMode: "overlay", opacity }}>
-    <svg width="100%" height="100%">
-      <filter id="grain">
-        <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="7" stitchTiles="stitch" />
-        <feColorMatrix type="saturate" values="0" />
-      </filter>
-      <rect width="100%" height="100%" filter="url(#grain)" />
-    </svg>
+    <Baked id="grain" paint={paintGrain} />
   </AbsoluteFill>
 );
+
+const paintGrain = (ctx: CanvasRenderingContext2D) => {
+  const img = ctx.createImageData(W, H);
+  let seed = 7;
+  for (let i = 0; i < img.data.length; i += 4) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+    const v = (seed >>> 24) & 255;
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+    img.data[i + 3] = 128 + (v >> 1);
+  }
+  ctx.putImageData(img, 0, 0);
+};
 
 /** Dark edge fade, so the map sits inside the frame like an illustration. */
 export const Vignette: React.FC = () => (
