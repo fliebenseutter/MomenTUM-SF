@@ -36,12 +36,18 @@ uv run python scripts/cp1_route.py --date 2025-08-20 --classes PC7 none --varian
 ## With the WS A model grid
 
 ```bash
-uv run python scripts/cp1_route.py --date 2018-09-17 --background <shared-format grid for that date> \
-    --model-grid <ice_nwp_20180917_model.nc> --classes PC7 none
+uv run python scripts/make_background.py --date 2018-09-17 --corridor nwp --out ../data/cache
+uv run python scripts/cp1_route.py --date 2018-09-17 --background ../data/cache/ice_nwp_20180917_osisaf.nc \
+    --model-grid ../data/fixtures/ice_nwp_20180917_model.nc --classes PC7 none --variants ice_aware naive
 ```
 
 - `dromos_routing/ice_model.py` puts the model grid on top of the background. Where the model's `coverage == 1` (observed by the SAR scene) and the cell is sea, the model's SIC, SOD, SIC_std and thickness replace the background. Elsewhere, and on all land, the background stays. The result keeps the background's grid and land mask and adds `model_coverage`. Routes are tagged `ice_source: model`.
-- **Date caveat:** the model's scenes are from 2018–2021 (AI4Arctic), but the CMEMS forecast above starts on 2024-07-19. A model date needs a background from a product that covers it, passed with `--background`; `fuse` refuses mismatched dates. Which historical product to use (a CMEMS reanalysis, or OSI SAF/Bremen) is open [not yet chosen or checked].
+- **Historical background (2018–2021 model dates):** the CMEMS forecast above starts on 2024-07-19, so `scripts/make_background.py` builds `ice_<corridor>_<date>_osisaf.nc` from OSI SAF sea-ice concentration (`dromos_routing/ice_osisaf.py`). `fuse` refuses mismatched dates.
+  - Product: OSI-450-a (climate data record v3, to 2020) or OSI-430-a (interim CDR, 2021 onward), daily, 25 km EASE2 grid. Downloaded over plain HTTP from `https://thredds.met.no/thredds/fileServer/osisaf/met.no/reprocessed/ice/conc_450a_files/YYYY/MM/ice_conc_nh_ease2-250_cdr-v3p0_YYYYMMDD1200.nc` (or `conc_cra_files/…_icdr-v3p0_…`), no login, cached in `data/cache/osisaf/` [verified 2026-12-06: both files fetched or listed, variables `ice_conc`, `total_standard_uncertainty`, `status_flag`, `lat`, `lon`]. Licence (file attribute `license`): free of charge; show "Copyright EUMETSAT" with the product.
+  - Grid: 0.04° × 0.1° over the corridor, aligned with the WS A model grid. Each cell takes the nearest valid OSI SAF pixel, so the field is blocky (25 km) and coastal cells borrow from the nearest offshore pixel (`src_distance_km`; > 25 km for about 1 % of NWP sea cells on 2018-09-17).
+  - `SIC_std` = the product's `total_standard_uncertainty` (1σ, %). `thickness` = nominal thickness of the SOD row, not observed.
+  - Land: Natural Earth 10 m land polygons (public domain, downloaded to `data/cache/naturalearth/`; needs geopandas, present in this env as a PolarRoute dependency). `--land osisaf` uses the 25 km product flag instead, which closes narrow straits.
+  - **SOD is a heuristic [speculation]:** OSI SAF has no stage of development. Its ice-type product OSI-403 shows only open water, "ambiguous" and unclassified pixels in the NWP box on 2018-09-17 [verified], so it is not used. Every ice cell gets `--ice-sod` (default 11, heavy multi-year): ice left near the September minimum has mostly survived the melt, and 11 is the safe-side row, as in WS A's mapping of AI4Arctic "old ice". This makes the background conservative outside the SAR footprint.
 - Demo candidates (held-out AI4Arctic test scenes on the NWP route): `20180917T121813_cis` (Lancaster Sound, 17 Sept 2018) and `20191011T131651_cis` (Queen Maud Gulf, 11 Oct 2019).
 
 ## Known gaps (CP2+)
