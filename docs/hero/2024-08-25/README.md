@@ -24,7 +24,7 @@
 - **"No safe passage" on the week-old, coarse ice picture:** also a real calculation.
 
 **Assumed by us:**
-- A ship without dromos plans on week-old, coarse ice charts, and stays cautious. This is inspired by how ice charts are actually published (weekly, coarse), but it is not a recorded voyage.
+- A ship without dromos plans on week-old, coarse ice charts, and stays cautious. This is inspired by how ice charts are actually published: weekly, coarse *[verified, see `routing/README.md` "Why the baseline is defensible"]*. It is not a recorded voyage *[speculation: modelling choice]*.
 - It then sails around via Panama (**11,567 nm**) instead of waiting for a newer chart.
 - Ship speed and fuel use come from an example research vessel model.
 - Fuel price (600 USD/t), charter rate (25,000 USD/day) and CO2 factor (3.114 t per t fuel).
@@ -33,7 +33,7 @@
 **So:**
 - "90 % shorter" compares one real calculation with one scenario we built.
 - 33 days, 911 t fuel and the costs are **estimates from that scenario**, not measured savings.
-- If the ship simply waited for a newer chart, it would lose about **7 days**. Say "up to".
+- If the ship simply waited for a newer chart, it would lose about **7 days** *[speculation: estimate, weekly chart cadence]*. Say "up to".
 
 **Safe phrasing:** "Calculated on real ice data with the official IMO rules: with last week's chart the passage looks closed; dromos finds it open, saving up to 90 % of the distance."
 
@@ -43,6 +43,8 @@
 |---|---|
 | `fixtures/ice_fresh_cmems_coarse.nc` | Ice the dromos plan used (CMEMS, 2024-08-25), 2×2-coarsened for size |
 | `fixtures/ice_conventional_coarse.nc` | Ice the conventional plan used (CMEMS 2024-08-18, 25 km block-max), 2×2-coarsened |
+
+The two `.nc` files are **for illustration only**: they are coarsened, so routing on them will not reproduce 1,167 nm exactly. Use the reproduce steps below for the exact numbers. They sit in `fixtures/` here, next to the example, because `*.nc` is git-ignored outside `fixtures/` folders.
 | `hero.geojson` | dromos route + detour line + savings |
 | `compare.json` | All hero dates of run r2, with the assumptions |
 | `map_nwp.png`, `map_detour.png` | The charts above |
