@@ -127,6 +127,7 @@
   - Volumes after 2022 are not official figures.
   - Whether a segmentation model beats Otsu on radar is untested.
   - The Chalk offline store, function queue and GPU quota are unverified.
+  - Planetary Computer lists `sentinel-1-rtc` with `msft:requires_account: true` (noted in [COMPARISON.md](COMPARISON.md)), although our anonymous signed reads worked on 2026-12-05. Re-test before relying on RTC; `sentinel-1-grd` is the fallback.
 - **Recommendation: pursue (provisional).** All core data is open without login. A prototype runs end to end. A same-night calibration against measured storage (Oroville) is possible, and seasonal and monthly storage changes exceed the expected error once full-resolution processing is done. Final selection is a team decision.
 
 ---
