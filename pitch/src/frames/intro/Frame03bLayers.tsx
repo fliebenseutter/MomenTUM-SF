@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { AbsoluteFill, Img, interpolate, useCurrentFrame } from "remotion";
-import { baseMap, ICE_BANDS, LAND_FILL } from "../../lib/mapImage";
+import { baseMap, ICE_BANDS, LAND_FILL, MAP_IMG } from "../../lib/mapImage";
 import { color, font, FPS, H, W } from "../../lib/theme";
 import { Grain, Wordmark } from "../../lib/ui";
 import { rng } from "./art";
@@ -10,7 +10,8 @@ import { CAM_3B, css, ORIGIN, PERSPECTIVE, planeMatrix, project3, type Cam3 } fr
 // fill in: radar only (with a false ice patch where wind roughened the water), + passive microwave
 // (the false patch goes), + thermal (edges sharpen), + ship class (go / caution / blocked).
 // Mirrors the live context toggle (PLAN.md §5). Schematic map, not data: no numbers.
-export const LOOP_03B = 10 * FPS;
+/** One-shot length (frame 03b no longer loops). */
+export const ONCE_03B = Math.round(6.5 * FPS);
 /** Sheet heights above the sea plane's sheet level, bottom to top (plane px, scaled with the camera). */
 export const Z_3B: [number, number, number] = [0, 330, 660];
 export const SEA_Z = -300;
@@ -197,7 +198,7 @@ const plane = (m: number[], w: number, h: number): React.CSSProperties => ({
 });
 
 export type LayersState = {
-  t: number; // loop phase for drift, bob and shimmer
+  t: number; // phase (0..1) for drift, bob and shimmer
   cam?: Cam3;
   z?: [number, number, number];
   sea?: number; // sea plane opacity
@@ -267,7 +268,7 @@ export const LayersScene: React.FC<LayersState> = ({
             <RadarMap falseIce={falseIce} blur={7 * (1 - step3)} polaris={step4} />
           </div>
           {/* 3b → 4: the sheet becomes frame 04's real map */}
-          {mapImg > 0 && <Img src={baseMap()} style={{ position: "absolute", inset: 0, opacity: mapImg }} />}
+          {mapImg > 0 && <Img src={baseMap()} style={{ ...MAP_IMG, opacity: mapImg }} />}
           <div style={{ position: "absolute", inset: 0, background: "linear-gradient(115deg, transparent 40%, #F2F7FA 50%, transparent 60%)", opacity: shimmer(0) }} />
         </div>
         <div style={{ ...glass(1, `rgba(143,179,199,${(0.1 + 0.08 * step2).toFixed(3)})`, 1), opacity: sheets * upper }}>
@@ -352,23 +353,24 @@ const Swatch: React.FC<{ fill?: string; hatch?: boolean }> = ({ fill, hatch }) =
   />
 );
 
-/** Step timing inside the 10 s loop: all three steps back to 0 before the loop ends (seamless). */
+/** Step timing for the one-shot clip: the layers add up one by one, then the full stack holds. */
 export const stepsAt = (sec: number) => {
   const c = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
-  const reset = interpolate(sec, [8.9, 9.8], [1, 0], c);
   return {
-    step2: Math.min(interpolate(sec, [2.0, 2.6], [0, 1], c), reset),
-    step3: Math.min(interpolate(sec, [4.0, 4.6], [0, 1], c), reset),
-    step4: Math.min(interpolate(sec, [6.0, 6.6], [0, 1], c), reset),
-    falseIce: 1 - Math.min(interpolate(sec, [2.3, 3.1], [0, 1], c), reset),
+    step2: interpolate(sec, [1.2, 1.8], [0, 1], c),
+    step3: interpolate(sec, [2.8, 3.4], [0, 1], c),
+    step4: interpolate(sec, [4.4, 5.0], [0, 1], c),
+    falseIce: 1 - interpolate(sec, [1.5, 2.3], [0, 1], c),
   };
 };
 
+/** Frame 03b plays once (no loop) and holds the full stack; the bob settles to rest so 03b → 04 starts still. */
 export const Frame03bLayers: React.FC = () => {
-  const frame = useCurrentFrame() % LOOP_03B;
+  const frame = useCurrentFrame();
+  const bob = interpolate(frame, [ONCE_03B - 45, ONCE_03B - 1], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
     <AbsoluteFill>
-      <LayersScene t={frame / LOOP_03B} {...stepsAt(frame / FPS)} />
+      <LayersScene t={frame / ONCE_03B} bob={bob} {...stepsAt(frame / FPS)} />
       <Grain />
     </AbsoluteFill>
   );
