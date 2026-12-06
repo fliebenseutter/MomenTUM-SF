@@ -168,3 +168,19 @@ Today's practice, as sourced:
 **Caveats to know if asked:**
 - The exact "7 days, 25 km, avoid elevated risk" parameters are our modelling choice, inspired by the weekly-chart cadence. They are not a measured fleet average.
 - We found no source that measures how old charts are when they reach the bridge.
+
+### CP3 results: run r2 (Chalk, PC7, Baffin Bay → Beaufort Sea)
+
+On every hero date, the **conventional plan finds no safe passage** through the Northwest Passage, even in a milder variant that does not avoid elevated-risk cells (run r3, same result). The week-old coarse picture makes the passage look closed, so the conventional ship has to wait or divert around the continent. dromos, on fresh ice, finds the passage open.
+
+| Date | Conventional (week-old, coarse) | dromos (fresh) | Distance saved |
+|---|---|---|---|
+| **2024-08-25 (hero)** | no passage → **13,072 nm** detour via Panama | **1,167 nm**, 92 h, min RIO 18, no caps | **11,904 nm (91 %)** |
+| 2025-08-20 | no passage → 13,072 nm | 1,316 nm, 504 h, min RIO −10 | 11,755 nm (90 %) |
+| 2026-08-12 | no passage → 13,072 nm | 1,203 nm, 300 h, min RIO −12 | 11,869 nm (91 %) |
+
+- **Detour:** `searoute` 1.6.2 sea distance, costed at the same vessel's open-water speed (12.9 kn) and fuel rate (1.14 t/h) from the PolarRoute run. It is an estimate; Panama Canal fees and waiting are not included.
+- **2024-08-25 savings:** 920 h (≈38 days), 1,043 t fuel, 3,249 t CO2, ≈ USD 626k fuel + 959k charter. The prices are assumptions (600 USD/t, 25k USD/day), stated in `compare_r2.json`.
+- **UI files:** `data/fixtures/hero_nwp_20240825_PC7.geojson` (dromos route + detour line + savings) and `data/fixtures/compare_r2.json` (all dates).
+- **Live API:** `GET /routes?run=r2` (published to the volume).
+- **Pitch line:** *"With last week's chart, the Northwest Passage looks closed: 13,000 nm via Panama. dromos sees it open today: 1,167 nm. 91 % shorter."*

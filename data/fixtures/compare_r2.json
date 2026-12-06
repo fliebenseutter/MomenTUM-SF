@@ -1,0 +1,98 @@
+{
+ "run": "r2",
+ "assumptions": {
+  "fuel_usd_per_t": 600.0,
+  "day_rate_usd": 25000.0,
+  "co2_per_t_fuel": 3.114,
+  "conventional_plan": "same ship and router on a 7-day-old, 25 km block-max ice grid; avoids elevated-risk cells"
+ },
+ "rows": [
+  {
+   "date": "2024-08-25",
+   "ship_class": "PC7",
+   "dromos": {
+    "distance_nm": 1167.4,
+    "duration_h": 92.2,
+    "fuel_t": 108.4,
+    "co2_t": 337.7,
+    "min_rio": 18.0
+   },
+   "conventional": {
+    "distance_nm": 13071.7,
+    "duration_h": 1012.4,
+    "fuel_t": 1151.6,
+    "co2_t": 3586.1,
+    "min_rio": null,
+    "basis": "searoute sea distance (via Panama Canal) at the same vessel's open-water speed and fuel rate"
+   },
+   "conventional_status": "no safe passage on week-old coarse ice data -> detour via Panama Canal",
+   "saved": {
+    "distance_nm": 11904.3,
+    "distance_pct": 91.1,
+    "time_h": 920.2,
+    "fuel_t": 1043.2,
+    "co2_t": 3248.5,
+    "fuel_cost_usd": 625920,
+    "charter_cost_usd": 958542
+   }
+  },
+  {
+   "date": "2025-08-20",
+   "ship_class": "PC7",
+   "dromos": {
+    "distance_nm": 1316.4,
+    "duration_h": 503.9,
+    "fuel_t": 789.7,
+    "co2_t": 2459.2,
+    "min_rio": -10.0
+   },
+   "conventional": {
+    "distance_nm": 13071.7,
+    "duration_h": 1012.4,
+    "fuel_t": 1151.6,
+    "co2_t": 3586.1,
+    "min_rio": null,
+    "basis": "searoute sea distance (via Panama Canal) at the same vessel's open-water speed and fuel rate"
+   },
+   "conventional_status": "no safe passage on week-old coarse ice data -> detour via Panama Canal",
+   "saved": {
+    "distance_nm": 11755.3,
+    "distance_pct": 89.9,
+    "time_h": 508.5,
+    "fuel_t": 361.9,
+    "co2_t": 1127.0,
+    "fuel_cost_usd": 217140,
+    "charter_cost_usd": 529688
+   }
+  },
+  {
+   "date": "2026-08-12",
+   "ship_class": "PC7",
+   "dromos": {
+    "distance_nm": 1202.8,
+    "duration_h": 299.7,
+    "fuel_t": 467.8,
+    "co2_t": 1456.8,
+    "min_rio": -12.0
+   },
+   "conventional": {
+    "distance_nm": 13071.7,
+    "duration_h": 1012.4,
+    "fuel_t": 1151.6,
+    "co2_t": 3586.1,
+    "min_rio": null,
+    "basis": "searoute sea distance (via Panama Canal) at the same vessel's open-water speed and fuel rate"
+   },
+   "conventional_status": "no safe passage on week-old coarse ice data -> detour via Panama Canal",
+   "saved": {
+    "distance_nm": 11868.9,
+    "distance_pct": 90.8,
+    "time_h": 712.7,
+    "fuel_t": 683.8,
+    "co2_t": 2129.4,
+    "fuel_cost_usd": 410280,
+    "charter_cost_usd": 742396
+   }
+  }
+ ]
+}

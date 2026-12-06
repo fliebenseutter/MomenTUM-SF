@@ -18,6 +18,24 @@ import json
 from pathlib import Path
 
 CACHE = Path(__file__).resolve().parents[2] / "data" / "cache"
+WAYPOINTS = {"nwp": ([-68.0, 73.5], [-130.0, 71.0])}  # [lon, lat], same as route_job.py
+# Same vessel model in open water (PolarRoute SDA run, CP1 naive): 1164.6 nm in 90.2 h, 102.6 t fuel.
+OPEN_WATER_KN = 1164.6 / 90.2
+FUEL_T_PER_H = 102.6 / 90.2
+
+
+def detour(corridor: str = "nwp") -> dict:
+    """Conventional fallback when the passage looks closed: the open-sea route around via Panama."""
+    import searoute as sr
+
+    start, end = WAYPOINTS[corridor]
+    r = sr.searoute(start, end, units="naut")
+    nm = float(r.properties["length"])
+    hours = nm / OPEN_WATER_KN
+    fuel = hours * FUEL_T_PER_H
+    return {"geometry": r.geometry, "distance_nm": round(nm, 1), "duration_h": round(hours, 1),
+            "fuel_t": round(fuel, 1), "co2_t": round(fuel * 3.114, 1), "min_rio": None,
+            "basis": "searoute sea distance (via Panama Canal) at the same vessel's open-water speed and fuel rate"}
 FUEL_USD_PER_T = 600.0
 DAY_RATE_USD = 25_000.0
 
@@ -39,9 +57,18 @@ def main() -> int:
         row = {"date": date, "ship_class": cls,
                "dromos": d and {k: d.get(k) for k in ("distance_nm", "duration_h", "fuel_t", "co2_t", "min_rio")},
                "conventional": c and {k: c.get(k) for k in ("distance_nm", "duration_h", "fuel_t", "co2_t", "min_rio")}}
-        if not c:
-            row["conventional_status"] = "no route: conventional plan finds no safe passage (would wait or divert)" \
-                if any(date in r and cls in r and "conventional" in r for r in no_route) else "missing"
+        if not c and any(date in r and cls in r and "conventional" in r for r in no_route):
+            # The week-old coarse picture shows no safe passage: the conventional ship diverts around the continent.
+            det = detour()
+            c = {k: v for k, v in det.items() if k != "geometry"}
+            row["conventional"] = c
+            row["conventional_status"] = "no safe passage on week-old coarse ice data -> detour via Panama Canal"
+            row["_detour_geometry"] = det["geometry"]
+            row["_dromos_geometry"] = next(f["geometry"] for f in fc["features"]
+                                           if f["properties"]["date"] == date and f["properties"]["ship_class"] == cls
+                                           and f["properties"].get("plan", "dromos") == "dromos")
+        elif not c:
+            row["conventional_status"] = "missing"
         if d and c:
             saved = {
                 "distance_nm": round(c["distance_nm"] - d["distance_nm"], 1),
@@ -58,6 +85,15 @@ def main() -> int:
             row["saved"] = saved
         rows.append(row)
 
+    # Hero GeoJSON per row for the UI: dromos route + conventional route/detour with comparison KPIs.
+    for r in rows:
+        if "_detour_geometry" in r:
+            hero = {"type": "FeatureCollection", "properties": {k: r[k] for k in ("date", "ship_class", "saved", "conventional_status") if k in r},
+                    "features": [
+                        {"type": "Feature", "geometry": r.pop("_dromos_geometry"), "properties": {"plan": "dromos", **(r["dromos"] or {})}},
+                        {"type": "Feature", "geometry": r.pop("_detour_geometry"), "properties": {"plan": "conventional", **r["conventional"]}},
+                    ]}
+            (CACHE / f"hero_{args.run}_{r['date']}_{r['ship_class']}.geojson").write_text(json.dumps(hero))
     out = CACHE / f"compare_{args.run}.json"
     out.write_text(json.dumps({"run": args.run, "assumptions": {
         "fuel_usd_per_t": FUEL_USD_PER_T, "day_rate_usd": DAY_RATE_USD, "co2_per_t_fuel": 3.114,
