@@ -1,7 +1,7 @@
 // Draws the static map layers once per browser tab and caches them as data URLs,
 // so frames and tiles reuse one bitmap instead of redrawing 13k ice cells every frame.
 import { project } from "./projection";
-import { scene, sicAt } from "./scene";
+import { scene, sicAt, type ShipClass } from "./scene";
 import { color, W, H } from "./theme";
 
 // Flat-vector look: concentration in posterized bands, not a smooth ramp.
@@ -13,12 +13,9 @@ export const ICE_BANDS: { min: number; label: string; fill: string }[] = [
 ];
 export const LAND_FILL = "#1E2C37";
 
-// PLACEHOLDER until WS B delivers a POLARIS RIO grid: treat SIC >= 90 % as blocked for PC7.
-export const BLOCKED_SIC = 90;
-
 const cache = new Map<string, string>();
 
-const eachCell = (fn: (quad: [number, number][], sic: number, edge: number) => void) => {
+const eachCell = (fn: (quad: [number, number][], sic: number, edge: number, k: number) => void) => {
   const g = scene.grid;
   for (let i = 0; i < g.nlat; i++) {
     for (let j = 0; j < g.nlon; j++) {
@@ -34,6 +31,7 @@ const eachCell = (fn: (quad: [number, number][], sic: number, edge: number) => v
         [project([lon - w, lat - h]), project([lon + w, lat - h]), project([lon + w, lat + h]), project([lon - w, lat + h])],
         sic,
         edge,
+        i * g.nlon + j,
       );
     }
   }
@@ -89,36 +87,42 @@ export const baseMap = (): string =>
     }
   });
 
-/** Red diagonal hatch over blocked cells (transparent elsewhere). */
-export const blockedHatch = (): string =>
-  draw("hatch", (ctx) => {
+/**
+ * Diagonal hatch over POLARIS cells for one ship class (from scene.grid.risk, computed in prepare-data):
+ * level 2 = blocked (dense red), level 1 = elevated risk (sparse red).
+ */
+export const riskHatch = (shipClass: ShipClass, level: 1 | 2): string =>
+  draw(`hatch-${shipClass}-${level}`, (ctx) => {
     const tile = document.createElement("canvas");
-    tile.width = tile.height = 12;
+    tile.width = tile.height = level === 2 ? 12 : 18;
     const t = tile.getContext("2d")!;
     t.strokeStyle = color.danger;
-    t.lineWidth = 2.2;
+    t.lineWidth = level === 2 ? 2.2 : 1.4;
+    const n = tile.width;
     t.beginPath();
-    t.moveTo(-3, 15);
-    t.lineTo(15, -3);
+    t.moveTo(-3, n + 3);
+    t.lineTo(n + 3, -3);
     t.moveTo(-3, 3);
     t.lineTo(3, -3);
-    t.moveTo(9, 15);
-    t.lineTo(15, 9);
+    t.moveTo(n - 3, n + 3);
+    t.lineTo(n + 3, n - 3);
     t.stroke();
     const pattern = ctx.createPattern(tile, "repeat")!;
     ctx.fillStyle = pattern;
     ctx.strokeStyle = pattern;
     ctx.lineWidth = 0.8;
-    eachCell((q, sic) => {
-      if (sic < BLOCKED_SIC) return;
+    const risk = scene.grid.risk[shipClass];
+    eachCell((q, _sic, _edge, k) => {
+      if (risk[k] !== level) return;
       quadPath(ctx, q);
       ctx.fill();
       ctx.stroke();
     });
   });
 
-/** First point where a route enters a blocked cell, or undefined. */
-export const firstBlockedPoint = (coords: [number, number][]): [number, number] | undefined => {
+/** First point where a route enters a cell that is POLARIS-blocked for this ship class, or undefined. */
+export const firstBlockedPoint = (coords: [number, number][], shipClass: ShipClass): [number, number] | undefined => {
+  const risk = scene.grid.risk[shipClass];
   const g = scene.grid;
   for (let k = 0; k < coords.length - 1; k++) {
     const a = coords[k]!;
@@ -128,7 +132,7 @@ export const firstBlockedPoint = (coords: [number, number][]): [number, number] 
       const lat = a[1] + ((b[1] - a[1]) * s) / 40;
       const i = Math.round((lat - g.lat0) / g.dlat);
       const j = Math.round((lon - g.lon0) / g.dlon);
-      if (i >= 0 && j >= 0 && i < g.nlat && j < g.nlon && sicAt(g, i, j) >= BLOCKED_SIC) return [lon, lat];
+      if (i >= 0 && j >= 0 && i < g.nlat && j < g.nlon && risk[i * g.nlon + j] === 2) return [lon, lat];
     }
   }
   return undefined;
