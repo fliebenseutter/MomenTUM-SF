@@ -127,42 +127,8 @@ export const ShipDot: React.FC<{ p: [number, number]; opacity?: number }> = ({ p
   </g>
 );
 
-export const SatCaption: React.FC<{ opacity?: number }> = ({ opacity = 1 }) => (
-  <>
-    <div
-      style={{
-        position: "absolute",
-        left: SAT.x - 150,
-        top: SAT.y + 78,
-        ...num,
-        fontSize: 20,
-        color: color.ocean900,
-        background: color.ice300,
-        padding: "5px 10px",
-        borderRadius: 4,
-        opacity,
-      }}
-    >
-      Sentinel-1 · C-band radar
-    </div>
-    <div
-      style={{
-        position: "absolute",
-        left: 1080,
-        top: 150,
-        width: 720,
-        fontFamily: font.sans,
-        fontWeight: 600,
-        fontSize: 48,
-        lineHeight: 1.18,
-        color: color.text,
-        opacity,
-      }}
-    >
-      A radar satellite sees the ice through clouds and polar night.
-    </div>
-  </>
-);
+/** Frame 02 carries no text (storyboard 2026-12-06). Kept so the transitions' fades need no change. */
+export const SatCaption: React.FC<{ opacity?: number }> = () => null;
 
 /**
  * Frame 02 picture. `cam` moves the Earth (stars get a tenth of the motion: they are far away);

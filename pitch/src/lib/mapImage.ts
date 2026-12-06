@@ -30,7 +30,7 @@ const eachCell = (fn: (quad: [number, number][], sic: number, edge: number, k: n
       const h = g.dlat / 2;
       const w = g.dlon / 2;
       // 0 at the grid border, 1 inside: feathers the edge of the data box.
-      const edge = Math.min(1, Math.min(i, g.nlat - 1 - i) / 4, Math.min(j, g.nlon - 1 - j) / 10);
+      const edge = Math.min(1, Math.min(i, g.nlat - 1 - i) / 6, Math.min(j, g.nlon - 1 - j) / 16);
       fn(
         [project([lon - w, lat - h]), project([lon + w, lat - h]), project([lon + w, lat + h]), project([lon - w, lat + h])],
         sic,
@@ -72,8 +72,19 @@ const draw = (key: string, paint: (ctx: CanvasRenderingContext2D) => void): stri
 /** Ocean + ice bands + land, full frame. `chart` "stale" = the conventional ship's week-old chart (hero scenes). */
 export const baseMap = (chart: Chart = "fresh"): string =>
   draw(chart === "stale" && scene.stale ? "base-stale" : "base", (ctx) => {
-    ctx.fillStyle = color.ocean700;
+    // The analysis area (the grid's sea cells) is lit ocean; outside it the sea stays dark, so the ice does not
+    // seem to stop at the straight edge of the data box.
+    ctx.fillStyle = color.ocean900;
     ctx.fillRect(0, 0, W, H);
+    eachCell((q, _sic, edge) => {
+      ctx.fillStyle = color.ocean700;
+      ctx.strokeStyle = color.ocean700;
+      ctx.lineWidth = 0.8;
+      ctx.globalAlpha = edge;
+      quadPath(ctx, q);
+      ctx.fill();
+      ctx.stroke();
+    }, chart);
     eachCell((q, sic, edge) => {
       const band = [...ICE_BANDS].reverse().find((b) => sic >= b.min);
       if (!band) return;

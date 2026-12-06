@@ -1,20 +1,20 @@
 # pitch/: dromos pitch animation (WS C)
 
-Remotion project and clip player for the pitch opener described in [`docs/ui/animation-brief.md`](../docs/ui/animation-brief.md). It is a self-contained Node project: it doesn't touch the Python/Chalk setup (`pyproject.toml`, `uv.lock`).
+Remotion project and live deck for the 3-minute pitch. **Frame order, on-screen text rules and the spoken text: [`STORYBOARD.md`](STORYBOARD.md) and [`SPEAKER-SCRIPT.md`](SPEAKER-SCRIPT.md)** (signed off 2026-12-06; they override the older [`docs/ui/animation-brief.md`](../docs/ui/animation-brief.md) where the two differ). It is a self-contained Node project: it doesn't touch the Python/Chalk setup (`pyproject.toml`, `uv.lock`).
 
 ## What's here
 
 | Path | What |
 |---|---|
 | `src/frames/intro/` | Illustrative intro, code-built in the brief's style (flat vector, grain, dromos palette, no numbers): **01** ship, **02** satellite, **03** radar cross-section, **03b** context layers, and the transitions 01→02→03→03b→04 |
-| `src/frames/` | Code-built frames: **04** ice map, **04b** Chalk fan-out, **05** routes + KPI card (PC7), **05b** last week's chart (hero scene; other scenes: same day for a non-ice-class ship), **06** voyage cost, and the transitions between them |
-| `src/frames/own/` | Frames **07** why our own satellites, **08** orbit (polar SSO vs GEO), **09** business case and outlook. Pitch roadmap, after the demo. Numbers from `docs/research/fliebenseutter/2026-12-05-own-satellite/` (`orbit.py`, `economics.py`, `summary.md`) |
+| `src/frames/` | Code-built data frames on the hero scene: **04** week-old chart, passage closed (red ✕ where it closes the dromos route) → click → **04o** fresh chart, passage open, dromos route; **04b** the real Chalk pipeline (train on H100 → route fan-out in Sandboxes → route API on a ScalingGroup); **05** dromos route vs the detour via Panama; **06** the two savings figures, "computed on Chalk"; and the transitions between them. **05b** is no longer in the deck (storyboard); its source stays |
+| `src/frames/own/` | **08** own polar-orbit satellites (no text), **10** closing frame. **07** and **09** are no longer in the deck (storyboard); their sources stay for reference. Numbers from `docs/research/fliebenseutter/2026-12-05-own-satellite/` (`orbit.py`, `economics.py`, `summary.md`) |
 | `src/lib/` | Theme tokens (brief §2), polar projection, cached map bitmap, route map, shared UI |
 | `scripts/prepare-data.mjs` | Reads the ice grid(s) (`.nc`, NetCDF4 via `h5wasm`) and the route or hero GeoJSON, computes POLARIS risk per cell and ship class, and writes `src/data/scene.json` (git-ignored) |
 | `scripts/render.mjs` | Renders clips to `clips/*.mp4` and rest keyframes to `keyframes/rest_*.png` (video export; the deck doesn't need it) |
-| `src/clips.ts` | One table of all 24 clips (id, component, duration, props), used by Remotion (`src/Root.tsx`) and by the live deck |
+| `src/clips.ts` | One table of all 21 clips (id, component, duration, props), used by Remotion (`src/Root.tsx`) and by the live deck |
 | `src/deck/`, `scripts/build-deck.mjs` | The live deck: the same React scenes played in the browser with `@remotion/player`, bundled by esbuild to `player/deck.js` (git-ignored). No videos |
-| `player/` | Deck page. `manifest.json` lists the 12 frames; frames marked `once` (03b, 06, 07, 09) play a single time and hold their last frame |
+| `player/` | Deck page. `manifest.json` lists the 11 frames; frames marked `once` (03b, 06) play a single time and hold their last frame |
 
 Frames 01–03b are code-built too (`src/frames/intro/`), so the whole deck renders from this project. How they connect:
 - **One camera move.** Each transition starts on the previous loop's frame 0 and ends on the next loop's frame 0. All eight hand-off frames (01→02 … 03b→04) match the loops they join pixel for pixel (checked on PNG stills).
@@ -32,6 +32,7 @@ Frames 01–03b are code-built too (`src/frames/intro/`), so the whole deck rend
   - in the full run, each loop has a few slow frames (up to about 4) in its first seconds, while the next clip loads;
   - transitions: 0–2 slow frames each, except 01→02, whose first play has 6–10, up to about 230 ms.
   - hero scene (`nwp_20240825`, same laptop, 3 full runs): loops 04–06 have 0–5 slow frames, max 50 ms, and transitions 04b→05→05b→06 have 0–1. The CP1 scene measured 1 slow frame on loop 05. The stale chart's bitmaps (frame 05b) are built before the deck starts, like the others. Without that, loop 05 stalled once for 533 ms.
+  - storyboard port (`feat/rhat27/pitch-frames-main`, pane visible, 2026-12-06): loop 03, 03→03b, loop 03b and 03b→04 have 15–34 slow frames each (of 145–206). Main before the port measured 15–53 on the same clips, so this jank is not a regression, but it is still there. 04→04o and 04b→05 have 1 each (max 133 ms and 50 ms); the other clips 0–2.
 
 Higgsfield AI clips (brief §4) are no longer wired in: the deck plays the code-built scenes only.
 
@@ -55,7 +56,7 @@ Rendering needs a Chromium. Set `REMOTION_BROWSER` to use an installed Chrome in
 $env:REMOTION_BROWSER = "C:\Program Files\Google\Chrome\Application\chrome.exe"; npm run render
 ```
 
-Deck keys: → / space / Enter / PageDown = next, ← / PageUp = back (cut), number keys = jump to a slide (two digits for 10–12: press 1 then 0, 1 or 2 within 0.8 s; frames 07–09 sit at positions 10–12), Home / End = first / last slide, F = fullscreen, H = hide the status bar. URL: `?frame=5` starts at a frame, `?clip=<id>` loops one clip, `?perf=1` runs the frame-time test.
+Deck keys: → / space / Enter / PageDown = next, ← / PageUp = back (cut), number keys = jump to a slide (two digits for 10–11: press 1 then 0 or 1 within 0.8 s; 08 and the close sit at positions 10–11), Home / End = first / last slide, F = fullscreen, H = hide the status bar. URL: `?frame=5` starts at a frame, `?clip=<id>` loops one clip, `?perf=1` runs the frame-time test.
 
 ## Data and honesty
 
@@ -83,7 +84,8 @@ Deck keys: → / space / Enter / PageDown = next, ← / PageUp = back (cut), num
 - **Hero scene (what the pitch shows), following `docs/hero/2024-08-25/README.md`:**
   - **Real calculations:** the dromos route (1,167 nm, PolarRoute on Chalk, run r2) and "no safe passage" on the week-old, coarse chart.
   - **Scenario we built:** the conventional ship plans on that chart and goes round via Panama (11,567 nm, at the same vessel's open-water speed and fuel use; Alaska leg assumed ice-free; canal fees and waiting not included). It is not a recorded voyage.
-  - **On screen:** frame 05 shows today's chart with the dromos route and "up to 90 % shorter" (the GeoJSON's `saved.distance_pct`, 89.9). Frame 05b shows last week's chart with "No safe passage on this chart" and the detour. Frame 06 shows the cost bars and the saving as "SAVED PER VOYAGE, UP TO · SCENARIO ESTIMATE". Its line "≈33 days, ≈911 t fuel, ≈2,836 t CO₂" comes from `saved`. Footnotes on 05, 05b and 06 say it is a scenario, not a recorded voyage. Frame 06 also says that waiting for next week's chart would cost up to about 7 days (an estimate, marked as ours on screen), which is why the numbers are "up to".
+  - **On screen (storyboard deck):** frame 04 shows the week-old chart with the attempted dromos way ending at a red ✕ where that chart's POLARIS risk first reaches "elevated" for PC7 (an illustration on the 2×2-coarsened grid); 04o the fresh chart and the dromos route; 05 the dromos route and the detour with a legend only; 06 "−10,399 nm, −90 % distance" and "1.38 M USD*" with the assumptions footnote. The savings are `saved` from the GeoJSON.
+  - **On screen (older frames, not in the deck):** frame 05 shows today's chart with the dromos route and "up to 90 % shorter" (the GeoJSON's `saved.distance_pct`, 89.9). Frame 05b shows last week's chart with "No safe passage on this chart" and the detour. Frame 06 shows the cost bars and the saving as "SAVED PER VOYAGE, UP TO · SCENARIO ESTIMATE". Its line "≈33 days, ≈911 t fuel, ≈2,836 t CO₂" comes from `saved`. Footnotes on 05, 05b and 06 say it is a scenario, not a recorded voyage. Frame 06 also says that waiting for next week's chart would cost up to about 7 days (an estimate, marked as ours on screen), which is why the numbers are "up to".
   - **Detour line:** the hero's conventional track, cut where it leaves the Arctic (first point south of 58°N, last point south of 62°N). The full track runs via Panama off the map.
   - **Hatching on 05b** is the pitch's POLARIS formula on the 2×2-coarsened stale grid, an illustration. The "no safe passage" result comes from WS B's routing on the full grid (the hero README's reproduce steps), not from this hatching.
   - **Cost assumptions** are the hero's scenario values ($600/t, $25,000/day), labelled "scenario values, not quotes" on screen. The saving, $1,384,000, is `saved.fuel_cost_usd` + `saved.charter_cost_usd` rounded to $1,000.

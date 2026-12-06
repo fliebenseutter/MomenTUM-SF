@@ -15,7 +15,7 @@ export const PERSPECTIVE = 2400;
 export const ORIGIN: [number, number] = [W / 2, H / 2];
 
 export const CAM_MAP: Cam3 = { tx: W / 2, ty: H / 2, s: 1, tilt: 0, spin: 0 };
-export const CAM_3B: Cam3 = { tx: 800, ty: 670, s: 0.47, tilt: 60, spin: -14 };
+export const CAM_3B: Cam3 = { tx: 760, ty: 790, s: 0.42, tilt: 60, spin: -14 };
 
 type M = number[]; // 4x4, row-major
 

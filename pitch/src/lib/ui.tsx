@@ -1,6 +1,7 @@
 import React from "react";
 import { AbsoluteFill } from "remotion";
 import { scene } from "./scene";
+import { ChalkLogo } from "./logos";
 import { color, font, num } from "./theme";
 
 /** Static paper grain over everything (static, so loops stay seamless). */
@@ -26,19 +27,20 @@ export const Vignette: React.FC = () => (
   />
 );
 
+/** Top right of every frame: dromos and the Chalk logo (storyboard 2026-12-06). */
 export const Wordmark: React.FC<{ opacity?: number }> = ({ opacity = 1 }) => (
-  <div style={{ position: "absolute", top: 54, right: 70, textAlign: "right", opacity }}>
+  <div style={{ position: "absolute", top: 50, right: 70, display: "flex", alignItems: "center", gap: 22, opacity }}>
     <div style={{ fontFamily: font.sans, fontWeight: 600, fontSize: 34, letterSpacing: -0.5, color: color.ice300, lineHeight: 1 }}>dromos</div>
-    <div style={{ ...num, fontSize: 15, letterSpacing: 1, color: color.ice500, marginTop: 6 }}>powered by chalk</div>
+    <div style={{ width: 1.5, height: 30, background: color.ice500, opacity: 0.6 }} />
+    <ChalkLogo height={26} color={color.ice300} />
   </div>
 );
 
-export const Title: React.FC<{ kicker: string; title: string; opacity?: number }> = ({ kicker, title, opacity = 1 }) => (
-  <div style={{ position: "absolute", top: 46, left: 70, opacity }}>
-    <div style={{ ...num, fontSize: 18, color: color.ice500, letterSpacing: 1.5, textTransform: "uppercase" }}>{kicker}</div>
-    <div style={{ fontFamily: font.sans, fontWeight: 600, fontSize: 44, color: color.text, marginTop: 6 }}>{title}</div>
-  </div>
-);
+/**
+ * Headlines are spoken, not shown (storyboard 2026-12-06: almost no text on screen). The component stays, so
+ * the frames keep their call sites and the wording stays in the code as a cue for the speaker script.
+ */
+export const Title: React.FC<{ kicker: string; title: string; opacity?: number }> = () => null;
 
 /**
  * Honesty tag (PLAN.md §5). Synthetic fixtures get a loud "illustrative" tag; real data gets its
