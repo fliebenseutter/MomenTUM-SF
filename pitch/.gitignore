@@ -7,3 +7,5 @@ out/
 *.mp4
 *.mov
 *.webm
+player/deck.js
+player/deck.js.map

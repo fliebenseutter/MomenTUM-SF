@@ -3,7 +3,7 @@ import { AbsoluteFill, Img } from "remotion";
 import { DETOUR_ENTRY, DETOUR_EXIT } from "./detour";
 import { baseMap, MAP_IMG, riskHatch } from "./mapImage";
 import { densify, project, viewAt, viewCss, viewPoint } from "./projection";
-import type { LonLat, Route, ShipClass } from "./scene";
+import type { Chart, LonLat, Route, ShipClass } from "./scene";
 import { color, font, H, W } from "./theme";
 
 type Pt = [number, number];
@@ -43,8 +43,10 @@ export const Ship: React.FC<{ p: Pt; angle: number; size?: number; opacity?: num
 export type RouteMapProps = {
   /** Ship class whose POLARIS risk is hatched. */
   shipClass: ShipClass;
+  /** Which ice chart to draw: "stale" = the conventional ship's week-old chart (hero scenes). */
+  chart?: Chart;
   aware?: Route;
-  /** Draw the ice-free detour (leaves the map towards Panama, comes back from the Bering Strait). */
+  /** Draw the long way round (leaves the map towards Panama, comes back from the Bering Strait). */
   detour?: boolean;
   /** 0..1: how much of the dromos route is drawn (for transitions). */
   reveal?: number;
@@ -72,6 +74,7 @@ const edgePoint = (pts: Pt[], fromEnd: boolean, margin = 70): Pt => {
 
 export const RouteMap: React.FC<RouteMapProps> = ({
   shipClass,
+  chart = "fresh",
   aware,
   detour = true,
   reveal = 1,
@@ -94,9 +97,9 @@ export const RouteMap: React.FC<RouteMapProps> = ({
   return (
     <AbsoluteFill>
       <div style={{ position: "absolute", left: 0, top: 0, width: W, height: H, transformOrigin: "0 0", transform: viewCss(zoom) }}>
-        <Img src={baseMap()} style={MAP_IMG} />
-        {hatch > 0 && <Img src={riskHatch(shipClass, 1)} style={{ ...MAP_IMG, opacity: 0.35 * hatch }} />}
-        {hatch > 0 && <Img src={riskHatch(shipClass, 2)} style={{ ...MAP_IMG, opacity: 0.6 * hatch }} />}
+        <Img src={baseMap(chart)} style={MAP_IMG} />
+        {hatch > 0 && <Img src={riskHatch(shipClass, 1, chart)} style={{ ...MAP_IMG, opacity: 0.35 * hatch }} />}
+        {hatch > 0 && <Img src={riskHatch(shipClass, 2, chart)} style={{ ...MAP_IMG, opacity: 0.6 * hatch }} />}
         <svg width={W} height={H} style={{ position: "absolute", inset: 0, overflow: "visible" }}>
           {detour &&
             [exit, entry].map((l, i) => (

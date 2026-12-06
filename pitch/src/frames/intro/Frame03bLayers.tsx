@@ -63,48 +63,74 @@ const polarisPaths = () => {
   return { blocked, caution };
 };
 
-/** Bottom sheet: the radar ice map, corrected step by step. */
+/** A full-sheet SVG layer whose opacity animates as a CSS (compositor) property, not inside the SVG. */
+const Layer: React.FC<{ opacity?: number; children: React.ReactNode }> = ({ opacity = 1, children }) =>
+  opacity <= 0.001 ? null : (
+    <div style={{ position: "absolute", inset: 0, opacity, willChange: "opacity" }}>
+      <svg width={W} height={H} style={{ position: "absolute", inset: 0 }}>
+        {children}
+      </svg>
+    </div>
+  );
+
+/**
+ * Bottom sheet: the radar ice map, corrected step by step. Built as static layers that only cross-fade
+ * (blurred ↔ sharp, radar ↔ corrected), so the live deck rasters each layer once instead of re-running
+ * a blur filter every frame.
+ */
 const RadarMap: React.FC<{ falseIce: number; blur: number; polaris: number }> = ({ falseIce, blur, polaris }) => {
   const radar = useMemo(() => bandPaths(true), []);
   const fixed = useMemo(() => bandPaths(false), []);
   const pol = useMemo(polarisPaths, []);
-  return (
-    <svg width={W} height={H} style={{ position: "absolute", inset: 0 }}>
-      <defs>
-        <filter id="soft3b" x="-5%" y="-5%" width="110%" height="110%">
-          <feGaussianBlur stdDeviation={blur.toFixed(2)} />
-        </filter>
-        <pattern id="hatch3b" width={22} height={22} patternUnits="userSpaceOnUse">
-          <path d="M-4,26 L26,-4 M-4,4 L4,-4 M18,26 L26,18" stroke={color.danger} strokeWidth={3.5} />
-        </pattern>
-      </defs>
-      <rect width={W} height={H} fill={color.ocean700} />
-      <g filter={blur > 0.05 ? "url(#soft3b)" : undefined}>
-        <g opacity={1 - falseIce}>
-          {fixed.map((d, k) => (
-            <path key={k} d={d} fill={ICE_BANDS[k]!.fill} />
-          ))}
-        </g>
-        <g opacity={falseIce}>
-          {radar.map((d, k) => (
-            <path key={k} d={d} fill={ICE_BANDS[k]!.fill} />
-          ))}
-        </g>
+  const soft = Math.min(1, blur / 7); // 1 = fully blurred (radar only), 0 = sharp (with thermal)
+  const bands = (paths: string[], blurred: boolean) => (
+    <>
+      {blurred && (
+        <defs>
+          <filter id="soft3b" x="-5%" y="-5%" width="110%" height="110%">
+            <feGaussianBlur stdDeviation={7} />
+          </filter>
+        </defs>
+      )}
+      <g filter={blurred ? "url(#soft3b)" : undefined}>
+        {paths.map((d, k) => (
+          <path key={k} d={d} fill={ICE_BANDS[k]!.fill} />
+        ))}
       </g>
-      <g opacity={polaris}>
+    </>
+  );
+  return (
+    <>
+      <Layer>
+        <rect width={W} height={H} fill={color.ocean700} />
+      </Layer>
+      <Layer opacity={(1 - falseIce) * soft}>{bands(fixed, true)}</Layer>
+      <Layer opacity={(1 - falseIce) * (1 - soft)}>{bands(fixed, false)}</Layer>
+      <Layer opacity={falseIce * soft}>{bands(radar, true)}</Layer>
+      <Layer opacity={falseIce * (1 - soft)}>{bands(radar, false)}</Layer>
+      <Layer opacity={polaris}>
+        <defs>
+          <pattern id="hatch3b" width={22} height={22} patternUnits="userSpaceOnUse">
+            <path d="M-4,26 L26,-4 M-4,4 L4,-4 M18,26 L26,18" stroke={color.danger} strokeWidth={3.5} />
+          </pattern>
+        </defs>
         <path d={pol.caution} fill="url(#hatch3b)" opacity={0.75} />
         <path d={pol.blocked} fill={color.danger} opacity={0.6} />
-      </g>
-      <path d={landPath} fill={LAND_FILL} stroke={color.ice500} strokeWidth={3} strokeOpacity={0.5} />
+      </Layer>
+      <Layer>
+        <path d={landPath} fill={LAND_FILL} stroke={color.ice500} strokeWidth={3} strokeOpacity={0.5} />
+      </Layer>
       {/* the false ice: a red question mark over the patch */}
-      <g opacity={falseIce} transform={`translate(${PATCH.x + 20},${PATCH.y - 10})`}>
-        <circle r={210} fill="none" stroke={color.danger} strokeWidth={10} strokeDasharray="30 20" />
-        <circle cx={190} cy={-150} r={72} fill={color.danger} />
-        <text x={190} y={-118} textAnchor="middle" fontFamily={font.sans} fontWeight={600} fontSize={96} fill={color.ice100}>
-          ?
-        </text>
-      </g>
-    </svg>
+      <Layer opacity={falseIce}>
+        <g transform={`translate(${PATCH.x + 20},${PATCH.y - 10})`}>
+          <circle r={210} fill="none" stroke={color.danger} strokeWidth={10} strokeDasharray="30 20" />
+          <circle cx={190} cy={-150} r={72} fill={color.danger} />
+          <text x={190} y={-118} textAnchor="middle" fontFamily={font.sans} fontWeight={600} fontSize={96} fill={color.ice100}>
+            ?
+          </text>
+        </g>
+      </Layer>
+    </>
   );
 };
 
@@ -145,7 +171,7 @@ const Thermal: React.FC = () => (
 );
 
 /** The sea below the sheets, seen from above: floes drifting on a seamless tile. */
-const SeaPlane: React.FC<{ t: number }> = ({ t }) => {
+const SeaPlane: React.FC = () => {
   const floes = useMemo(() => {
     const r = rng(77);
     return Array.from({ length: 22 }, () => {
@@ -162,9 +188,10 @@ const SeaPlane: React.FC<{ t: number }> = ({ t }) => {
     });
   }, []);
   return (
-    <svg width={SEA.w} height={SEA.h} style={{ position: "absolute", inset: 0 }}>
+    // Static pattern, one tile wider than the sea; the drift is applied by the caller as a transform.
+    <svg width={SEA.w + 600} height={SEA.h} style={{ position: "absolute", left: 0, top: 0 }}>
       <defs>
-        <pattern id="floes3b" width={600} height={600} patternUnits="userSpaceOnUse" patternTransform={`translate(${(-600 * t).toFixed(2)},0)`}>
+        <pattern id="floes3b" width={600} height={600} patternUnits="userSpaceOnUse">
           {floes.map((f, i) => (
             <polygon key={i} points={f.pts} fill={f.fill} opacity={0.5} />
           ))}
@@ -180,8 +207,8 @@ const SeaPlane: React.FC<{ t: number }> = ({ t }) => {
           ))}
         </pattern>
       </defs>
-      <rect width={SEA.w} height={SEA.h} fill={color.ocean700} />
-      <rect width={SEA.w} height={SEA.h} fill="url(#floes3b)" />
+      <rect width={SEA.w + 600} height={SEA.h} fill={color.ocean700} />
+      <rect width={SEA.w + 600} height={SEA.h} fill="url(#floes3b)" />
     </svg>
   );
 };
@@ -195,6 +222,7 @@ const plane = (m: number[], w: number, h: number): React.CSSProperties => ({
   transformOrigin: "0 0",
   transform: css(m),
   backfaceVisibility: "hidden",
+  willChange: "transform",
 });
 
 export type LayersState = {
@@ -252,16 +280,22 @@ export const LayersScene: React.FC<LayersState> = ({
   return (
     <AbsoluteFill style={{ background: color.ocean900 }}>
       <AbsoluteFill style={{ perspective: PERSPECTIVE, perspectiveOrigin: `${ORIGIN[0]}px ${ORIGIN[1]}px`, overflow: "hidden" }}>
-        <div
-          style={{
-            ...plane(seaM, SEA.w, SEA.h),
-            opacity: sea,
-            WebkitMaskImage: "radial-gradient(ellipse 50% 50% at 50% 50%, black 30%, transparent 70%)",
-            maskImage: "radial-gradient(ellipse 50% 50% at 50% 50%, black 30%, transparent 70%)",
-          }}
-        >
-          <SeaPlane t={t} />
-        </div>
+        {/* The sea: floes and edge fade are two sibling planes with the same matrix. The floes drift by a
+            plane-local translate (one 600 px tile per loop, seamless) and the fade stays put, so the browser
+            only moves rastered layers. (A mask, or a moving child inside one 3D plane, re-rasters 5760×3240 px
+            per frame in the live deck.) */}
+        <AbsoluteFill style={{ perspective: PERSPECTIVE, perspectiveOrigin: `${ORIGIN[0]}px ${ORIGIN[1]}px`, opacity: sea }}>
+          <div style={{ ...plane(seaM, SEA.w + 600, SEA.h), transform: `${css(seaM)} translateX(${(-600 * t).toFixed(2)}px)` }}>
+            <SeaPlane />
+          </div>
+          <div
+            style={{
+              ...plane(seaM, SEA.w + 1200, SEA.h),
+              transform: `${css(seaM)} translateX(-600px)`,
+              background: `radial-gradient(ellipse ${SEA.w / 2}px ${SEA.h / 2}px at ${600 + SEA.w / 2}px 50%, transparent 30%, ${color.ocean900} 70%)`,
+            }}
+          />
+        </AbsoluteFill>
         {/* bottom sheet: the map */}
         <div style={{ ...glass(0, "transparent", upper), overflow: "hidden" }}>
           <div style={{ position: "absolute", inset: 0 }}>
@@ -269,19 +303,19 @@ export const LayersScene: React.FC<LayersState> = ({
           </div>
           {/* 3b → 4: the sheet becomes frame 04's real map */}
           {mapImg > 0 && <Img src={baseMap()} style={{ ...MAP_IMG, opacity: mapImg }} />}
-          <div style={{ position: "absolute", inset: 0, background: "linear-gradient(115deg, transparent 40%, #F2F7FA 50%, transparent 60%)", opacity: shimmer(0) }} />
+          <div style={{ position: "absolute", inset: 0, background: "linear-gradient(115deg, transparent 40%, #F2F7FA 50%, transparent 60%)", willChange: "opacity", opacity: shimmer(0) }} />
         </div>
         <div style={{ ...glass(1, `rgba(143,179,199,${(0.1 + 0.08 * step2).toFixed(3)})`, 1), opacity: sheets * upper }}>
-          <div style={{ position: "absolute", inset: 0, opacity: step2 }}>
+          <div style={{ position: "absolute", inset: 0, opacity: step2, willChange: "opacity" }}>
             <Microwave />
           </div>
-          <div style={{ position: "absolute", inset: 0, background: "linear-gradient(115deg, transparent 40%, #F2F7FA 50%, transparent 60%)", opacity: shimmer(1) }} />
+          <div style={{ position: "absolute", inset: 0, background: "linear-gradient(115deg, transparent 40%, #F2F7FA 50%, transparent 60%)", willChange: "opacity", opacity: shimmer(1) }} />
         </div>
         <div style={{ ...glass(2, `rgba(201,220,230,${(0.08 + 0.06 * step3).toFixed(3)})`, 1), opacity: sheets * upper }}>
-          <div style={{ position: "absolute", inset: 0, opacity: step3 }}>
+          <div style={{ position: "absolute", inset: 0, opacity: step3, willChange: "opacity" }}>
             <Thermal />
           </div>
-          <div style={{ position: "absolute", inset: 0, background: "linear-gradient(115deg, transparent 40%, #F2F7FA 50%, transparent 60%)", opacity: shimmer(2) }} />
+          <div style={{ position: "absolute", inset: 0, background: "linear-gradient(115deg, transparent 40%, #F2F7FA 50%, transparent 60%)", willChange: "opacity", opacity: shimmer(2) }} />
         </div>
       </AbsoluteFill>
       <LayerLabels anchors={anchors} text={text} step2={step2} step3={step3} step4={step4} />

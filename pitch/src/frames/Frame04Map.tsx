@@ -4,6 +4,7 @@ import { ICE_BANDS, MAP_IMG, baseMap, modelOutline } from "../lib/mapImage";
 import { project } from "../lib/projection";
 import { hasModel, scene, startPoint, type ShipClass } from "../lib/scene";
 import { color, font, LOOP, num } from "../lib/theme";
+import { DETOUR_LABEL } from "../lib/detour";
 import { DataTag, Grain, Title, Vignette, Wordmark, wave } from "../lib/ui";
 import { Ship } from "../lib/RouteMap";
 
@@ -42,7 +43,7 @@ export const Legend: React.FC<{ opacity?: number; risk?: ShipClass; routes?: boo
         {routes && (
           <>
             <span><span style={{ color: color.accent }}>━━</span> dromos</span>
-            <span><span style={{ color: color.neutral400 }}>╍╍</span> ice-free detour</span>
+            <span><span style={{ color: color.neutral400 }}>╍╍</span> {DETOUR_LABEL}</span>
           </>
         )}
         {risk && <span><span style={{ color: color.danger }}>▨</span> {RISK_LABEL[risk].blocked}</span>}

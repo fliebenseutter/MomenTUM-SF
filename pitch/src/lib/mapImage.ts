@@ -1,8 +1,10 @@
 import type React from "react";
-// Draws the static map layers once per browser tab and caches them as data URLs,
-// so frames and tiles reuse one bitmap instead of redrawing 13k ice cells every frame.
+// Draws the static map layers once per browser tab and caches them as blob: URLs, so frames and tiles reuse
+// one bitmap instead of redrawing 13k ice cells every frame. Blob URLs, not data URLs: a 3840×2160 PNG is a
+// ~2 MB data-URL string, and the browser re-parses it for every element that uses it (24 map tiles = ~48 MB
+// of CSS on one frame in the live deck).
 import { project } from "./projection";
-import { scene, sicAt, type ShipClass } from "./scene";
+import { chartData, scene, sicAt, type Chart, type ShipClass } from "./scene";
 import { color, W, H } from "./theme";
 
 // Flat-vector look: concentration in posterized bands, not a smooth ramp.
@@ -16,11 +18,12 @@ export const LAND_FILL = "#1E2C37";
 
 const cache = new Map<string, string>();
 
-const eachCell = (fn: (quad: [number, number][], sic: number, edge: number, k: number) => void) => {
+const eachCell = (fn: (quad: [number, number][], sic: number, edge: number, k: number) => void, chart: Chart = "fresh") => {
   const g = scene.grid;
+  const sics = chartData(chart).sic;
   for (let i = 0; i < g.nlat; i++) {
     for (let j = 0; j < g.nlon; j++) {
-      const sic = sicAt(g, i, j);
+      const sic = sics[i * g.nlon + j] ?? -1;
       if (sic < 0) continue;
       const lat = g.lat0 + i * g.dlat;
       const lon = g.lon0 + j * g.dlon;
@@ -58,14 +61,17 @@ const draw = (key: string, paint: (ctx: CanvasRenderingContext2D) => void): stri
   const ctx = canvas.getContext("2d")!;
   ctx.scale(MAP_RES, MAP_RES);
   paint(ctx);
-  const url = canvas.toDataURL("image/png");
+  const data = atob(canvas.toDataURL("image/png").split(",")[1]!);
+  const bytes = new Uint8Array(data.length);
+  for (let i = 0; i < data.length; i++) bytes[i] = data.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([bytes], { type: "image/png" }));
   cache.set(key, url);
   return url;
 };
 
-/** Ocean + ice bands + land, full frame. */
-export const baseMap = (): string =>
-  draw("base", (ctx) => {
+/** Ocean + ice bands + land, full frame. `chart` "stale" = the conventional ship's week-old chart (hero scenes). */
+export const baseMap = (chart: Chart = "fresh"): string =>
+  draw(chart === "stale" && scene.stale ? "base-stale" : "base", (ctx) => {
     ctx.fillStyle = color.ocean700;
     ctx.fillRect(0, 0, W, H);
     eachCell((q, sic, edge) => {
@@ -78,7 +84,7 @@ export const baseMap = (): string =>
       quadPath(ctx, q);
       ctx.fill();
       ctx.stroke();
-    });
+    }, chart);
     ctx.globalAlpha = 1;
     ctx.fillStyle = LAND_FILL;
     ctx.strokeStyle = color.ice500;
@@ -95,11 +101,11 @@ export const baseMap = (): string =>
   });
 
 /**
- * Diagonal hatch over POLARIS cells for one ship class (from scene.grid.risk, computed in prepare-data):
+ * Diagonal hatch over POLARIS cells for one ship class (from the chart's risk, computed in prepare-data):
  * level 2 = blocked (dense red), level 1 = elevated risk (sparse red).
  */
-export const riskHatch = (shipClass: ShipClass, level: 1 | 2): string =>
-  draw(`hatch-${shipClass}-${level}`, (ctx) => {
+export const riskHatch = (shipClass: ShipClass, level: 1 | 2, chart: Chart = "fresh"): string =>
+  draw(`hatch-${shipClass}-${level}${chart === "stale" && scene.stale ? "-stale" : ""}`, (ctx) => {
     const tile = document.createElement("canvas");
     tile.width = tile.height = level === 2 ? 12 : 18;
     const t = tile.getContext("2d")!;
@@ -118,13 +124,13 @@ export const riskHatch = (shipClass: ShipClass, level: 1 | 2): string =>
     ctx.fillStyle = pattern;
     ctx.strokeStyle = pattern;
     ctx.lineWidth = 0.8;
-    const risk = scene.grid.risk[shipClass];
+    const risk = chartData(chart).risk[shipClass];
     eachCell((q, _sic, _edge, k) => {
       if (risk[k] !== level) return;
       quadPath(ctx, q);
       ctx.fill();
       ctx.stroke();
-    });
+    }, chart);
   });
 
 /**

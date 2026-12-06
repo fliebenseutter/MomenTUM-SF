@@ -1,6 +1,7 @@
 // Code-built transitions for the intro (brief §5). One continuous camera move: each starts on frame N's rest
 // picture (its loop's frame 0) and ends on frame N+1's (its loop's frame 0), so the player can cut cleanly.
 // Moving parts keep their loop phase running: the next scene's clock is set so it reaches t = 0 on the last frame.
+// `phase` (live deck only): the outgoing loop's frame when → was pressed, so a transition can start mid-loop.
 import React from "react";
 import { AbsoluteFill, Easing, Freeze, interpolate, useCurrentFrame } from "remotion";
 import { color, FPS, H, W } from "../../lib/theme";
@@ -30,7 +31,7 @@ const logLerp = (a: number, b: number, k: number) => Math.exp(lerp(Math.log(a), 
  */
 const layer = (opacity: number, transform?: string, origin?: string): React.CSSProperties => ({
   ...(opacity < 1 ? { opacity } : {}),
-  ...(transform ? { transform, transformOrigin: origin } : {}),
+  ...(transform ? { transform, transformOrigin: origin, willChange: "transform" } : {}),
 });
 /** Loop phase of the next scene, so that it hits exactly 0 on the transition's last frame. */
 const nextPhase = (frame: number, trans: number, loop: number) => ((((frame - (trans - 1)) / loop) % 1) + 1) % 1;
@@ -73,7 +74,7 @@ const Clouds: React.FC<{ k: number }> = ({ k }) => (
  * 01 → 02: the camera lifts off the ship, flies up through the clouds and settles in orbit. The ship becomes
  * the orange dot on the ice; the satellite drops into place.
  */
-export const Trans01to02: React.FC = () => {
+export const Trans01to02: React.FC<{ phase?: number }> = ({ phase = 0 }) => {
   const frame = useCurrentFrame();
   const u = useU(T_01_02);
   const CUT = 0.48; // behind the thickest cloud, the side view hands over to the globe
@@ -87,12 +88,12 @@ export const Trans01to02: React.FC = () => {
   const cam: Cam = { s: logLerp(18, 1, b), f: SHIP_DOT, to: lerp2([W / 2, H * 0.62], SHIP_DOT, b) };
   const sat = seg(u, 0.62, 1);
   const veil = interpolate(u, [CUT - 0.1, CUT - 0.02, CUT + 0.03, CUT + 0.12], [0, 1, 1, 0], clamp);
-  const t1 = (frame % LOOP_01) / LOOP_01;
+  const t1 = ((frame + phase) % LOOP_01) / LOOP_01;
   const t2 = nextPhase(frame, T_01_02, LOOP_02);
   return (
     <AbsoluteFill style={{ background: color.ocean900 }}>
       {u < CUT ? (
-        <ShipScene t={t1} text={1 - seg(u, 0, 0.14)} wm={false} zoom={zoom} reach={s1 < 1 ? 6000 : 0} />
+        <ShipScene t={t1} wm={false} zoom={zoom} reach={s1 < 1 ? 6000 : 0} />
       ) : (
         <SatelliteScene
           t={t2}
@@ -121,7 +122,7 @@ const REVEAL: [number, number] = [W / 2, WL];
  * 02 → 03: a radar ping runs down to the ship, the camera follows it in, and the ping's ring opens into the
  * side cross-section of the sea. The satellite flies to its small place at the upper left of frame 03.
  */
-export const Trans02to03: React.FC = () => {
+export const Trans02to03: React.FC<{ phase?: number }> = ({ phase = 0 }) => {
   const frame = useCurrentFrame();
   const u = useU(T_02_03);
   const z = seg(u, 0, 0.62);
@@ -138,7 +139,7 @@ export const Trans02to03: React.FC = () => {
   const open = seg(u, 0.4, 0.86, Easing.in(Easing.cubic));
   const radius = open * 2300;
   const inner = logLerp(2.2, 1, seg(u, 0.4, 1, Easing.out(Easing.cubic)));
-  const t2 = (frame % LOOP_02) / LOOP_02;
+  const t2 = ((frame + phase) % LOOP_02) / LOOP_02;
   const t3 = nextPhase(frame, T_02_03, LOOP_03);
   return (
     <AbsoluteFill style={{ background: color.ocean900 }}>
@@ -170,7 +171,7 @@ const CAM_EDGE: Cam3 = { tx: W / 2, ty: WL - 320, s: 0.6, tilt: 86, spin: 0 }; /
  * 03 → 03b: the cross-section flattens, the camera tilts down over the sea, and three glass sheets rise
  * out of it.
  */
-export const Trans03to03b: React.FC = () => {
+export const Trans03to03b: React.FC<{ phase?: number }> = ({ phase = 0 }) => {
   const frame = useCurrentFrame();
   const u = useU(T_03_03B);
   const tilt = seg(u, 0.05, 1);
@@ -178,7 +179,7 @@ export const Trans03to03b: React.FC = () => {
   const rise = (i: number) => seg(u, 0.3 + i * 0.08, 0.9 + i * 0.03, Easing.out(Easing.cubic));
   const z = Z_3B.map((zi, i) => lerp(SEA_Z, zi, rise(i))) as [number, number, number];
   const flat = seg(u, 0, 0.55);
-  const t3 = (frame % LOOP_03) / LOOP_03;
+  const t3 = ((frame + phase) % LOOP_03) / LOOP_03;
   const t3b = nextPhase(frame, T_03_03B, ONCE_03B); // reaches 0 = frame 0 of the one-shot 03b clip
   return (
     <AbsoluteFill style={{ background: color.ocean900 }}>

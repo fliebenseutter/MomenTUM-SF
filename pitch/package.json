@@ -10,11 +10,13 @@
     "typecheck": "tsc --noEmit",
     "still": "npm run data && node scripts/render.mjs --stills",
     "render": "npm run data && node scripts/render.mjs",
-    "player": "node scripts/serve.mjs"
+    "player": "npm run data && npm run deck && node scripts/serve.mjs",
+    "deck": "node scripts/build-deck.mjs"
   },
   "dependencies": {
     "@remotion/cli": "4.0.548",
     "@remotion/google-fonts": "4.0.548",
+    "@remotion/player": "4.0.548",
     "h5wasm": "0.10.3",
     "react": "19.2.0",
     "react-dom": "19.2.0",
@@ -26,6 +28,7 @@
     "@types/geojson": "7946.0.16",
     "@types/react": "19.2.2",
     "@types/topojson-client": "3.1.5",
+    "esbuild": "0.28.1",
     "typescript": "5.9.3"
   }
 }
