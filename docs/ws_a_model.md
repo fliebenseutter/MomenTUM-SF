@@ -25,8 +25,8 @@ Same configuration as v1, run on the current trainer: `model.pt` holds the final
 | `sar_amsr2_thermal` seed 0 | 0.888 | 0.768 | **0.828** | 0.827 |
 
 - **Context toggle, v2:**
-  - Adding AMSR2 gives **+6.5 points** (0.744 → 0.809, 3-seed mean). In v1 it gave +5.9. The gain is stable: the three `sar_amsr2` seeds lie within 1.2 points of each other, and all of it is in SIC R² (0.771 → 0.889).
-  - Thermal adds **+1.9 points** over the `sar_amsr2` mean (v1: +1.3). Almost all of it is SOD (F1 0.729 → 0.768); SIC R² is unchanged (0.888 vs 0.889).
+  - Adding AMSR2 gives **+6.5 points** (0.744 → 0.809, 3-seed mean). In v1 it gave +5.9. The gain is stable: the three `sar_amsr2` seeds lie within 1.2 points of each other, and all of it is in SIC R² (0.771 → 0.888, 3-seed mean of the unrounded values).
+  - Thermal adds **+1.9 points** over the `sar_amsr2` mean (v1: +1.3). Almost all of it is SOD (F1 0.729 → 0.768); SIC R² is unchanged (0.888 for thermal vs a 0.888 mean).
   - The thermal score is above all three `sar_amsr2` seeds, but it comes from one seed. Treat it as a likely gain, not an established one.
   - The story is the same as v1: AMSR2 is the big gain and thermal is a smaller SOD gain. Thermal's margin is slightly larger in v2.
 - **How optimistic v1 was:** v2's `best_score` (the maximum over the evals made during training, kept only for comparison) is 1.5–1.9 points above `final` for `sar_amsr2`, 3.4 for `sar` and 0.7 for thermal. Compared member by member, v1's reported scores range from 0.1 below v2 `final` (thermal, `sar_amsr2` seed 2) to 1.1 above it (`sar`); `sar_amsr2` seeds 0 and 1 are 0.8 above. So the selection bias was small, about the size of the spread between seeds. *verified* from `metrics.json`.
