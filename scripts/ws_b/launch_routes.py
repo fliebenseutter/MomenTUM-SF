@@ -70,10 +70,11 @@ def launch(args) -> int:
         print("missing ice grids (run routing/scripts/cp1_route.py or ice_cmems.ice_grid first):", *missing, sep="\n  ")
         return 1
     img = image(package_archive(list(grids.values())))
-    jobs = [(d, c, v) for d in args.dates for c in args.classes for v in args.variants][: args.max_jobs]
+    jobs = [(d, c, v) for d in args.dates for c in args.classes for v in args.variants]
     if args.only:
         wanted = {tuple(x.split(":")) for x in args.only}  # date:class:variant
         jobs = [j for j in jobs if j in wanted]
+    jobs = jobs[: args.max_jobs]
     ok = 0
     queue = list(jobs)
     deadline = time.time() + args.wait_minutes * 60
@@ -134,7 +135,7 @@ def collect(args) -> int:
         snap = vol.at_version(ver.id)
         for entry in entries:
             path = getattr(entry, "path", str(entry))
-            if not path.endswith(".json"):
+            if not path.startswith(f"{args.run}/") or not path.endswith(".json"):  # no r1 vs r10 mixing
                 continue
             rid = Path(path).stem
             if rid in records and records[rid][0] >= ver.id:

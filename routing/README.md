@@ -86,7 +86,7 @@ Samples for the UI (real data, CMEMS-derived): `data/fixtures/routes_nwp_2025082
 **Model changes**
 - PolarRoute now gets the grid's real ice `thickness` (CMEMS, or the WS A model grid) through `scalar_csv` instead of MeshiPhi's climatology table.
 - POLARIS Table 1.2 speed caps are applied per route segment in elevated-risk cells for polar classes. The new property `speed_capped_nm` gives the distance sailed under a cap.
-  - **Gap:** route *choice* does not see the caps yet. They only stretch the time.
+  - **Gap:** route *choice* does not see the caps yet. They only stretch the time, and each segment is capped or not based on one midpoint sample (approximation).
 
 **Chalk fan-out** (`scripts/ws_b/launch_routes.py`, root env):
 - One CPU sandbox per (date, ship class, variant) runs `routing/scripts/route_job.py`. The image is `python:3.12-slim` + `libexpat1` + the PolarRoute stack.
@@ -104,7 +104,7 @@ uv run python scripts/ws_b/launch_routes.py collect --run r1     # → data/cach
 
 **Route API** (`routing/api/server.py`, standard library only):
 - Endpoints: `GET /health`, `GET /runs`, `GET /routes?run=r1[&date=][&ship_class=][&variant=]`. The last returns the shared GeoJSON plus `properties.no_route`. CORS is open.
-- Deploy as the Chalk ScalingGroup `dromos-route-api` with `uv run python scripts/ws_b/deploy_route_api.py deploy`. It mounts `dromos-routes` read-only; redeploy after new runs, because a mount shows the volume version from replica start.
+- Deploy as the Chalk ScalingGroup `dromos-route-api` with `uv run python scripts/ws_b/deploy_route_api.py deploy`. It mounts `dromos-routes` (read access only by convention; the mount is not enforced read-only); redeploy after new runs, because a mount shows the volume version from replica start.
 - Local: `python routing/api/server.py --root <folder with run/*.json> --port 8765`.
 
 **Live:** `dromos-route-api` at https://crtcc97c7d38-dromos-route-api.mdwje5.svls.customers.gcp.chalk.ai (`/health`, `/runs`, `/routes?run=r1&date=2025-08-20`). Deployed 2026-12-06 by fliebenseutter, the demo deployment owner.

@@ -17,11 +17,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 ROOT = Path("/routes")
+RUN_RE = re.compile(r"[A-Za-z0-9_-]{1,64}")  # run names only: no paths (endpoint is public)
 
 
 def load_run(run: str) -> tuple[list[dict], list[dict]]:
@@ -32,14 +34,16 @@ def load_run(run: str) -> tuple[list[dict], list[dict]]:
     for f in sorted(folder.glob("*.json")):
         try:
             rec = json.loads(f.read_text())
-        except (OSError, json.JSONDecodeError):
-            continue
-        if rec.get("status") == "ok":
-            feat = rec["feature"]
-            feat["properties"]["compute_s"] = rec.get("seconds")
-            features.append(feat)
-        else:
-            no_route.append({k: rec.get(k) for k in ("route_id", "status", "error", "seconds")})
+            if not isinstance(rec, dict):
+                continue
+            if rec.get("status") == "ok":
+                feat = rec["feature"]
+                feat["properties"]["compute_s"] = rec.get("seconds")
+                features.append(feat)
+            else:
+                no_route.append({k: rec.get(k) for k in ("route_id", "status", "error", "seconds")})
+        except (OSError, json.JSONDecodeError, KeyError, TypeError):
+            continue  # skip malformed records instead of dropping the connection
     return features, no_route
 
 
@@ -63,17 +67,20 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"runs": runs})
         if url.path == "/routes":
             run = q.get("run")
-            if not run:
-                return self._send(400, {"error": "query parameter 'run' is required, see /runs"})
+            if not run or not RUN_RE.fullmatch(run):
+                return self._send(400, {"error": "query parameter 'run' is required (letters, digits, - and _), see /runs"})
             features, no_route = load_run(run)
 
             def keep(props: dict) -> bool:
                 return all(props.get(k) == q[k] for k in ("date", "ship_class", "variant", "corridor") if k in q)
 
             features = [f for f in features if keep(f["properties"])]
-            # route_id = <corridor>-<class>-<variant>-<date>: filter no-route records the same way
-            no_route = [r for r in no_route if all(str(q[k]) in str(r.get("route_id", ""))
-                                                   for k in ("date", "ship_class", "variant", "corridor") if k in q)]
+            # route_id = <corridor>-<class>-<variant>-<YYYY-MM-DD>: parse it and filter on exact fields
+            def rid_fields(rid: str) -> dict:
+                parts = str(rid).split("-", 3)
+                return dict(zip(("corridor", "ship_class", "variant", "date"), parts)) if len(parts) == 4 else {}
+
+            no_route = [r for r in no_route if keep(rid_fields(r.get("route_id", "")))]
             return self._send(200, {"type": "FeatureCollection", "features": features,
                                     "properties": {"run": run, "no_route": no_route}})
         return self._send(404, {"error": "not found", "endpoints": ["/health", "/runs", "/routes?run="]})

@@ -33,20 +33,23 @@ def main() -> int:
     args = ap.parse_args()
 
     t0 = time.time()
-    ds = xr.open_dataset(args.ice_grid)
-    date = str(ds.time.values[0])[:10]
-    rid = f"{args.corridor}-{args.ship_class}-{args.variant}-{date}"
-    start, end = (route.nearest_sea(ds, *wp) for wp in WAYPOINTS[args.corridor])
-    work = args.work / rid
-    layers = route.build_inputs(ds, args.ship_class, args.variant, work)
     args.out.mkdir(parents=True, exist_ok=True)
+    # Fallback id from the file name until the grid is open, so every failure still writes a record.
+    rid = f"{args.corridor}-{args.ship_class}-{args.variant}-{args.ice_grid.stem}"
     try:
+        ds = xr.open_dataset(args.ice_grid)
+        date = str(ds.time.values[0])[:10]
+        rid = f"{args.corridor}-{args.ship_class}-{args.variant}-{date}"
+        start, end = (route.nearest_sea(ds, *wp) for wp in WAYPOINTS[args.corridor])
+        work = args.work / rid
+        layers = route.build_inputs(ds, args.ship_class, args.variant, work)
         out = route.run_polarroute(work, start, end)
         feature = route.to_feature(out, ds, layers, args.corridor, args.ship_class, args.variant)
         record = {"status": "ok", "feature": feature}
-    except RuntimeError as e:
-        msg = str(e)
-        record = {"status": "no_path" if "NoRouteFoundError" in msg else "failed",
+    except Exception as e:  # noqa: BLE001 (record every failure)
+        msg = str(e) or type(e).__name__
+        no_path = "NoRouteFoundError" in msg or "no path" in msg.lower()
+        record = {"status": "no_path" if no_path else "failed",
                   "route_id": rid, "error": msg.splitlines()[-1][:300]}
     record["seconds"] = round(time.time() - t0, 1)
     (args.out / f"{rid}.json").write_text(json.dumps(record))

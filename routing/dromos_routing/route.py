@@ -188,6 +188,7 @@ def to_feature(routes: dict, ds: xr.Dataset, layers: dict, corridor: str, ship_c
     hours = days * 24 if days is not None else None
     # POLARIS Table 1.2 speed caps, applied after routing: in elevated-risk cells a polar-class ship may not
     # exceed its cap, so faster segments get stretched. Route choice itself does not see the caps (gap).
+    # Approximation: one sample at each segment midpoint decides whether the whole segment is capped.
     capped_nm = 0.0
     cap = polaris.SPEED_CAP_KN.get(ship_class)
     tt = pr.get("traveltime")
