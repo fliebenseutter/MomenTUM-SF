@@ -75,7 +75,8 @@ FILTERS = ("date", "ship_class", "variant", "corridor")
 
 
 def rid_fields(rid: str) -> dict:
-    """route_id = <corridor>-<class>-<variant>-<YYYY-MM-DD>: parse it so no-route records filter on exact fields."""
+    """route_id = <corridor>-<class>-<variant>-<YYYY-MM-DD>: parse it so no-route records filter on exact fields.
+    Assumes corridor, class and variant contain no '-' (true for nwp / PC3 / ice_aware ...)."""
     parts = str(rid).split("-", 3)
     return dict(zip(("corridor", "ship_class", "variant", "date"), parts)) if len(parts) == 4 else {}
 

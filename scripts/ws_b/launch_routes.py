@@ -111,7 +111,8 @@ def image(archive: Path) -> Image:
 UNPACK = "mkdir -p /app && tar -xzf /pkg/dromos_routes.tar.gz -C /app && cd /app"
 # Commit the mounted volume from inside the sandbox. Not in the public docs; the SDK itself uses this control
 # file (chalkcompute/_experiment_context.py: <mount>/.chalk-volume/commit), and run r1 used it successfully.
-COMMIT = "(cd /routes/.chalk-volume && ./commit)"
+# A failed commit loses the record silently otherwise, so it is reported in the sandbox log (see `status`).
+COMMIT = "(cd /routes/.chalk-volume && ./commit) || echo 'WARNING: volume commit failed, record not saved' >&2"
 
 
 def launch(args) -> int:
