@@ -50,6 +50,19 @@ def run_name(value: str) -> str:
     return value
 
 
+def select_jobs(dates, classes, variants, only, max_jobs) -> list[tuple[str, str, str]]:
+    """All (date, class, variant) jobs, restricted to --only triples (date:class:variant), then capped at max_jobs.
+    Raises ValueError for --only triples that match no job (typo, or a date missing from --dates)."""
+    jobs = [(d, c, v) for d in dates for c in classes for v in variants]
+    if only:
+        wanted = {tuple(x.split(":")) for x in only}
+        unmatched = sorted(":".join(w) for w in wanted - set(jobs))
+        if unmatched:
+            raise ValueError(f"--only triples match no job in --dates/--classes/--variants: {', '.join(unmatched)}")
+        jobs = [j for j in jobs if j in wanted]
+    return jobs[:max_jobs]
+
+
 def is_quota_error(exc: BaseException) -> bool:
     """Environment quota rejection. chalkcompute raises a typed QuotaExceededError (RESOURCE_EXHAUSTED);
     the message match is a fallback for SDK versions without it."""
@@ -95,12 +108,12 @@ def launch(args) -> int:
     if missing:
         print("missing ice grids (run routing/scripts/cp1_route.py or ice_cmems.ice_grid first):", *missing, sep="\n  ")
         return 1
+    try:
+        jobs = select_jobs(args.dates, args.classes, args.variants, args.only, args.max_jobs)
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        return 2
     img = image(package_archive(list(grids.values())))
-    jobs = [(d, c, v) for d in args.dates for c in args.classes for v in args.variants]
-    if args.only:
-        wanted = {tuple(x.split(":")) for x in args.only}  # date:class:variant
-        jobs = [j for j in jobs if j in wanted]
-    jobs = jobs[: args.max_jobs]
     ok = 0
     queue = list(jobs)
     deadline = time.time() + args.wait_minutes * 60
@@ -119,7 +132,7 @@ def launch(args) -> int:
                 volumes=[(VOLUME, "/routes")],
                 entrypoint=["sh", "-c", cmd],
                 lifetime=f"{args.minutes * 60}s",
-                tags={"owner": "fliebenseutter", "purpose": "ws-b-routing", "run": args.run},
+                tags={"owner": args.owner, "purpose": "ws-b-routing", "run": args.run},
             ).run()
             print(f"started {name} id={sb.id}", flush=True)
             ok += 1
@@ -249,6 +262,7 @@ def main() -> int:
     lp.add_argument("--minutes", type=int, default=40, help="sandbox lifetime backstop")
     lp.add_argument("--max-jobs", type=int, default=24)
     lp.add_argument("--only", nargs="+", help="restrict to date:class:variant triples")
+    lp.add_argument("--owner", default="fliebenseutter", help="GitHub user for the sandboxes' owner tag (default: WS B owner)")
     lp.add_argument("--wait-minutes", type=int, default=0,
                     help="on CPU-quota errors, retry for up to this many minutes instead of failing")
     for name in ("status", "collect"):

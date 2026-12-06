@@ -28,6 +28,14 @@ def test_run_name_accepts_only_names_the_api_serves():
             launch_routes.run_name(bad)
 
 
+def test_select_jobs_applies_only_before_max_and_rejects_unmatched_triples():
+    sel = launch_routes.select_jobs
+    assert sel(["2025-08-20"], ["PC3", "PC7"], ["naive"], ["2025-08-20:PC7:naive"], 1) == [("2025-08-20", "PC7", "naive")]
+    assert len(sel(["2025-08-20"], ["PC3", "PC7"], ["naive", "ice_aware"], None, 3)) == 3
+    with pytest.raises(ValueError, match="2026-12-05:PC7:naive"):
+        sel(["2025-08-20"], ["PC7"], ["naive"], ["2026-12-05:PC7:naive"], 24)
+
+
 def test_is_quota_error_uses_typed_error_and_message_fallback():
     assert launch_routes.is_quota_error(launch_routes.QuotaExceededError("cpu"))
     assert launch_routes.is_quota_error(RuntimeError("Quota exceeded: cpu"))
