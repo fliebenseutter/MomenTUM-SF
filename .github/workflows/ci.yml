@@ -1,0 +1,44 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Repo hygiene (secrets, large files, data artifacts)
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            uv run --no-project python scripts/ci/check_repo.py --base "origin/${{ github.base_ref }}"
+          else
+            uv run --no-project python scripts/ci/check_repo.py
+          fi
+
+      - name: Python syntax
+        run: uv run --no-project python -m compileall -q -x '(\.venv|node_modules)' .
+
+      - name: Tests
+        run: |
+          if [ -d tests ]; then
+            uv sync --frozen
+            uv run pytest -q
+          else
+            echo "No tests/ directory yet; skipping."
+          fi
