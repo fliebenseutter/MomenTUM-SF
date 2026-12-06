@@ -2,13 +2,13 @@
 // frame 0 and ends on the next loop's frame 0, so the player can cut seamlessly.
 import React from "react";
 import { AbsoluteFill, Easing, Img, interpolate, useCurrentFrame } from "remotion";
-import { baseMap } from "../lib/mapImage";
-import { color, TRANS } from "../lib/theme";
+import { baseMap, MAP_IMG } from "../lib/mapImage";
+import { color, H, LOOP, TRANS, W } from "../lib/theme";
 import { DataTag, Grain, Title, Vignette, Wordmark } from "../lib/ui";
 import { ChalkCaption, ShipColumn, Tiles } from "./Frame04bChalk";
-import { Legend, dateLabel } from "./Frame04Map";
+import { Legend, ShipPulse, dateLabel } from "./Frame04Map";
 import { Ship } from "../lib/RouteMap";
-import { project } from "../lib/projection";
+import { project, viewCss } from "../lib/projection";
 import { findRoute, scene, type ShipClass } from "../lib/scene";
 import { CostScene, type CostProps } from "./Frame06Cost";
 import { RoutesScene, type RoutesProps } from "./Frame05Routes";
@@ -19,11 +19,13 @@ const useT = () => interpolate(useCurrentFrame(), [0, TRANS - 1], [0, 1], { ...c
 /** 4 → 4b: the map splits into tiles that float apart. */
 export const Trans04to04b: React.FC = () => {
   const t = useT();
+  const frame = useCurrentFrame(); // the pulse keeps frame 04's loop phase while it fades
   return (
     <AbsoluteFill style={{ background: color.ocean900 }}>
-      <Img src={baseMap()} style={{ position: "absolute", inset: 0, opacity: 1 - t }} />
-      <Tiles s={t} />
+      <Img src={baseMap()} style={{ ...MAP_IMG, opacity: 1 - t }} />
+      {t > 0 && <Tiles s={t} />}
       <svg width="100%" height="100%" style={{ position: "absolute", inset: 0 }}>
+        <ShipPulse t={frame / LOOP} p={project(findRoute("PC7", "ice_aware")?.coords[0] ?? [-66, 74])} opacity={1 - Math.min(1, t * 3)} />
         <Ship p={project(findRoute("PC7", "ice_aware")?.coords[0] ?? [-66, 74])} angle={Math.PI} opacity={1 - t * 3} />
       </svg>
       <AbsoluteFill style={{ opacity: 1 - t }}>
@@ -47,8 +49,11 @@ export const Trans04bto05: React.FC<RoutesProps> = ({ shipClass }) => {
   const draw = interpolate(t, [0.45, 1], [0, 1], clamp);
   return (
     <AbsoluteFill style={{ background: color.ocean900 }}>
-      <Img src={baseMap()} style={{ position: "absolute", inset: 0, opacity: 1 - merge }} />
-      {merge > 0 && <Tiles s={merge} />}
+      {/* tiles land on the zoomed route view of frame 05 */}
+      <div style={{ position: "absolute", left: 0, top: 0, width: W, height: H, transformOrigin: "0 0", transform: viewCss(1), opacity: 1 - merge }}>
+        <Img src={baseMap()} style={MAP_IMG} />
+      </div>
+      {merge > 0 && <Tiles s={merge} z={1} />}
       {draw > 0 && (
         <AbsoluteFill style={{ opacity: Math.min(1, draw * 3) }}>
           <RoutesScene shipClass={shipClass} frame={0} reveal={draw} cardIn={draw} />
