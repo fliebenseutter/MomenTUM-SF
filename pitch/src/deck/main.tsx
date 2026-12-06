@@ -52,6 +52,7 @@ const DEMO_START = FRAMES.findIndex((f) => f.demo === "start");
 const DEMO_STOP = FRAMES.findIndex((f) => f.demo === "chalk-stop");
 const DEMO_DONE = FRAMES.findIndex((f) => f.demo === "chalk-done");
 const DEMO_END = FRAMES.findIndex((f) => f.demo === "end");
+const DEMO_HIDE_CHALK = FRAMES.findIndex((f) => f.demo === "chalk-hide");
 
 /** Transitions that take the outgoing loop's frame as `phase` and continue it exactly (no cross-fade needed). */
 const PHASE_AWARE = new Set(["trans-01-02", "trans-02-03", "trans-03-03b"]);
@@ -166,7 +167,7 @@ const DONE_MS = 1800; // length of the "Chalk done" animation on entering frame 
  * last main frame). Frame 05 opens with a short "done" animation on the Chalk clock. Frames keep this corner free
  * (x ≥ 1300 px, y 100–215 px on the 1920 × 1080 slide). Re-renders with the deck on every player frame.
  */
-const DemoOverlay: React.FC<{ demo: Demo; showButton: boolean; show: boolean; onStart: () => void }> = ({ demo, showButton, show, onStart }) => {
+const DemoOverlay: React.FC<{ demo: Demo; showButton: boolean; show: boolean; showChalk: boolean; onStart: () => void }> = ({ demo, showButton, show, showChalk, onStart }) => {
   const box: React.CSSProperties = { position: "absolute", right: "3.65cqw", top: "5.6cqw", display: "flex", gap: "0.8cqw", fontFamily: font.mono, zIndex: 10 };
   const now = performance.now();
   if (showButton) {
@@ -258,7 +259,7 @@ const DemoOverlay: React.FC<{ demo: Demo; showButton: boolean; show: boolean; on
   };
   return (
     <div style={box}>
-      {card(DEMO_TIMERS.chalk, (demo.chalkEnd ?? now) - demo.start, demo.chalkEnd !== null, d !== null && d < 1 ? d : null)}
+      {(showChalk || demo.chalkEnd === null) && card(DEMO_TIMERS.chalk, (demo.chalkEnd ?? now) - demo.start, demo.chalkEnd !== null, d !== null && d < 1 ? d : null)}
       {card(DEMO_TIMERS.local, now - demo.start, false, null)}
     </div>
   );
@@ -426,7 +427,7 @@ const Deck: React.FC = () => {
           moveToBeginningWhenEnded={false}
           style={{ width: "100%", height: "100%" }}
         />
-        <DemoOverlay demo={demo} showButton={seg.idx === DEMO_START && !demo.start} show={DEMO_END < 0 || seg.idx <= DEMO_END} onStart={startDemo} />
+        <DemoOverlay demo={demo} showButton={seg.idx === DEMO_START && !demo.start} show={DEMO_END < 0 || seg.idx <= DEMO_END} showChalk={DEMO_HIDE_CHALK < 0 || seg.idx < DEMO_HIDE_CHALK} onStart={startDemo} />
       </main>
       {hud && (
         <footer id="hud">

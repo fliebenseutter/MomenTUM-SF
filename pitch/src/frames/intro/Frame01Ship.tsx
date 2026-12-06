@@ -49,7 +49,10 @@ const Sky: React.FC = () => (
 );
 
 /** The ship in profile, bow to the right. Dark hull, one signal-orange stripe (the only accent). */
-export const CargoShip: React.FC<{ t: number }> = ({ t }) => {
+/** `light`: white hull for dark backdrops (frame 04b), so the ship body stands out. */
+export const CargoShip: React.FC<{ t: number; light?: boolean }> = ({ t, light = false }) => {
+  const body = light ? color.ice100 : color.ocean900;
+  const deck = light ? color.ice300 : color.ocean500;
   const bobY = Math.sin(2 * Math.PI * t * 3) * 3;
   const roll = Math.sin(2 * Math.PI * t * 3 + 0.8) * 0.35;
   const wave = 0.5 + 0.5 * Math.sin(2 * Math.PI * t * 6);
@@ -72,7 +75,7 @@ export const CargoShip: React.FC<{ t: number }> = ({ t }) => {
       <rect x={398} y={462} width={42} height={8} fill={color.ice500} />
       {/* cargo hatches and cranes */}
       {[0, 1, 2, 3].map((i) => (
-        <rect key={i} x={520 + i * 115} y={604} width={100} height={20} rx={2} fill={color.ocean500} />
+        <rect key={i} x={520 + i * 115} y={604} width={100} height={20} rx={2} fill={deck} />
       ))}
       {[630, 860].map((cx) => (
         <g key={cx}>
@@ -81,14 +84,14 @@ export const CargoShip: React.FC<{ t: number }> = ({ t }) => {
         </g>
       ))}
       {/* hull and the orange stripe */}
-      <path d={hull} fill={color.ocean900} />
+      <path d={hull} fill={body} />
       <clipPath id="hull01">
         <path d={hull} />
       </clipPath>
       <rect x={300} y={662} width={760} height={12} fill={color.accent} clipPath="url(#hull01)" />
       <path d="M300,622 L985,622 L1052,634" fill="none" stroke={color.ice500} strokeWidth={2} />
       {/* reinforced ice bow */}
-      <path d="M985,622 L1052,634 L1008,722 L990,722 L1028,640 Z" fill={color.ocean700} />
+      <path d="M985,622 L1052,634 L1008,722 L990,722 L1028,640 Z" fill={light ? color.ice300 : color.ocean700} />
       {/* bow wave: pulses six times per loop */}
       <g opacity={0.55 + 0.45 * wave}>
         <path d={`M1000,724 Q${1050 + wave * 14},712 ${1090 + wave * 22},726`} fill="none" stroke={color.ice100} strokeWidth={5} strokeLinecap="round" />

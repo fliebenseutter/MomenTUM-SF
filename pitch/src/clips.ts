@@ -77,8 +77,8 @@ const STORY: Clip[] = [
   fade("trans-06-team", Frame06Cost, FrameTeam, { fromLast: ONCE_06 - 1, fromProps: COST }),
   { id: "loop-team", component: FrameTeam, duration: ONCE_CLOSE },
   fade("trans-team-thanks", FrameTeam, FrameThanks, { fromLast: ONCE_CLOSE - 1 }),
-  { id: "loop-thanks", component: FrameThanks, duration: LOOP },
-  fade("trans-thanks-08", FrameThanks, Frame08Orbit),
+  { id: "loop-thanks", component: FrameThanks, duration: ONCE_CLOSE }, // plays its entry once, then holds (manifest once)
+  fade("trans-thanks-08", FrameThanks, Frame08Orbit, { fromLast: ONCE_CLOSE - 1 }),
   fade("trans-09-market", Frame09Pays, FrameMarket, { fromLast: ONCE_09 - 1 }),
   { id: "loop-market", component: FrameMarket, duration: ONCE_CLOSE },
   fade("trans-market-competitors", FrameMarket, FrameCompetitors, { fromLast: ONCE_CLOSE - 1 }),

@@ -35,7 +35,7 @@ export const FrameTeam: React.FC = () => {
         const x = 70 + i * 610;
         return (
           <div key={p.name} style={{ position: "absolute", left: x, top: 250 + (1 - a) * 30, width: 560, opacity: a, display: "flex", flexDirection: "column", alignItems: "center" }}>
-            <div style={{ width: 360, height: 360, borderRadius: "50%", overflow: "hidden", border: `2px solid ${color.ice500}`, background: color.ocean700, boxShadow: `0 18px 40px ${alpha(color.ocean900, 0.6)}` }}>
+            <div style={{ width: 360, height: 360, borderRadius: "50%", overflow: "hidden", border: `4px solid ${color.accent}`, background: color.ocean700, boxShadow: `0 18px 40px ${alpha(color.ocean900, 0.6)}` }}>
               <Img src={staticFile(p.photo)} style={{ width: "100%", height: "100%", objectFit: "cover", filter: "grayscale(1) contrast(1.05)" }} />
             </div>
             <div style={{ ...typeset.display, fontSize: 42, color: color.text, lineHeight: 1.1, marginTop: 44, textAlign: "center", whiteSpace: "nowrap" }}>{p.name}</div>

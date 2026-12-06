@@ -146,7 +146,7 @@ export const ShipColumn: React.FC<{ opacity: number; glow?: number; t?: number }
     {glow > 0 && <ellipse cx={SHIP_X} cy={GRID_C[1] + 42} rx={142 + 18 * glow} ry={26 + 6 * glow} fill="none" stroke={color.accent} strokeWidth={2.5} opacity={glow * 0.9} />}
     <ellipse cx={SHIP_X} cy={GRID_C[1] + 44} rx={150} ry={10} fill={color.ocean900} opacity={0.5} />
     <g transform={`translate(${SHIP_X - 676 * SHIP_S},${GRID_C[1] - 590 * SHIP_S}) scale(${SHIP_S})`}>
-      <CargoShip t={t} />
+      <CargoShip t={t} light />
     </g>
   </svg>
 );

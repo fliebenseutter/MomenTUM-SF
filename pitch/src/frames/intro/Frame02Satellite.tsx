@@ -157,6 +157,19 @@ export const SatCaption: React.FC<{ opacity?: number }> = ({ opacity = 1 }) => (
         700{" "}km up.</div>
       <div style={{ ...typeset.label, fontSize: 30, lineHeight: 1.3, color: color.ice300, marginTop: 18 }}>Day and night. Through clouds.</div>
     </div>
+    {/* Why it matters (feedback round 2: a number on this frame). Zhao et al. 2025, Nat Commun 16:8431, Results:
+        "Currently, dense sea ice limits Arctic voyages to less than 2000"; by 2050 ASR voyages "are projected to reach
+        12,218 under the PTS and 23,205 under the OTS". We show the pessimistic (PTS) value. *reported* (paper read via
+        Europe PMC, PMC12480068). */}
+    <div style={{ position: "absolute", left: 70, top: 420, opacity }}>
+      <div style={{ ...num, fontSize: 62, fontWeight: 500, lineHeight: 1, letterSpacing: "-0.03em", color: color.text, whiteSpace: "nowrap" }}>
+        {"<"}2,000 → 12,218
+      </div>
+      <div style={{ ...typeset.label, fontSize: 26, color: color.ice300, marginTop: 12 }}>Arctic sea route voyages, today → 2050</div>
+    </div>
+    <div style={{ position: "absolute", right: 70, bottom: 44, ...num, fontSize: 14, color: color.ice500, opacity }}>
+      Zhao et al. 2025, Nature Communications 16:8431 (pessimistic trade scenario)
+    </div>
   </>
 );
 
