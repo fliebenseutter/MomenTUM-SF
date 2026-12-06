@@ -6,13 +6,19 @@ Remotion project and clip player for the pitch opener described in [`docs/ui/ani
 
 | Path | What |
 |---|---|
+| `src/frames/intro/` | Illustrative intro, code-built in the brief's style (flat vector, grain, dromos palette, no numbers): **01** ship, **02** satellite, **03** radar cross-section, **03b** context layers, and the transitions 01→02→03→03b→04 |
 | `src/frames/` | Code-built frames: **04** ice map, **04b** Chalk fan-out, **05** routes + KPI card (PC7), **05b** same day for a non-ice-class ship, **06** voyage cost, and the transitions between them |
 | `src/lib/` | Theme tokens (brief §2), polar projection, cached map bitmap, route map, shared UI |
 | `scripts/prepare-data.mjs` | Reads the ice grid (`.nc`, NetCDF4 via `h5wasm`) and route GeoJSON from the fixtures, computes POLARIS risk per cell and ship class, and writes `src/data/scene.json` (git-ignored) |
 | `scripts/render.mjs` | Renders clips to `clips/*.mp4` and rest keyframes to `keyframes/rest_*.png` |
 | `player/` | Arrow-key player: loops each frame until →, finishes the loop, plays the transition, starts the next loop. `manifest.json` lists the 9 frames |
 
-Frames 01–03b are AI clips from Higgsfield (brief §4). Drop them into `clips/` with the names in `player/manifest.json`. Until a clip exists, the player shows a placeholder card, so you can rehearse the deck right away.
+Frames 01–03b are code-built too (`src/frames/intro/`), so the whole deck renders from this project. How they connect:
+- **One camera move.** Each transition starts on the previous loop's frame 0 and ends on the next loop's frame 0. All eight hand-off frames (01→02 … 03b→04) match the loops they join pixel for pixel (checked on PNG stills).
+- **Exact landing on frame 04.** 03b→04 lands on frame 04's real map, so the illustrative intro hands over to the data frames without a cut.
+- **Seamless loops.** Every loop moves in whole cycles, so its last frame steps into frame 0 like any other frame. Frame 03b's loop runs its four context steps on a 10 s timer and resets before the end.
+
+Higgsfield AI clips (brief §4) are optional. To use one, drop it into `clips/` under the same name and it replaces the code-built clip. Until a clip exists, the player shows a placeholder card, so you can rehearse the deck right away.
 
 ## Commands
 
