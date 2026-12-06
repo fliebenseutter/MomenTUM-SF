@@ -52,9 +52,9 @@ def main() -> None:
         r = polaris.rio(np.where(ds["land"].values.astype(bool), np.nan, sic), np.clip(ds["SOD"].values[0], 0, 11), cls)
         b = polaris.blocked(r, cls)
         for name, (la, lo) in (("start", start), ("end", end)):
-            i = int(np.abs(ds.lat.values - la).argmin()); j = int(np.abs(ds.long.values - lo).argmin())
-            if b[i, j]:
-                print(f"WARNING {cls}: {name} waypoint is in a POLARIS-blocked cell (RIO {r[i, j]:.0f})")
+            # Checked at mesh resolution: build_inputs max-coarsens the blocked layer 2x2.
+            if route.blocked_in_mesh(b, ds, la, lo):
+                print(f"WARNING {cls}: {name} waypoint is in a POLARIS-blocked mesh cell")
 
     features = []
     for cls in args.classes:
@@ -67,7 +67,8 @@ def main() -> None:
                 f = route.to_feature(out, ds, layers, args.corridor, cls, variant)
             except RuntimeError as e:
                 msg = str(e)
-                kind = "no path found" if "NoRouteFoundError" in msg else "PolarRoute FAILED"
+                no_path = "NoRouteFoundError" in msg or msg.startswith("no path found")
+                kind = "no path found" if no_path else "PolarRoute FAILED"
                 print(f"{cls}/{variant}: {kind} ({msg.splitlines()[-1][:160]})")
                 continue
             features.append(f)

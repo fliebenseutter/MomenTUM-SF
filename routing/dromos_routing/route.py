@@ -57,6 +57,19 @@ def nearest_sea(ds: xr.Dataset, lat: float, lon: float) -> tuple[float, float]:
     return float(la[i, j]), float(lo[i, j])
 
 
+def blocked_in_mesh(blocked: np.ndarray, ds: xr.Dataset, lat: float, lon: float, coarsen: int = 2) -> bool:
+    """Whether a point falls in a cell that is blocked in the (max-)coarsened mesh input of build_inputs."""
+    i = int(np.abs(ds.lat.values - lat).argmin())
+    j = int(np.abs(ds.long.values - lon).argmin())
+    if coarsen <= 1:
+        return bool(blocked[i, j])
+    ni, nj = (blocked.shape[0] // coarsen) * coarsen, (blocked.shape[1] // coarsen) * coarsen
+    if i >= ni or j >= nj:  # trimmed edge: not part of the mesh input
+        return True
+    bi, bj = i - i % coarsen, j - j % coarsen
+    return bool(np.asarray(blocked[bi:bi + coarsen, bj:bj + coarsen]).any())
+
+
 def build_inputs(ds: xr.Dataset, ship_class: str, variant: str, workdir: Path, coarsen: int = 2) -> dict:
     """Write MeshiPhi CSV inputs and the environment config. Returns grids needed for evaluation."""
     workdir.mkdir(parents=True, exist_ok=True)
@@ -73,7 +86,9 @@ def build_inputs(ds: xr.Dataset, ship_class: str, variant: str, workdir: Path, c
     g = xr.Dataset({"SIC": (("lat", "long"), np.nan_to_num(use_sic) * 100), "elevation": (("lat", "long"), elev)},
                    coords={"lat": ds.lat.values, "long": ds.long.values})
     if coarsen > 1:
-        g = g.coarsen(lat=coarsen, long=coarsen, boundary="trim").max()  # max keeps narrow land/blocks
+        c = g.coarsen(lat=coarsen, long=coarsen, boundary="trim")
+        # elevation: max keeps narrow land/blocks; SIC: mean, so mixed cells are not biased to the densest ice
+        g = xr.Dataset({"SIC": c.mean()["SIC"], "elevation": c.max()["elevation"]})
     df = g.to_dataframe().reset_index()
     df[["lat", "long", "SIC"]].round(4).to_csv(workdir / "sic.csv", index=False)
     df[["lat", "long", "elevation"]].round(4).to_csv(workdir / "elevation.csv", index=False)
@@ -133,7 +148,7 @@ def _sample(grid: np.ndarray, ds: xr.Dataset, coords: np.ndarray) -> np.ndarray:
 def to_feature(routes: dict, ds: xr.Dataset, layers: dict, corridor: str, ship_class: str, variant: str) -> dict:
     paths = routes["paths"]["features"]
     if not paths:
-        raise RuntimeError("PolarRoute returned no path")
+        raise RuntimeError("no path found: PolarRoute returned no path")
     p = paths[0]
     coords = np.array(p["geometry"]["coordinates"], dtype=float)
     # Densify for sampling the ice grid along the path.

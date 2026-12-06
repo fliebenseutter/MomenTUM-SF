@@ -75,6 +75,8 @@ uv run python scripts/cp1_route.py --date 2018-09-17 --background <shared-format
 
 \* Ice-free estimates (`kpi_basis: ice_free_estimate`). The naive plan does not account for the ice it would meet.
 
+These numbers were computed before the mesh input averaged SIC over each 2×2 block. They used the block maximum, which overstates the concentration in mixed cells, so ice-aware time and fuel are probably somewhat high [not yet re-run]. The POLARIS-blocked cells are unchanged, because blocking still takes the block maximum. The ice-aware path itself may shift slightly.
+
 Samples for the UI (real data, CMEMS-derived): `data/fixtures/routes_nwp_20250820_cmems.geojson` and `data/fixtures/ice_nwp_20250820_cmems_coarse.nc` (2×2-coarsened grid). The PC7 ice-aware route took ≈13 min to compute because the mesh is ice-heavy.
 
 **2025-08-20** gives the clearest contrast: PC7 can take Parry Channel, while the non-ice-class ship is pushed south or blocked. **2026-12-05** is the "closed today" view for non-ice-class ships.
