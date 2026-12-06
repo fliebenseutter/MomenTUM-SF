@@ -1,6 +1,6 @@
 import React from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
-import { color, FPS, H, W } from "../../lib/theme";
+import { color, FPS, H, W, backdrop } from "../../lib/theme";
 import { Grain, Wordmark } from "../../lib/ui";
 import { FloeLayer, makeFloes } from "./art";
 
@@ -123,7 +123,7 @@ const Channel: React.FC = () => <path d="M0,700 L340,706 L340,740 L0,760 Z" fill
  * fields to match. `wm` = false leaves the wordmark to the transition, which keeps it fixed on screen.
  */
 export const ShipScene: React.FC<{ t: number; wm?: boolean; zoom?: string; reach?: number }> = ({ t, wm = true, zoom, reach = 0 }) => (
-  <AbsoluteFill style={{ background: color.ocean900 }}>
+  <AbsoluteFill style={{ background: backdrop }}>
     <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ position: "absolute", inset: 0, overflow: "visible" }}>
       <g transform={zoom}>
         <Sky />

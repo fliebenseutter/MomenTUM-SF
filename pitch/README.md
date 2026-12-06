@@ -1,6 +1,6 @@
 # pitch/: dromos pitch animation (WS C)
 
-Remotion project and clip player for the pitch opener described in [`docs/ui/animation-brief.md`](../docs/ui/animation-brief.md). It is a self-contained Node project: it doesn't touch the Python/Chalk setup (`pyproject.toml`, `uv.lock`).
+Remotion project and clip player for the pitch opener described in [`docs/ui/animation-brief.md`](../docs/ui/animation-brief.md). **Look and on-screen text follow [`docs/ui/animation-spec.md`](../docs/ui/animation-spec.md)** (Chalk brand): read it before changing any frame. It is a self-contained Node project: it doesn't touch the Python/Chalk setup (`pyproject.toml`, `uv.lock`).
 
 ## What's here
 
@@ -9,7 +9,7 @@ Remotion project and clip player for the pitch opener described in [`docs/ui/ani
 | `src/frames/intro/` | Illustrative intro, code-built in the brief's style (flat vector, grain, dromos palette, no numbers): **01** ship, **02** satellite, **03** radar cross-section, **03b** context layers, and the transitions 01→02→03→03b→04 |
 | `src/frames/` | Code-built frames: **04** ice map, **04b** Chalk fan-out, **05** routes + KPI card (PC7), **05b** last week's chart (hero scene; other scenes: same day for a non-ice-class ship), **06** voyage cost, and the transitions between them |
 | `src/frames/own/` | Frames **07** why our own satellites, **08** orbit (polar SSO vs GEO), **09** business case and outlook. Pitch roadmap, after the demo. Numbers from `docs/research/fliebenseutter/2026-12-05-own-satellite/` (`orbit.py`, `economics.py`, `summary.md`) |
-| `src/lib/` | Theme tokens (brief §2), polar projection, cached map bitmap, route map, shared UI |
+| `src/lib/` | Theme tokens (Chalk brand, from chalk.ai's CSS; see the comments in `theme.ts`), polar projection, cached map bitmap, route map, shared UI |
 | `scripts/prepare-data.mjs` | Reads the ice grid(s) (`.nc`, NetCDF4 via `h5wasm`) and the route or hero GeoJSON, computes POLARIS risk per cell and ship class, and writes `src/data/scene.json` (git-ignored) |
 | `scripts/render.mjs` | Renders clips to `clips/*.mp4` and rest keyframes to `keyframes/rest_*.png` (video export; the deck doesn't need it) |
 | `src/clips.ts` | One table of all 24 clips (id, component, duration, props), used by Remotion (`src/Root.tsx`) and by the live deck |

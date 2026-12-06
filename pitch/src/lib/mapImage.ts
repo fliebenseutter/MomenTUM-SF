@@ -3,20 +3,19 @@ import type React from "react";
 // one bitmap instead of redrawing 13k ice cells every frame. Blob URLs, not data URLs: a 3840×2160 PNG is a
 // ~2 MB data-URL string, and the browser re-parses it for every element that uses it (24 map tiles = ~48 MB
 // of CSS on one frame in the live deck).
+import { cachedBitmap } from "./bitmap";
 import { project } from "./projection";
 import { chartData, scene, sicAt, type Chart, type ShipClass } from "./scene";
 import { color, W, H } from "./theme";
 
 // Flat-vector look: concentration in posterized bands, not a smooth ramp.
 export const ICE_BANDS: { min: number; label: string; fill: string }[] = [
-  { min: 15, label: "15–40 %", fill: "#3A627F" },
-  { min: 40, label: "40–70 %", fill: "#7E9FB4" },
+  { min: 15, label: "15–40 %", fill: "#3F7067" },
+  { min: 40, label: "40–70 %", fill: color.ice500 },
   { min: 70, label: "70–90 %", fill: color.ice300 },
   { min: 90, label: "90–100 %", fill: color.ice100 },
 ];
-export const LAND_FILL = "#1E2C37";
-
-const cache = new Map<string, string>();
+export const LAND_FILL = "#1B2A26"; // desaturated chalkboard, darker than the sea
 
 const eachCell = (fn: (quad: [number, number][], sic: number, edge: number, k: number) => void, chart: Chart = "fresh") => {
   const g = scene.grid;
@@ -52,22 +51,7 @@ export const MAP_RES = 2;
 /** Style for a full-frame map bitmap. */
 export const MAP_IMG: React.CSSProperties = { position: "absolute", left: 0, top: 0, width: W, height: H };
 
-const draw = (key: string, paint: (ctx: CanvasRenderingContext2D) => void): string => {
-  const hit = cache.get(key);
-  if (hit) return hit;
-  const canvas = document.createElement("canvas");
-  canvas.width = W * MAP_RES;
-  canvas.height = H * MAP_RES;
-  const ctx = canvas.getContext("2d")!;
-  ctx.scale(MAP_RES, MAP_RES);
-  paint(ctx);
-  const data = atob(canvas.toDataURL("image/png").split(",")[1]!);
-  const bytes = new Uint8Array(data.length);
-  for (let i = 0; i < data.length; i++) bytes[i] = data.charCodeAt(i);
-  const url = URL.createObjectURL(new Blob([bytes], { type: "image/png" }));
-  cache.set(key, url);
-  return url;
-};
+const draw = (key: string, paint: (ctx: CanvasRenderingContext2D) => void): string => cachedBitmap(`map:${key}`, W, H, paint, MAP_RES);
 
 /** Ocean + ice bands + land, full frame. `chart` "stale" = the conventional ship's week-old chart (hero scenes). */
 export const baseMap = (chart: Chart = "fresh"): string =>
@@ -109,7 +93,7 @@ export const riskHatch = (shipClass: ShipClass, level: 1 | 2, chart: Chart = "fr
     const tile = document.createElement("canvas");
     tile.width = tile.height = level === 2 ? 12 : 18;
     const t = tile.getContext("2d")!;
-    t.strokeStyle = color.danger;
+    t.strokeStyle = color.dangerInk;
     t.lineWidth = level === 2 ? 2.2 : 1.4;
     const n = tile.width;
     t.beginPath();

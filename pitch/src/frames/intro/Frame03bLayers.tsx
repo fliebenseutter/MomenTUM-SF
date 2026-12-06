@@ -1,7 +1,8 @@
 import React, { useMemo } from "react";
 import { AbsoluteFill, Img, interpolate, useCurrentFrame } from "remotion";
+import { cachedBitmap } from "../../lib/bitmap";
 import { baseMap, ICE_BANDS, LAND_FILL, MAP_IMG } from "../../lib/mapImage";
-import { color, font, FPS, H, W } from "../../lib/theme";
+import { alpha, color, font, FPS, H, W, backdrop, typeset } from "../../lib/theme";
 import { Grain, Wordmark } from "../../lib/ui";
 import { rng } from "./art";
 import { CAM_3B, css, ORIGIN, PERSPECTIVE, planeMatrix, project3, type Cam3 } from "./stage3d";
@@ -74,49 +75,62 @@ const Layer: React.FC<{ opacity?: number; children: React.ReactNode }> = ({ opac
   );
 
 /**
- * Bottom sheet: the radar ice map, corrected step by step. Built as static layers that only cross-fade
- * (blurred ↔ sharp, radar ↔ corrected), so the live deck rasters each layer once instead of re-running
- * a blur filter every frame.
+ * The four band layers (radar / corrected × blurred / sharp) as cached bitmaps, blur baked in. An SVG
+ * feGaussianBlur layer that mounted mid-animation froze the live deck for up to 1.8 s (lib/bitmap.ts).
+ */
+export const radarBitmaps = () =>
+  ([true, false] as const).flatMap((radarOnly) =>
+    ([true, false] as const).map((blurred) =>
+      cachedBitmap(`3b-bands-${radarOnly ? "radar" : "fixed"}-${blurred ? "soft" : "sharp"}`, W, H, (ctx) => {
+        if (blurred) ctx.filter = "blur(7px)";
+        bandPaths(radarOnly).forEach((d, k) => {
+          ctx.fillStyle = ICE_BANDS[k]!.fill;
+          ctx.fill(new Path2D(d));
+        });
+      }),
+    ),
+  );
+
+/** Go / caution / blocked overlay (ship class step) as a cached bitmap: hatched caution, solid blocked. */
+export const polarisBitmap = (pol = polarisPaths()) =>
+  cachedBitmap("3b-polaris", W, H, (ctx) => {
+    const tile = document.createElement("canvas");
+    tile.width = tile.height = 22;
+    const t = tile.getContext("2d")!;
+    t.strokeStyle = color.danger;
+    t.lineWidth = 3.5;
+    t.stroke(new Path2D("M-4,26 L26,-4 M-4,4 L4,-4 M18,26 L26,18"));
+    ctx.globalAlpha = 0.75;
+    ctx.fillStyle = ctx.createPattern(tile, "repeat")!;
+    ctx.fill(new Path2D(pol.caution));
+    ctx.globalAlpha = 0.6;
+    ctx.fillStyle = color.danger;
+    ctx.fill(new Path2D(pol.blocked));
+  });
+
+/** A cached bitmap layer that stays mounted (opacity only), so it is decoded and rastered once. */
+const BitmapLayer: React.FC<{ src: string; opacity: number }> = ({ src, opacity }) => (
+  <Img src={src} style={{ position: "absolute", left: 0, top: 0, width: W, height: H, opacity, willChange: "opacity" }} />
+);
+
+/**
+ * Bottom sheet: the radar ice map, corrected step by step. Static layers that only cross-fade
+ * (blurred ↔ sharp, radar ↔ corrected).
  */
 const RadarMap: React.FC<{ falseIce: number; blur: number; polaris: number }> = ({ falseIce, blur, polaris }) => {
-  const radar = useMemo(() => bandPaths(true), []);
-  const fixed = useMemo(() => bandPaths(false), []);
+  const [radarSoft, radarSharp, fixedSoft, fixedSharp] = radarBitmaps();
   const pol = useMemo(polarisPaths, []);
   const soft = Math.min(1, blur / 7); // 1 = fully blurred (radar only), 0 = sharp (with thermal)
-  const bands = (paths: string[], blurred: boolean) => (
-    <>
-      {blurred && (
-        <defs>
-          <filter id="soft3b" x="-5%" y="-5%" width="110%" height="110%">
-            <feGaussianBlur stdDeviation={7} />
-          </filter>
-        </defs>
-      )}
-      <g filter={blurred ? "url(#soft3b)" : undefined}>
-        {paths.map((d, k) => (
-          <path key={k} d={d} fill={ICE_BANDS[k]!.fill} />
-        ))}
-      </g>
-    </>
-  );
   return (
     <>
       <Layer>
         <rect width={W} height={H} fill={color.ocean700} />
       </Layer>
-      <Layer opacity={(1 - falseIce) * soft}>{bands(fixed, true)}</Layer>
-      <Layer opacity={(1 - falseIce) * (1 - soft)}>{bands(fixed, false)}</Layer>
-      <Layer opacity={falseIce * soft}>{bands(radar, true)}</Layer>
-      <Layer opacity={falseIce * (1 - soft)}>{bands(radar, false)}</Layer>
-      <Layer opacity={polaris}>
-        <defs>
-          <pattern id="hatch3b" width={22} height={22} patternUnits="userSpaceOnUse">
-            <path d="M-4,26 L26,-4 M-4,4 L4,-4 M18,26 L26,18" stroke={color.danger} strokeWidth={3.5} />
-          </pattern>
-        </defs>
-        <path d={pol.caution} fill="url(#hatch3b)" opacity={0.75} />
-        <path d={pol.blocked} fill={color.danger} opacity={0.6} />
-      </Layer>
+      <BitmapLayer src={fixedSoft!} opacity={(1 - falseIce) * soft} />
+      <BitmapLayer src={fixedSharp!} opacity={(1 - falseIce) * (1 - soft)} />
+      <BitmapLayer src={radarSoft!} opacity={falseIce * soft} />
+      <BitmapLayer src={radarSharp!} opacity={falseIce * (1 - soft)} />
+      <BitmapLayer src={polarisBitmap(pol)} opacity={polaris} />
       <Layer>
         <path d={landPath} fill={LAND_FILL} stroke={color.ice500} strokeWidth={3} strokeOpacity={0.5} />
       </Layer>
@@ -125,7 +139,7 @@ const RadarMap: React.FC<{ falseIce: number; blur: number; polaris: number }> = 
         <g transform={`translate(${PATCH.x + 20},${PATCH.y - 10})`}>
           <circle r={210} fill="none" stroke={color.danger} strokeWidth={10} strokeDasharray="30 20" />
           <circle cx={190} cy={-150} r={72} fill={color.danger} />
-          <text x={190} y={-118} textAnchor="middle" fontFamily={font.sans} fontWeight={600} fontSize={96} fill={color.ice100}>
+          <text x={190} y={-118} textAnchor="middle" fontFamily={font.sans} fontWeight={500} letterSpacing="-0.02em" fontSize={96} fill={color.ice100}>
             ?
           </text>
         </g>
@@ -170,11 +184,21 @@ const Thermal: React.FC = () => (
   </svg>
 );
 
-/** The sea below the sheets, seen from above: floes drifting on a seamless tile. */
-const SeaPlane: React.FC = () => {
-  const floes = useMemo(() => {
+/**
+ * The sea below the sheets, seen from above: floes on a seamless 600 px tile, one tile wider than the sea (the
+ * drift is a transform applied by the caller). A cached bitmap, not SVG: as a 6360×3240 SVG pattern in a 3D plane
+ * it cost up to 1.3 s of GPU fill per raster in the live deck (lib/bitmap.ts). Half resolution: it is seen at a
+ * steep angle, at most about 0.5× on screen.
+ */
+const SEA_RES = 0.5;
+export const seaBitmap = () =>
+  cachedBitmap("3b-sea", SEA.w + 600, SEA.h, (ctx) => {
     const r = rng(77);
-    return Array.from({ length: 22 }, () => {
+    const tile = document.createElement("canvas");
+    tile.width = tile.height = 600;
+    const t = tile.getContext("2d")!;
+    t.globalAlpha = 0.5;
+    for (let n = 0; n < 22; n++) {
       const cx = r() * 600;
       const cy = r() * 600;
       const size = 12 + r() * 34;
@@ -182,36 +206,37 @@ const SeaPlane: React.FC = () => {
       const pts = Array.from({ length: k }, (_, j) => {
         const a = ((j + (r() - 0.5) * 0.6) / k) * Math.PI * 2;
         const rr = size * (0.55 + r() * 0.45);
-        return `${(cx + Math.cos(a) * rr).toFixed(1)},${(cy + Math.sin(a) * rr).toFixed(1)}`;
+        return [cx + Math.cos(a) * rr, cy + Math.sin(a) * rr] as const;
       });
-      return { pts: pts.join(" "), fill: r() > 0.4 ? color.ice100 : color.ice300 };
-    });
-  }, []);
-  return (
-    // Static pattern, one tile wider than the sea; the drift is applied by the caller as a transform.
-    <svg width={SEA.w + 600} height={SEA.h} style={{ position: "absolute", left: 0, top: 0 }}>
-      <defs>
-        <pattern id="floes3b" width={600} height={600} patternUnits="userSpaceOnUse">
-          {floes.map((f, i) => (
-            <polygon key={i} points={f.pts} fill={f.fill} opacity={0.5} />
-          ))}
-          {/* copies across the tile edge so floes don't clip */}
-          {floes.map((f, i) => (
-            <polygon key={`b${i}`} points={f.pts} transform="translate(-600,0)" fill={f.fill} opacity={0.5} />
-          ))}
-          {floes.map((f, i) => (
-            <polygon key={`c${i}`} points={f.pts} transform="translate(0,-600)" fill={f.fill} opacity={0.5} />
-          ))}
-          {floes.map((f, i) => (
-            <polygon key={`d${i}`} points={f.pts} transform="translate(-600,-600)" fill={f.fill} opacity={0.5} />
-          ))}
-        </pattern>
-      </defs>
-      <rect width={SEA.w + 600} height={SEA.h} fill={color.ocean700} />
-      <rect width={SEA.w + 600} height={SEA.h} fill="url(#floes3b)" />
-    </svg>
-  );
-};
+      t.fillStyle = r() > 0.4 ? color.ice100 : color.ice300;
+      // the floe plus its copies across the tile edges, so floes don't clip at the seam
+      for (const [dx, dy] of [[0, 0], [-600, 0], [0, -600], [-600, -600]] as const) {
+        t.beginPath();
+        pts.forEach(([x, y], j) => (j ? t.lineTo(x + dx, y + dy) : t.moveTo(x + dx, y + dy)));
+        t.closePath();
+        t.fill();
+      }
+    }
+    ctx.fillStyle = color.ocean700;
+    ctx.fillRect(0, 0, SEA.w + 600, SEA.h);
+    ctx.fillStyle = ctx.createPattern(tile, "repeat")!;
+    ctx.fillRect(0, 0, SEA.w + 600, SEA.h);
+  }, SEA_RES);
+
+/** Edge fade over the sea (static): elliptical, transparent in the middle, ocean-900 at the rim. Smooth, so 1/8 res. */
+export const seaFadeBitmap = () =>
+  cachedBitmap("3b-sea-fade", SEA.w + 1200, SEA.h, (ctx) => {
+    const cx = 600 + SEA.w / 2;
+    const cy = SEA.h / 2;
+    ctx.translate(cx, cy);
+    ctx.scale(1, SEA.h / SEA.w); // the CSS version was an ellipse with radii SEA.w/2 × SEA.h/2
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, SEA.w / 2);
+    g.addColorStop(0.3, alpha(color.ocean900, 0));
+    g.addColorStop(0.7, color.ocean900);
+    g.addColorStop(1, color.ocean900);
+    ctx.fillStyle = g;
+    ctx.fillRect(-cx, -cy * (SEA.w / SEA.h), SEA.w + 1200, SEA.h * (SEA.w / SEA.h));
+  }, 0.125);
 
 const plane = (m: number[], w: number, h: number): React.CSSProperties => ({
   position: "absolute",
@@ -273,28 +298,24 @@ export const LayersScene: React.FC<LayersState> = ({
   const glass = (i: number, tint: string, a: number): React.CSSProperties => ({
     ...plane(m[i]!, W, H),
     background: tint,
-    border: `4px solid rgba(201,220,230,${(0.55 * a).toFixed(3)})`,
+    border: `4px solid ${alpha(color.ice300, 0.55 * a)}`,
     boxSizing: "border-box",
     opacity: sheets,
   });
   return (
-    <AbsoluteFill style={{ background: color.ocean900 }}>
+    <AbsoluteFill style={{ background: backdrop }}>
       <AbsoluteFill style={{ perspective: PERSPECTIVE, perspectiveOrigin: `${ORIGIN[0]}px ${ORIGIN[1]}px`, overflow: "hidden" }}>
         {/* The sea: floes and edge fade are two sibling planes with the same matrix. The floes drift by a
             plane-local translate (one 600 px tile per loop, seamless) and the fade stays put, so the browser
             only moves rastered layers. (A mask, or a moving child inside one 3D plane, re-rasters 5760×3240 px
-            per frame in the live deck.) */}
+            per frame in the live deck.) Both are bitmaps: an <img> alone in a layer is composited as a texture. */}
         <AbsoluteFill style={{ perspective: PERSPECTIVE, perspectiveOrigin: `${ORIGIN[0]}px ${ORIGIN[1]}px`, opacity: sea }}>
           <div style={{ ...plane(seaM, SEA.w + 600, SEA.h), transform: `${css(seaM)} translateX(${(-600 * t).toFixed(2)}px)` }}>
-            <SeaPlane />
+            <Img src={seaBitmap()} style={{ display: "block", width: SEA.w + 600, height: SEA.h }} />
           </div>
-          <div
-            style={{
-              ...plane(seaM, SEA.w + 1200, SEA.h),
-              transform: `${css(seaM)} translateX(-600px)`,
-              background: `radial-gradient(ellipse ${SEA.w / 2}px ${SEA.h / 2}px at ${600 + SEA.w / 2}px 50%, transparent 30%, ${color.ocean900} 70%)`,
-            }}
-          />
+          <div style={{ ...plane(seaM, SEA.w + 1200, SEA.h), transform: `${css(seaM)} translateX(-600px)` }}>
+            <Img src={seaFadeBitmap()} style={{ display: "block", width: SEA.w + 1200, height: SEA.h }} />
+          </div>
         </AbsoluteFill>
         {/* bottom sheet: the map */}
         <div style={{ ...glass(0, "transparent", upper), overflow: "hidden" }}>
@@ -303,19 +324,19 @@ export const LayersScene: React.FC<LayersState> = ({
           </div>
           {/* 3b → 4: the sheet becomes frame 04's real map */}
           {mapImg > 0 && <Img src={baseMap()} style={{ ...MAP_IMG, opacity: mapImg }} />}
-          <div style={{ position: "absolute", inset: 0, background: "linear-gradient(115deg, transparent 40%, #F2F7FA 50%, transparent 60%)", willChange: "opacity", opacity: shimmer(0) }} />
+          <div style={{ position: "absolute", inset: 0, background: `linear-gradient(115deg, transparent 40%, ${color.ice100} 50%, transparent 60%)`, willChange: "opacity", opacity: shimmer(0) }} />
         </div>
-        <div style={{ ...glass(1, `rgba(143,179,199,${(0.1 + 0.08 * step2).toFixed(3)})`, 1), opacity: sheets * upper }}>
+        <div style={{ ...glass(1, alpha(color.ice500, 0.1 + 0.08 * step2), 1), opacity: sheets * upper }}>
           <div style={{ position: "absolute", inset: 0, opacity: step2, willChange: "opacity" }}>
             <Microwave />
           </div>
-          <div style={{ position: "absolute", inset: 0, background: "linear-gradient(115deg, transparent 40%, #F2F7FA 50%, transparent 60%)", willChange: "opacity", opacity: shimmer(1) }} />
+          <div style={{ position: "absolute", inset: 0, background: `linear-gradient(115deg, transparent 40%, ${color.ice100} 50%, transparent 60%)`, willChange: "opacity", opacity: shimmer(1) }} />
         </div>
-        <div style={{ ...glass(2, `rgba(201,220,230,${(0.08 + 0.06 * step3).toFixed(3)})`, 1), opacity: sheets * upper }}>
+        <div style={{ ...glass(2, alpha(color.ice300, 0.08 + 0.06 * step3), 1), opacity: sheets * upper }}>
           <div style={{ position: "absolute", inset: 0, opacity: step3, willChange: "opacity" }}>
             <Thermal />
           </div>
-          <div style={{ position: "absolute", inset: 0, background: "linear-gradient(115deg, transparent 40%, #F2F7FA 50%, transparent 60%)", willChange: "opacity", opacity: shimmer(2) }} />
+          <div style={{ position: "absolute", inset: 0, background: `linear-gradient(115deg, transparent 40%, ${color.ice100} 50%, transparent 60%)`, willChange: "opacity", opacity: shimmer(2) }} />
         </div>
       </AbsoluteFill>
       <LayerLabels anchors={anchors} text={text} step2={step2} step3={step3} step4={step4} />
@@ -324,7 +345,7 @@ export const LayersScene: React.FC<LayersState> = ({
   );
 };
 
-const STEP: React.CSSProperties = { fontFamily: font.sans, fontWeight: 600, fontSize: 28, color: color.text, whiteSpace: "nowrap" };
+const STEP: React.CSSProperties = { ...typeset.label, fontSize: 28, color: color.text, whiteSpace: "nowrap" };
 const SUB: React.CSSProperties = { fontFamily: font.sans, fontWeight: 500, fontSize: 18, color: color.ice300, marginTop: 4, whiteSpace: "nowrap" };
 
 const LayerLabels: React.FC<{ anchors: [number, number][]; text: number; step2: number; step3: number; step4: number }> = ({ anchors, text, step2, step3, step4 }) => {
@@ -365,7 +386,7 @@ const LayerLabels: React.FC<{ anchors: [number, number][]; text: number; step2: 
           </span>
         </div>
       </div>
-      <div style={{ position: "absolute", left: 70, top: 90, width: 1000, fontFamily: font.sans, fontWeight: 600, fontSize: 46, lineHeight: 1.18, color: color.text }}>
+      <div style={{ position: "absolute", left: 70, top: 90, width: 1000, ...typeset.display, fontSize: 46, lineHeight: 1.18, color: color.text }}>
         Context fixes what radar alone gets wrong.
       </div>
     </AbsoluteFill>

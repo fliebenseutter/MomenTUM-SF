@@ -1,18 +1,33 @@
 import React from "react";
-import { AbsoluteFill } from "remotion";
+import { AbsoluteFill, Img } from "remotion";
+import { cachedBitmap } from "./bitmap";
 import { scene } from "./scene";
-import { color, font, num } from "./theme";
+import { ChalkLogo } from "./ChalkLogo";
+import { color, H, num, typeset, W } from "./theme";
+
+/**
+ * Grey per-pixel noise, drawn once (seeded, so every render matches). Replaces an SVG feTurbulence filter that was
+ * re-rasterized in every scene layer and froze the live deck (lib/bitmap.ts).
+ */
+export const grainBitmap = () =>
+  cachedBitmap("grain", W, H, (ctx) => {
+    const img = ctx.createImageData(W, H);
+    let s = 7;
+    for (let i = 0; i < img.data.length; i += 4) {
+      s = (s + 0x6d2b79f5) | 0; // mulberry32
+      let t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      const v = 64 + ((((t ^ (t >>> 14)) >>> 0) / 4294967296) * 128) | 0; // mid-greys, like fractal noise
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+      img.data[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+  });
 
 /** Static paper grain over everything (static, so loops stay seamless). */
 export const Grain: React.FC<{ opacity?: number }> = ({ opacity = 0.09 }) => (
   <AbsoluteFill style={{ pointerEvents: "none", mixBlendMode: "overlay", opacity }}>
-    <svg width="100%" height="100%">
-      <filter id="grain">
-        <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="7" stitchTiles="stitch" />
-        <feColorMatrix type="saturate" values="0" />
-      </filter>
-      <rect width="100%" height="100%" filter="url(#grain)" />
-    </svg>
+    <Img src={grainBitmap()} style={{ width: W, height: H, display: "block" }} />
   </AbsoluteFill>
 );
 
@@ -26,17 +41,27 @@ export const Vignette: React.FC = () => (
   />
 );
 
+/** Partner lockup, top right of every frame: "dromos" | Chalk wordmark (spec §5). */
 export const Wordmark: React.FC<{ opacity?: number }> = ({ opacity = 1 }) => (
-  <div style={{ position: "absolute", top: 54, right: 70, textAlign: "right", opacity }}>
-    <div style={{ fontFamily: font.sans, fontWeight: 600, fontSize: 34, letterSpacing: -0.5, color: color.ice300, lineHeight: 1 }}>dromos</div>
-    <div style={{ ...num, fontSize: 15, letterSpacing: 1, color: color.ice500, marginTop: 6 }}>powered by chalk</div>
+  <div style={{ position: "absolute", top: 54, right: 70, display: "flex", alignItems: "center", gap: 18, opacity }}>
+    <div style={{ ...typeset.label, fontSize: 34, letterSpacing: "-0.04em", color: color.text, lineHeight: 1, marginTop: -6 }}>dromos</div>
+    <div style={{ width: 1, height: 30, background: color.ice500 }} />
+    <ChalkLogo height={25} fill={color.text} />
   </div>
 );
 
-export const Title: React.FC<{ kicker: string; title: string; opacity?: number }> = ({ kicker, title, opacity = 1 }) => (
-  <div style={{ position: "absolute", top: 46, left: 70, opacity }}>
-    <div style={{ ...num, fontSize: 18, color: color.ice500, letterSpacing: 1.5, textTransform: "uppercase" }}>{kicker}</div>
-    <div style={{ fontFamily: font.sans, fontWeight: 600, fontSize: 44, color: color.text, marginTop: 6 }}>{title}</div>
+/** Chalk's section badge: mono uppercase on a flat green pill ("WHY CHALK" on chalk.ai). */
+export const Eyebrow: React.FC<{ children: React.ReactNode; tone?: string; style?: React.CSSProperties }> = ({ children, tone = color.accent, style }) => (
+  <div style={{ display: "inline-block", ...typeset.eyebrow, fontSize: 16, lineHeight: 1.2, color: tone, background: color.badge, padding: "8px 14px", ...style }}>
+    {children}
+  </div>
+);
+
+/** Headline, top left. One short spoken-style sentence (spec §4); the eyebrow is optional and only for datelines. */
+export const Title: React.FC<{ kicker?: string; title: string; opacity?: number }> = ({ kicker, title, opacity = 1 }) => (
+  <div style={{ position: "absolute", top: kicker ? 46 : 60, left: 70, opacity }}>
+    {kicker && <Eyebrow style={{ marginBottom: 14 }}>{kicker}</Eyebrow>}
+    <div style={{ ...typeset.display, fontSize: 48, lineHeight: 1.17, color: color.text }}>{title}</div>
   </div>
 );
 
@@ -51,8 +76,7 @@ export const DataTag: React.FC<{ text?: string; opacity?: number }> = ({ text, o
     text ??
     (scene.synthetic
       ? "Synthetic fixture · illustrative, not a result"
-      : `Ice: ${credit}
-${scene.ice.model_version} · routes: PolarRoute + IMO POLARIS`);
+      : `Ice: ${credit}`); // credit line only (spec §4); model version and routing stack are in the README
   return (
     <div
       style={{
