@@ -99,7 +99,7 @@ def normalize(seg: str) -> str:
     s = re.sub(r"^(&\s*|env\s+)?(\w+=\S*\s+)*", "", s)
     s = re.sub(r"^(\S*[\\/])?git(\.exe)?(?=\s)", "git", s, flags=re.IGNORECASE)
     s = re.sub(
-        r"^git((\s+-[Cc]\s+\S+)|(\s+--(no-pager|paginate|bare|literal-pathspecs|no-replace-objects))"
+        r"^git((\s+-[Cc]\s+\S+)|(\s+--(no-pager|paginate|bare|literal-pathspecs|no-replace-objects|no-optional-locks))"
         r"|(\s+--(git-dir|work-tree|namespace|exec-path)=\S+))+",
         "git", s,
     )
@@ -146,7 +146,15 @@ GIT_GLOBAL_LONG = {
 
 
 def repo_key(path: str) -> str:
-    return str(Path(path).resolve()).lower()
+    """Identify a checkout by its worktree root, so `-C src` and the repo root match."""
+    try:
+        top = subprocess.run(
+            [GIT, "rev-parse", "--show-toplevel"], cwd=path, capture_output=True, text=True,
+            encoding="utf-8", errors="replace", timeout=10,
+        ).stdout.strip()
+    except Exception:
+        top = ""
+    return str(Path(top or path).resolve()).lower()
 
 
 def check_segment(seg: str, cwd: str, switched: dict[str, str] | None = None) -> str | None:
@@ -163,6 +171,8 @@ def check_segment(seg: str, cwd: str, switched: dict[str, str] | None = None) ->
             return "git push --mirror can overwrite every remote branch, including main."
         return check_push(s, cwd, override)
     if re.match(r"^git\s+commit\b", low):
+        if override == "<unknown>":  # can't tell which repo's branch or staged files to check
+            return None
         return check_commit(cwd, override)
     if re.match(r"^git\s+reset\s+.*--hard\b", low) or (
         re.match(r"^git\s+clean\b", low) and re.search(r"\s-(\w*f\w*)\b|\s--force\b", low)
