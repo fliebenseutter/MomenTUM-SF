@@ -73,6 +73,8 @@ def image(archive: Path) -> Image:
 
 
 UNPACK = "mkdir -p /app && tar -xzf /pkg/dromos_routes.tar.gz -C /app && cd /app"
+# Commit the mounted volume from inside the sandbox. Not in the public docs; the SDK itself uses this control
+# file (chalkcompute/_experiment_context.py: <mount>/.chalk-volume/commit), and run r1 used it successfully.
 COMMIT = "(cd /routes/.chalk-volume && ./commit)"
 
 

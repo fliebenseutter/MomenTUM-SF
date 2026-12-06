@@ -52,6 +52,12 @@ def test_build_inputs_without_thickness_falls_back_to_climatology(tmp_path):
     assert loaders(tmp_path)["thickness"] == "thickness"
 
 
+def test_build_inputs_naive_without_thickness_uses_zero_csv_not_climatology(tmp_path):
+    route.build_inputs(grid(np.zeros((4, 4))), "PC7", "naive", tmp_path)
+    assert loaders(tmp_path)["thickness"] == "scalar_csv"
+    assert pd.read_csv(tmp_path / "thickness.csv")["thickness"].max() == 0
+
+
 def fake_routes(coords, traveltime_days):
     return {"paths": {"features": [{"geometry": {"coordinates": coords},
                                     "properties": {"traveltime": traveltime_days, "fuel": [0.0, 1.0, 2.0]}}]}}

@@ -105,6 +105,7 @@ def build_inputs(ds: xr.Dataset, ship_class: str, variant: str, workdir: Path, c
 
     elev_risk = polaris.elevated(rio, ship_class)
     has_thickness = "thickness" in ds  # optional in PLAN.md §3; without it fall back to MeshiPhi's climatology
+    use_thickness_csv = has_thickness or variant == "naive"  # naive is ice-free: zero thickness, never climatology
     thick = np.nan_to_num(ds["thickness"].values[0]) if has_thickness else np.zeros_like(sic)
 
     use_sic = sic if variant == "ice_aware" else np.zeros_like(sic)
@@ -147,7 +148,7 @@ def build_inputs(ds: xr.Dataset, ship_class: str, variant: str, workdir: Path, c
             # Real ice thickness from the grid (CMEMS or WS A model) instead of MeshiPhi's climatology LUT.
             {"loader": "scalar_csv", "params": {"files": [str(workdir / "thickness.csv")], "data_name": "thickness",
                                                 "value_fill_types": "parent", "aggregate_type": "MEAN"}}
-            if has_thickness else
+            if use_thickness_csv else
             {"loader": "thickness", "params": {"data_name": "thickness", "value_fill_types": "parent", "aggregate_type": "MEAN"}},
             {"loader": "density", "params": {"data_name": "density", "value_fill_types": "parent", "aggregate_type": "MEAN"}},
             {"loader": "vector_csv", "params": {"files": [str(workdir / "currents.csv")], "data_name": "uC,vC",
