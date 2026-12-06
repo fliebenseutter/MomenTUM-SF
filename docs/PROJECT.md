@@ -54,6 +54,7 @@ Newest first. Record decisions here with date, decision, who and why.
 
 | Date | Decision | By | Notes |
 |---|---|---|---|
+| 2026-12-05 | WS C pitch animation: **Remotion** (React → MP4) in `pitch/` with its own `package.json`, for the data frames, overlays and the arrow-key clip player; illustrated clips from **Higgsfield** (Kling 3.0 / Veo 3.1, start + end frame) | rhat27 (grill-me session) | Brief: `docs/ui/animation-brief.md`. Self-contained Node project; no change to `pyproject.toml` / `uv.lock`. Does not decide the app UI stack |
 | 2026-12-05 | **Project selected: dromos** (working title), satellite sea-ice detection → POLARIS-aware PolarRoute routing for Arctic shipowners, on Chalk. Scope, owners, formats and timeline in [`PLAN.md`](../PLAN.md) | fliebenseutter (grill-me session; pending team review in this PR) | Basis: `docs/research/fliebenseutter/2026-12-05-arctic-ice-routing/summary.md`. Supersedes the provisional research split |
 | 2026-12-05 | Workstreams: A data+model = fabianfrankwerner; B routing+API = fliebenseutter; C UI+story = rhat27. Demo deployment owner fliebenseutter, backup fabianfrankwerner | fliebenseutter | Owners can be changed by the team |
 | 2026-12-05 | Repo setup: shared docs, research templates, branch workflow | fliebenseutter | No project selected |

@@ -4,7 +4,7 @@
 
 ## Claude Code specifics
 
-- Shared settings live in `.claude/settings.json`: permissions, the `guard.py` hook and `acceptEdits` mode. Put personal overrides in `.claude/settings.local.json` (git-ignored).
+- Shared settings live in `.claude/settings.json`: `acceptEdits` mode, broad tool permissions so agents run without approval prompts, a short `ask`/`deny` list, and the `guard.py` hook, which enforces the hard limits. Put personal overrides in `.claude/settings.local.json` (git-ignored).
 - The `guard.py` hook blocks commits on `main`, pushes to `main`, force-pushes, `--admin` merges, `chalk apply` without `--branch`, and staged secrets or large data. If it blocks you, fix the cause. Never work around it.
 - Land PRs with `/land-pr`. It runs the `pr-reviewer` subagent (`.claude/agents/pr-reviewer.md`) and then auto-merges, following `AGENTS.md`.
 - Use `claude -w <task>` for parallel sessions. Worktrees go to `.claude/worktrees/` (git-ignored).

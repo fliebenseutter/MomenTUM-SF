@@ -1,0 +1,197 @@
+import React from "react";
+import { AbsoluteFill, Easing, interpolate, useCurrentFrame } from "remotion";
+import { baseMap } from "../lib/mapImage";
+import { GRID_BOX } from "../lib/projection";
+import { color, font, H, LOOP, num, W } from "../lib/theme";
+import { Grain, Title, Wordmark } from "../lib/ui";
+
+// Frame 4b: Chalk fan-out. No numbers on screen until real Chalk runs are measured (brief §5).
+const COLS = 6;
+const ROWS = 4;
+const SHIPS = ["PC3", "PC7", "non-ice-class"] as const;
+const SHIP_X = 1690;
+const shipY = (i: number) => 380 + i * 150;
+const CARD = { x: 120, y: 470, w: 170, h: 120 };
+
+const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
+const ease = Easing.inOut(Easing.cubic);
+
+// Tiles are cut from the corridor area of the map, so every tile holds ice.
+const SRC = { x: GRID_BOX.x - 20, y: GRID_BOX.y - 20, w: GRID_BOX.w + 40, h: GRID_BOX.h + 40 };
+const FINAL_W = 1180; // grid width when fully split
+
+/** Tile geometry for split s (0 = tile sits in place on the map, 1 = floating grid). */
+export const tileRect = (c: number, r: number, s: number) => {
+  const tw0 = SRC.w / COLS;
+  const th0 = SRC.h / ROWS;
+  const gap = 18;
+  const k = (FINAL_W - gap * (COLS - 1)) / SRC.w;
+  const gw = FINAL_W;
+  const gh = th0 * k * ROWS + gap * (ROWS - 1);
+  const x1 = 960 - gw / 2 + c * (tw0 * k + gap);
+  const y1 = 575 - gh / 2 + r * (th0 * k + gap);
+  const x0 = SRC.x + c * tw0;
+  const y0 = SRC.y + r * th0;
+  const sc = interpolate(s, [0, 1], [1, k]);
+  return { x: interpolate(s, [0, 1], [x0, x1]), y: interpolate(s, [0, 1], [y0, y1]), w: tw0 * sc, h: th0 * sc, sc, ox: SRC.x + c * tw0, oy: SRC.y + r * th0 };
+};
+
+export const Tiles: React.FC<{ s: number; flash?: (c: number, r: number) => number; chip?: (c: number, r: number) => number }> = ({
+  s,
+  flash,
+  chip,
+}) => {
+  const url = baseMap();
+  const tiles: React.ReactNode[] = [];
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const t = tileRect(c, r, s);
+      const fl = flash?.(c, r) ?? 0;
+      const ch = chip?.(c, r) ?? 0;
+      tiles.push(
+        <div
+          key={`${c}-${r}`}
+          style={{
+            position: "absolute",
+            left: t.x,
+            top: t.y,
+            width: t.w,
+            height: t.h,
+            backgroundImage: `url(${url})`,
+            backgroundSize: `${W * t.sc}px ${H * t.sc}px`,
+            backgroundPosition: `${-t.ox * t.sc}px ${-t.oy * t.sc}px`,
+            borderRadius: 6 * s,
+            boxShadow: s > 0 ? `0 ${10 * s}px ${24 * s}px rgba(0,0,0,${0.35 * s})` : undefined,
+            outline: s > 0 ? `1px solid rgba(143,179,199,${0.35 * s})` : undefined,
+            overflow: "hidden",
+          }}
+        >
+          <div style={{ position: "absolute", inset: 0, background: color.ice100, opacity: fl * 0.45 }} />
+          {s > 0.5 && (
+            <div style={{ position: "absolute", left: 8, bottom: 8, display: "flex", alignItems: "center", gap: 6, opacity: (s - 0.5) * 2 }}>
+              <span style={{ ...num, fontSize: 11, color: color.ocean900, background: color.ice300, padding: "1px 5px", borderRadius: 3 }}>GPU</span>
+              <span style={{ width: 54, height: 6, background: "rgba(11,29,46,0.6)", borderRadius: 3, overflow: "hidden" }}>
+                <span style={{ display: "block", height: "100%", width: `${ch * 100}%`, background: color.accent }} />
+              </span>
+            </div>
+          )}
+        </div>,
+      );
+    }
+  }
+  return <>{tiles}</>;
+};
+
+const PassCard: React.FC<{ x: number; opacity: number }> = ({ x, opacity }) => (
+  <div
+    style={{
+      position: "absolute",
+      left: x,
+      top: CARD.y,
+      width: CARD.w,
+      height: CARD.h,
+      borderRadius: 8,
+      background: color.ocean500,
+      border: `2px solid ${color.ice300}`,
+      opacity,
+      overflow: "hidden",
+    }}
+  >
+    {/* stylised SAR strip: diagonal stripes in ice tones */}
+    <div
+      style={{
+        position: "absolute",
+        inset: 0,
+        background: `repeating-linear-gradient(115deg, ${color.ice300} 0 10px, ${color.ice500} 10px 18px, ${color.ocean500} 18px 30px)`,
+        opacity: 0.7,
+      }}
+    />
+    <div style={{ position: "absolute", left: 10, bottom: 8, ...num, fontSize: 14, color: color.ocean900, background: color.ice100, padding: "2px 6px", borderRadius: 3 }}>
+      new radar pass
+    </div>
+  </div>
+);
+
+export const ShipColumn: React.FC<{ opacity: number; glow?: number }> = ({ opacity, glow = 0 }) => (
+  <>
+    {SHIPS.map((name, i) => (
+      <div key={name} style={{ position: "absolute", left: SHIP_X, top: shipY(i) - 30, opacity, display: "flex", alignItems: "center", gap: 14 }}>
+        <svg width={60} height={60}>
+          <circle cx={30} cy={30} r={28} fill={color.ocean900} stroke={glow > 0 ? color.accent : color.ice500} strokeWidth={2 + glow * 2} />
+          <path d="M44,30 L20,40 L24,30 L20,20 Z" fill={color.ocean900} stroke={color.ice100} strokeWidth={1.5} />
+          <path d="M38,30 L24,30" stroke={color.accent} strokeWidth={3} strokeLinecap="round" />
+        </svg>
+        <span style={{ ...num, fontSize: 18, color: color.ice300 }}>{name}</span>
+      </div>
+    ))}
+  </>
+);
+
+export const ChalkCaption: React.FC<{ opacity: number }> = ({ opacity }) => (
+  <>
+    <Title kicker="Chalk · the engine" title="Every pass → parallel GPU inference → routes for the fleet" opacity={opacity} />
+    <div style={{ position: "absolute", left: 0, right: 0, bottom: 56, textAlign: "center", fontFamily: font.sans, fontWeight: 500, fontSize: 30, color: color.accent, opacity }}>
+      re-plans with every pass
+    </div>
+  </>
+);
+
+export const Frame04bChalk: React.FC = () => {
+  const f = useCurrentFrame() % LOOP;
+  const cardX = interpolate(f, [0, 28], [-CARD.w - 40, CARD.x], { ...clamp, easing: ease });
+  const fade = interpolate(f, [160, LOOP - 1], [1, 0], clamp); // everything transient returns to frame-0 state
+  const fanOut = interpolate(f, [28, 60], [0, 1], { ...clamp, easing: ease });
+  const converge = interpolate(f, [118, 152], [0, 1], { ...clamp, easing: ease });
+
+  const lines: React.ReactNode[] = [];
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const t = tileRect(c, r, 1);
+      const tx = t.x + t.w / 2;
+      const ty = t.y + t.h / 2;
+      const sx = CARD.x + CARD.w;
+      const sy = CARD.y + CARD.h / 2;
+      lines.push(
+        <path
+          key={`in-${c}-${r}`}
+          d={`M${sx},${sy} C${sx + 160},${sy} ${tx - 160},${ty} ${tx},${ty}`}
+          fill="none"
+          stroke={color.accent}
+          strokeWidth={1.6}
+          opacity={0.75 * fade}
+          pathLength={1}
+          strokeDasharray={`${fanOut} 1`}
+        />,
+      );
+      const ship = (c + r) % SHIPS.length;
+      lines.push(
+        <path
+          key={`out-${c}-${r}`}
+          d={`M${tx},${ty} C${tx + 260},${ty} ${SHIP_X - 200},${shipY(ship)} ${SHIP_X},${shipY(ship)}`}
+          fill="none"
+          stroke={color.accent}
+          strokeWidth={1.6}
+          opacity={0.6 * fade}
+          pathLength={1}
+          strokeDasharray={`${converge} 1`}
+        />,
+      );
+    }
+  }
+
+  return (
+    <AbsoluteFill style={{ background: color.ocean900 }}>
+      <svg width="100%" height="100%" style={{ position: "absolute", inset: 0 }}>{lines}</svg>
+      <Tiles
+        s={1}
+        chip={(c, r) => interpolate(f, [60 + (c + r) * 3, 96 + (c + r) * 3], [0, 1], clamp) * fade}
+        flash={(c, r) => interpolate(f, [100 + c * 2, 108 + c * 2, 122 + c * 2], [0, 1, 0], clamp)}
+      />
+      <PassCard x={cardX} opacity={fade} />
+      <ShipColumn opacity={1} glow={converge * fade} />
+      <ChalkCaption opacity={1} />
+      <Wordmark />
+      <Grain />
+    </AbsoluteFill>
+  );
+};

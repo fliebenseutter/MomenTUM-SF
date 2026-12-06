@@ -46,13 +46,16 @@ The **demo deployment** (first mainline `chalk apply`) is owned by Ferdinand, wi
 - Variables:
   - `SIC`: float, percent 0–100 (PolarRoute/MeshiPhi convention, e.g. `max_ice_conc: 80`);
   - `SOD`: int, POLARIS ice-type index 0–11 (row order of Circ.1519 Table 1.3; lookup in `data/fixtures/README.md`);
-  - `SIC_std`: float, ensemble spread in percent;
-  - `thickness`: m, optional, derived from SOD or CMEMS.
+  - `SIC_std`: float, ensemble spread in percent. Required for `model`; for `cmems`/`bremen` it may be missing or NaN ("not provided");
+  - `thickness`: m, optional, derived from SOD or CMEMS;
+  - `land`: int8 (lat, long), optional, 1 = land. Only on land cells may `SIC` be NaN and `SOD` be −1 (WS B's CMEMS grids);
+  - `coverage`: int8, optional, model grids only. 1 = observed by the SAR scene, 0 = nearest-filled, with `SIC_std = 100` there. Routing uses the background (CMEMS/Bremen) where `coverage == 0` (`routing/dromos_routing/ice_model.py`).
 - Global attributes: `source`, `model_version`, `scene_ids`, `created_utc`, `synthetic` (true/false).
+- Reference implementation and validator: `dromos/ice_grid.py`.
 
 **Route** (B → C), GeoJSON FeatureCollection, one LineString per route.
-- Properties: `route_id`, `corridor`, `date`, `ship_class` (`PC3` / `PC7` / `none`), `variant` (`ice_aware` / `naive` / `suez`), `ice_source`, `distance_nm`, `duration_h`, `fuel_t`, `co2_t`, `min_rio`, `blocked` (bool), `model_version`, `kpi_basis` (`polarroute_ice_resistance` / `ice_free_estimate` / null), `synthetic` (bool).
-- `duration_h`, `fuel_t` and `co2_t` are `null` when `blocked` is true. A route that does not exist (no compliant path) is absent from the collection; the UI shows "no route".
+- Properties: `route_id`, `corridor`, `date`, `ship_class` (`PC3` / `PC7` / `none`), `variant` (`ice_aware` / `naive` / `suez`), `ice_source`, `distance_nm`, `duration_h`, `fuel_t`, `co2_t`, `min_rio`, `blocked` (bool), `model_version`, `kpi_basis` (`polarroute_ice_resistance` / `ice_free_estimate` / `null` when blocked), `synthetic` (bool).
+- KPIs (`duration_h`, `fuel_t`, `co2_t`) are `null` when `blocked` is true; details in `data/fixtures/README.md`. A route that does not exist (no compliant path) is absent from the collection; the UI shows "no route".
 
 **Units:** nautical miles, hours, tonnes. CO2 = fuel × 3.114 t/t [U, verify]. Fuel model: consumption (t/day) × duration, a simple speed-dependent curve, noted as indicative.
 

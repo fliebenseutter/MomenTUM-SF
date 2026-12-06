@@ -71,7 +71,7 @@ uv run python scripts/cp1_route.py --date 2018-09-17 --background <shared-format
 | PC7 ice-aware | 1237 nm | 269.5 h | 414.6 t | −10 (edge of elevated risk) | no |
 | PC7 naive (planned ice-free) | 1165 nm | 90.2 h* | 102.6 t* | −10 | no |
 | Non-ice-class ice-aware | **no route found** (PolarRoute: no path; inferred cause: POLARIS-blocked passages; both endpoints are unblocked) | | | | |
-| Non-ice-class naive | 1165 nm | – (blocked) | – | **−42** | **yes** |
+| Non-ice-class naive | 1165 nm | – (blocked) | – (blocked) | **−42** | **yes** |
 
 \* Ice-free estimates (`kpi_basis: ice_free_estimate`). The naive plan does not account for the ice it would meet.
 

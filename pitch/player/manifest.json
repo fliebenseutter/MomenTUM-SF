@@ -1,0 +1,40 @@
+{
+  "note": "Frame order for the pitch opener (docs/ui/animation-brief.md). Paths are relative to pitch/. AI clips (01-03b, trans_03b_04) come from Higgsfield; 04-06 are rendered by `npm run render`. Missing clips show a placeholder card.",
+  "frames": [
+    {
+      "id": "01",
+      "title": "The ship",
+      "loop": "clips/loop_01.mp4",
+      "trans": "clips/trans_01_02.mp4",
+      "caption": "Arctic routes are short. Ice makes them dangerous."
+    },
+    {
+      "id": "02",
+      "title": "The satellite",
+      "loop": "clips/loop_02.mp4",
+      "trans": "clips/trans_02_03.mp4",
+      "label": { "text": "Sentinel-1 · C-band radar", "x": 0.16, "y": 0.2 },
+      "caption": "A radar satellite sees the ice through clouds and polar night."
+    },
+    {
+      "id": "03",
+      "title": "Radar cross-section",
+      "loop": "clips/loop_03.mp4",
+      "trans": "clips/trans_03_03b.mp4",
+      "caption": "Radar sees roughness, not thickness. Thickness is inferred from the ice type.",
+      "steps": ["thin ice · first-year · multi-year", "wind-roughened water looks like ice"]
+    },
+    {
+      "id": "03b",
+      "title": "Context layers",
+      "loop": "clips/loop_03b.mp4",
+      "trans": "clips/trans_03b_04.mp4",
+      "caption": "Context fixes what radar alone gets wrong.",
+      "steps": ["radar only", "+ passive microwave (AMSR2)", "+ thermal (surface temperature)", "+ ship class (POLARIS)"]
+    },
+    { "id": "04", "title": "Ice map", "loop": "clips/loop_04.mp4", "trans": "clips/trans_04_04b.mp4", "baked": true },
+    { "id": "04b", "title": "Chalk fan-out", "loop": "clips/loop_04b.mp4", "trans": "clips/trans_04b_05.mp4", "baked": true },
+    { "id": "05", "title": "Routes", "loop": "clips/loop_05.mp4", "trans": "clips/trans_05_06.mp4", "baked": true },
+    { "id": "06", "title": "Cost", "loop": "clips/loop_06.mp4", "baked": true, "holdAt": 3.0 }
+  ]
+}

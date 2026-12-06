@@ -20,6 +20,8 @@ FIELDS = ("SIC", "SOD", "SIC_std", "thickness")
 def axis_index(axis: np.ndarray, values: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Nearest index of ``values`` on a regular ascending ``axis`` and whether it lies inside it."""
     axis = np.asarray(axis, dtype=float)
+    if axis.size < 2:
+        raise ValueError("grid axis needs at least 2 points")
     step = (axis[-1] - axis[0]) / (axis.size - 1)
     idx = np.round((np.asarray(values, dtype=float) - axis[0]) / step).astype(int)
     inside = (idx >= 0) & (idx < axis.size)
