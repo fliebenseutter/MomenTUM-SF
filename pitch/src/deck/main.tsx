@@ -14,25 +14,41 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { AbsoluteFill, Freeze, useCurrentFrame } from "remotion";
 import manifest from "../../player/manifest.json";
-import { clipById } from "../clips";
+import { clipById, PAPERS_DEFAULT } from "../clips";
+import { PAPER_VARIANTS } from "../frames/intro/Frame03Papers";
+import { DEMO_TIMERS } from "../lib/story";
 import { polarisBitmap, radarBitmaps, seaBitmap, seaFadeBitmap } from "../frames/intro/Frame03bLayers";
 import { logoUrl } from "../lib/ChalkLogo";
 import { baseMap, modelOutline, riskHatch } from "../lib/mapImage";
 import { hasModel, scene } from "../lib/scene";
-import { color, FPS, H, W } from "../lib/theme";
+import { alpha, color, font, FPS, H, W } from "../lib/theme";
 import { grainBitmap } from "../lib/ui";
 
-type DeckFrame = { id: string; title: string; loop: string; trans?: string; once: boolean };
+type DeckFrame = { id: string; title: string; loop: string; trans?: string; once: boolean; demo?: string };
 
 // manifest paths "clips/loop_03b.mp4" → composition ids "loop-03b" (the same names, rendered as videos by render.mjs)
 const idOf = (file: string) => file.replace(/^.*\//, "").replace(/\.mp4$/, "").replace(/_/g, "-");
-const FRAMES: DeckFrame[] = manifest.frames.map((f: { id: string; title: string; loop: string; trans?: string; once?: boolean }) => ({
+const FRAMES_BASE: DeckFrame[] = manifest.frames.map((f: { id: string; title: string; loop: string; trans?: string; once?: boolean; demo?: string }) => ({
   id: f.id,
   title: f.title,
   loop: idOf(f.loop),
   trans: f.trans ? idOf(f.trans) : undefined,
   once: !!f.once,
+  demo: f.demo,
 }));
+
+// Frame 03 (papers) comes in layouts a–d (feedback: choose one). ?papers=<v> picks one at load, V cycles live.
+const PAPERS = PAPER_VARIANTS as readonly string[];
+const PAPER_IDS = new Set(["loop-03p", "trans-02-03p", "trans-03p-04"]);
+let papers = PAPERS.includes(new URLSearchParams(location.search).get("papers") ?? "") ? new URLSearchParams(location.search).get("papers")! : PAPERS_DEFAULT;
+const withPapers = (id: string | undefined) => (id && PAPER_IDS.has(id) ? `${id}-${papers}` : id);
+let FRAMES: DeckFrame[] = [];
+const applyPapers = () => {
+  FRAMES = FRAMES_BASE.map((f) => ({ ...f, loop: withPapers(f.loop)!, trans: withPapers(f.trans) }));
+};
+applyPapers();
+const DEMO_START = FRAMES.findIndex((f) => f.demo === "start");
+const DEMO_DONE = FRAMES.findIndex((f) => f.demo === "chalk-done");
 
 /** Transitions that take the outgoing loop's frame as `phase` and continue it exactly (no cross-fade needed). */
 const PHASE_AWARE = new Set(["trans-01-02", "trans-02-03", "trans-03-03b"]);
@@ -55,7 +71,8 @@ const localFrame = (g: number, start: number, duration: number, wrap: boolean) =
 /** ?clip=<id>: loop one clip on its own (for checking frame times of a single transition). */
 const SOLO = new URLSearchParams(location.search).get("clip");
 
-const Stage: React.FC<{ seg: Seg }> = ({ seg }) => {
+// `papers` is passed only so the player re-renders when the layout changes (Scene reads FRAMES).
+const Stage: React.FC<{ seg: Seg; papers: string }> = ({ seg }) => {
   const g = useCurrentFrame();
   const solo = SOLO ? clipById(SOLO) : undefined;
   if (solo) {
@@ -130,6 +147,51 @@ const Scene: React.FC<{ seg: Seg; g: number }> = ({ seg, g }) => {
   );
 };
 
+const clock = (ms: number) => {
+  const s = Math.max(0, ms) / 1000;
+  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${(s % 60).toFixed(1).padStart(4, "0")}`;
+};
+
+/**
+ * Live-demo overlay, top right under the lockup (HTML over the player, sized in container units of #stage so it
+ * scales with the slide). Frame 04 shows the start button; once started, two small clocks: Chalk (stops on frame 05)
+ * and the laptop (runs to the end of the deck). Re-renders with the deck on every player frame.
+ */
+const DemoOverlay: React.FC<{ demo: { start: number | null; chalkEnd: number | null }; showButton: boolean; onStart: () => void }> = ({ demo, showButton, onStart }) => {
+  const box: React.CSSProperties = { position: "absolute", right: "3.65cqw", top: "5.6cqw", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "0.45cqw", fontFamily: font.mono, zIndex: 10 };
+  if (showButton)
+    return (
+      <div style={box}>
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onStart();
+          }}
+          style={{ fontFamily: font.mono, fontSize: "0.85cqw", letterSpacing: "0.1em", textTransform: "uppercase", color: color.badge, background: color.accent, border: "none", borderRadius: "1.05cqw", padding: "0.6cqw 1.2cqw", cursor: "pointer" }}
+        >
+          ▶ Start live demo
+        </button>
+      </div>
+    );
+  if (!demo.start) return null;
+  const now = performance.now();
+  const row = (label: string, ms: number, done: boolean) => (
+    <div style={{ display: "flex", alignItems: "center", gap: "0.8cqw", background: alpha(color.ocean900, 0.88), border: `1px solid ${color.line}`, borderRadius: "0.32cqw", padding: "0.35cqw 0.7cqw" }}>
+      <span style={{ width: "0.5cqw", height: "0.5cqw", borderRadius: "50%", background: done ? color.text : color.ice500, opacity: done ? 1 : 0.4 + 0.6 * Math.abs(Math.sin(now / 400)) }} />
+      <span style={{ fontSize: "0.72cqw", letterSpacing: "0.1em", textTransform: "uppercase", color: color.ice300 }}>{label}</span>
+      <span style={{ fontSize: "0.95cqw", fontVariantNumeric: "tabular-nums", color: done ? color.text : color.ice300, minWidth: "4.4cqw", textAlign: "right" }}>{clock(ms)}</span>
+      <span style={{ fontSize: "0.72cqw", letterSpacing: "0.08em", textTransform: "uppercase", color: done ? color.text : color.ice500, minWidth: "4.6cqw" }}>{done ? "✓ done" : "running…"}</span>
+    </div>
+  );
+  return (
+    <div style={box}>
+      {row(DEMO_TIMERS.chalk, (demo.chalkEnd ?? now) - demo.start, demo.chalkEnd !== null)}
+      {row(DEMO_TIMERS.local, now - demo.start, false)}
+      <span style={{ fontSize: "0.6cqw", letterSpacing: "0.08em", textTransform: "uppercase", color: color.ice500 }}>{DEMO_TIMERS.note}</span>
+    </div>
+  );
+};
+
 const q = new URLSearchParams(location.search);
 const startIdx = Math.max(0, Math.min(FRAMES.length - 1, (Number(q.get("frame")) || 1) - 1));
 
@@ -140,6 +202,13 @@ const Deck: React.FC = () => {
   segRef.current = seg;
   const [g, setG] = useState(0);
   const [hud, setHud] = useState(true);
+  const [papersV, setPapersV] = useState(papers);
+  // Live-demo timers (lib/story.ts DEMO_TIMERS): started on frame 04, the Chalk clock stops on entering 05.
+  const [demo, setDemo] = useState<{ start: number | null; chalkEnd: number | null }>({ start: null, chalkEnd: null });
+  const startDemo = useCallback(() => setDemo((d) => (d.start ? d : { start: performance.now(), chalkEnd: null })), []);
+  useEffect(() => {
+    if (demo.start && !demo.chalkEnd && DEMO_DONE >= 0 && seg.idx >= DEMO_DONE) setDemo((d) => ({ ...d, chalkEnd: performance.now() }));
+  }, [seg.idx, demo.start, demo.chalkEnd]);
 
   const now = () => player.current?.getCurrentFrame() ?? 0;
   const cutTo = useCallback((idx: number) => setSeg({ kind: "loop", idx, start: now() }), []);
@@ -199,16 +268,24 @@ const Deck: React.FC = () => {
       }
       else if (k.toLowerCase() === "f") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
       else if (k.toLowerCase() === "h") setHud((v) => !v);
+      else if (k.toLowerCase() === "s") startDemo();
+      else if (k.toLowerCase() === "r") setDemo({ start: null, chalkEnd: null });
+      else if (k.toLowerCase() === "v") {
+        papers = PAPERS[(PAPERS.indexOf(papers) + 1) % PAPERS.length]!;
+        applyPapers();
+        setPapersV(papers);
+        cutTo(segRef.current.idx);
+      }
       else if (k === "Home") cutTo(0);
       else if (k === "End") cutTo(FRAMES.length - 1);
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, [next, cutTo]);
+  }, [next, cutTo, startDemo]);
 
   useEffect(() => {
-    history.replaceState(null, "", `?frame=${seg.idx + 1}${q.get("perf") ? "&perf=1" : ""}`);
-  }, [seg.idx]);
+    history.replaceState(null, "", `?frame=${seg.idx + 1}&papers=${papersV}${q.get("perf") ? "&perf=1" : ""}`);
+  }, [seg.idx, papersV]);
 
   // ?perf=1: run every transition from a mid-loop point and report rAF gaps (target: none over 25 ms)
   useEffect(() => {
@@ -257,7 +334,7 @@ const Deck: React.FC = () => {
         <Player
           ref={player}
           component={Stage}
-          inputProps={{ seg }}
+          inputProps={{ seg, papers: papersV }}
           durationInFrames={TIMELINE}
           compositionWidth={W}
           compositionHeight={H}
@@ -271,14 +348,16 @@ const Deck: React.FC = () => {
           moveToBeginningWhenEnded={false}
           style={{ width: "100%", height: "100%" }}
         />
+        <DemoOverlay demo={demo} showButton={seg.idx === DEMO_START && !demo.start} onStart={startDemo} />
       </main>
       {hud && (
         <footer id="hud">
           <span>
             {seg.idx + 1}/{FRAMES.length} · {f.id} {f.title}
+            {f.loop.startsWith("loop-03p") ? ` · layout ${papersV}` : ""}
           </span>
           <span id="hud-state">{state}</span>
-          <span className="keys">→ / space next · ← back · 1–{FRAMES.length} jump (type 1 2 for 12) · F fullscreen · H hide this</span>
+          <span className="keys">→ / space next · ← back · 1–{FRAMES.length} jump · S start demo · R reset demo · V papers layout · F fullscreen · H hide</span>
         </footer>
       )}
     </>

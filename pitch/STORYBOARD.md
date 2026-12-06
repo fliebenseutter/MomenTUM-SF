@@ -25,7 +25,28 @@ Signed off by rhat27 on 2026-12-06. This file says what the audience sees and wh
 | Demo | What does the working example prove? | 04 → 05 → live API call → 06, all on the real hero route |
 | Chalk | What real job does it do? | 04b (train on H100 → route fan-out → route API), 06 ("computed on Chalk"), live API call |
 
-## Frames
+## Feedback round 2026-12-06 (current deck order)
+
+This round replaces the frame table below; the table further down is kept for its history. Order in `player/manifest.json`:
+
+| # | Frame | What you see | Click |
+|---|---|---|---|
+| 1 | **01 Ship** | "The Northwest Passage." and one big number: value of goods through the passage a year. **Placeholder until sourced** (`src/lib/story.ts` `NWP_GOODS`; no published figure found, only transit counts) | → camera rises to orbit |
+| 2 | **02 Satellites** | "The ice data already exists, 700 km up." · "Day and night. Through clouds." Two satellites: Sensor 1 · SAR, Sensor 2 · Thermal infrared (no Sentinel-1 branding) | → |
+| 3 | **03 Papers** (replaces 03 radar + 03b layers) | Five paper first pages → arrows with icons (training data, SAR model, microwave, thermal, ship rules) → the dromos fusion model, "trained on Chalk". **Layouts a–d to choose from**: `?papers=b` or **V** in the deck. Default: `PAPERS_DEFAULT` in `src/clips.ts` | → |
+| 4 | **04 Live demo** | The ship, a destination flag (end of the dromos route), "Get this ship across." **Start live demo** button (or **S**) starts two clocks top right: Chalk · NVIDIA H100 and Laptop · CPU | → |
+| 5 | **04b Chalk** | Satellite data → GPU tiles → one ship. Row: Chalk logo, 5 ice models trained at once, 50 min per model, H100 (*verified*, `docs/ws_a_model.md` run v2) | → Chalk clock stops |
+| 6 | **05 Result** | dromos route on the map. "Weekly ice chart says Panama. We go through." Bars to scale: weekly chart via Panama 11,567 nm* vs dromos 1,167 nm | → |
+| 7 | **06 Savings** | Three numbers only: −10,399 nm, $1.38M*, −2,836 t CO₂* | → |
+| 8 | **Team** | Three names and roles | → |
+| 9 | **Thank you** | "Thank you." and the dromos \| Chalk lockup | → backups |
+| 10–14 | **Backups** | 07 why own satellites, 08 polar orbit not GEO, 09 ice data pays, market (TAM/SAM/SOM **placeholders**), competitors (2 axes) | |
+
+**Demo clocks are staged, not measured.** The Chalk clock stops when the presenter opens frame 05; the laptop clock runs to the end of the deck. The overlay says "timing illustrative". **R** resets them.
+
+**Dropped from the flow:** 05b (last week's chart; the weekly chart is now the grey bar on 05), 03/03b (still in Remotion Studio).
+
+## Frames (sign-off version, superseded by the table above)
 
 | # | Frame | What you see | Click | Criterion | ~s |
 |---|---|---|---|---|---|

@@ -20,6 +20,8 @@ createServer((req, res) => {
   } catch {
     return res.writeHead(404).end("not found");
   }
+  // a folder without its trailing slash (e.g. /player): redirect instead of crashing on a directory read
+  if (stat.isDirectory()) return res.writeHead(302, { Location: `${url}/` }).end();
   const type = TYPES[path.extname(file)] ?? "application/octet-stream";
   // Range requests let the browser seek and loop video without re-downloading.
   const range = req.headers.range?.match(/bytes=(\d*)-(\d*)/);

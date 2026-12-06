@@ -32,10 +32,10 @@ export const voyageCost = (r: Voyage | undefined, p: CostProps): Cost | null => 
 const usdShort = (v: number) => (Math.abs(v) >= 1e6 ? `$${(v / 1e6).toFixed(2)}M` : `$${fmt(v / 1e3)}k`);
 
 /** One big savings figure: value in lime mono, one short label under it (spec §4: numbers carry the frame). */
-const Figure: React.FC<{ value: string; label: string; x: number; opacity: number }> = ({ value, label, x, opacity }) => (
-  <div style={{ position: "absolute", left: x, top: 390, opacity }}>
-    <div style={{ ...num, fontSize: 132, fontWeight: 500, color: color.accent, lineHeight: 1, letterSpacing: "-0.02em" }}>{value}</div>
-    <div style={{ ...typeset.label, fontSize: 32, color: color.ice300, marginTop: 18 }}>{label}</div>
+const Figure: React.FC<{ value: string; label: string; x: number; opacity: number; size?: number }> = ({ value, label, x, opacity, size = 132 }) => (
+  <div style={{ position: "absolute", left: x, top: 400, opacity }}>
+    <div style={{ ...num, fontSize: size, fontWeight: 500, color: color.accent, lineHeight: 1, letterSpacing: "-0.02em", whiteSpace: "nowrap" }}>{value}</div>
+    <div style={{ ...typeset.label, fontSize: 32, color: color.ice300, marginTop: 22, whiteSpace: "nowrap" }}>{label}</div>
   </div>
 );
 
@@ -61,9 +61,17 @@ export const CostScene: React.FC<CostProps & { grow: number; opacity?: number }>
   const show = interpolate(grow, [0, 0.3], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
     <AbsoluteFill style={{ opacity }}>
-      <Title title={noRoute ? "No safe short way on this day." : hero ? "What today's chart saves." : "What the short way saves."} />
+      <Title title={noRoute ? "No safe short way on this day." : hero ? "What one voyage saves." : "What the short way saves."} />
       {noRoute ? (
         <div style={{ position: "absolute", left: 70, top: 380, ...typeset.display, fontSize: 96, color: color.danger }}>No compliant route</div>
+      ) : hero ? (
+        // Hero (feedback 2026-12-06): the three big numbers and nothing else to look at. All from the hero GeoJSON's
+        // `saved`; money and CO₂ rest on the scenario's assumed rates, hence "*".
+        <>
+          <Figure value={`−${fmt(hero.saved.distance_nm * grow)} nm`} label={`up to ${Math.round(hero.saved.distance_pct)} % shorter*`} x={70} opacity={show} size={100} />
+          <Figure value={`${usdShort((hero.saved.fuel_cost_usd + hero.saved.charter_cost_usd) * grow)}*`} label="fuel + charter saved" x={760} opacity={show} size={100} />
+          <Figure value={`−${fmt(hero.saved.co2_t * grow)} t`} label="CO₂ not emitted*" x={1330} opacity={show} size={100} />
+        </>
       ) : (
         <>
           {nmSaved !== null && (

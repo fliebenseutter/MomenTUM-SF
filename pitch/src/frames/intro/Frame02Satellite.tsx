@@ -127,38 +127,33 @@ export const ShipDot: React.FC<{ p: [number, number]; opacity?: number }> = ({ p
   </g>
 );
 
+/** The second, smaller satellite "in the back" (thermal infrared), flying the same direction as the SAR one. */
+export const SAT2 = { x: 790, y: 120, scale: 0.48 };
+
+const sensorTag = (opacity: number): React.CSSProperties => ({
+  position: "absolute",
+  ...num,
+  fontSize: 20,
+  color: color.ocean900,
+  background: color.ice300,
+  padding: "5px 10px",
+  borderRadius: 4,
+  whiteSpace: "nowrap",
+  opacity,
+});
+
+/**
+ * Why satellites (feedback 2026-12-06): the ice data already exists, it's up in orbit, and radar sees through
+ * clouds and the polar night. Altitude: Sentinel-1 flies at ≈693 km, so "700 km" (*reported*, ESA mission facts,
+ * not re-checked this session). The feedback said "500 km"; that is below Sentinel-1's orbit. Sensor names are generic on purpose.
+ */
 export const SatCaption: React.FC<{ opacity?: number }> = ({ opacity = 1 }) => (
   <>
-    <div
-      style={{
-        position: "absolute",
-        left: SAT.x - 150,
-        top: SAT.y + 78,
-        ...num,
-        fontSize: 20,
-        color: color.ocean900,
-        background: color.ice300,
-        padding: "5px 10px",
-        borderRadius: 4,
-        opacity,
-      }}
-    >
-      Sentinel-1 · C-band radar
-    </div>
-    <div
-      style={{
-        position: "absolute",
-        left: 1080,
-        top: 150,
-        width: 720,
-        ...typeset.display,
-        fontSize: 48,
-        lineHeight: 1.18,
-        color: color.text,
-        opacity,
-      }}
-    >
-      A radar satellite sees the ice through clouds and polar night.
+    <div style={{ ...sensorTag(opacity), left: SAT.x - 110, top: SAT.y + 78 }}>Sensor 1 · SAR</div>
+    <div style={{ ...sensorTag(opacity * 0.9), left: SAT2.x - 60, top: SAT2.y + 44, fontSize: 16 }}>Sensor 2 · Thermal infrared</div>
+    <div style={{ position: "absolute", left: 1080, top: 150, width: 740, opacity }}>
+      <div style={{ ...typeset.display, fontSize: 48, lineHeight: 1.18, color: color.text }}>The ice data already exists, 700{" "}km up.</div>
+      <div style={{ ...typeset.label, fontSize: 30, lineHeight: 1.3, color: color.ice300, marginTop: 18 }}>Day and night. Through clouds.</div>
     </div>
   </>
 );
@@ -190,6 +185,10 @@ export const SatelliteScene: React.FC<{
           <Globe />
         </g>
         <ShipDot p={dot} opacity={shipDot} />
+        {/* second sensor: smaller and further back, same heading; it fades with the caption */}
+        <g opacity={text * 0.92}>
+          <Satellite x={SAT2.x} y={SAT2.y - drift * 0.5} scale={SAT2.scale} glint={0.5 + 0.5 * Math.sin(2 * Math.PI * t + 1.3)} />
+        </g>
         <g opacity={pings}>
           <Pings t={t} from={antenna} to={dot} />
         </g>

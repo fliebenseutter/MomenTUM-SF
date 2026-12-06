@@ -2,17 +2,20 @@ import React from "react";
 import { AbsoluteFill, Easing, interpolate, useCurrentFrame } from "remotion";
 import { baseMap } from "../lib/mapImage";
 import { viewAt, ZOOM } from "../lib/projection";
-import { alpha, color, font, H, LOOP, num, W, backdrop } from "../lib/theme";
+import { alpha, color, H, LOOP, num, typeset, W, backdrop } from "../lib/theme";
 import { ChalkLogo } from "../lib/ChalkLogo";
+import { CHALK_STATS } from "../lib/story";
 import { Grain, Title, Wordmark } from "../lib/ui";
 
-// Frame 4b: Chalk fan-out. No numbers on screen until real Chalk runs are measured (brief §5).
+// Frame 4b: how we use Chalk (feedback 2026-12-06). Satellite data (left) fans out over GPU tiles and comes back
+// as one decision for one ship (right). Numbers under it are real runs (lib/story.ts CHALK_STATS, *verified*).
 const COLS = 6;
 const ROWS = 4;
-const SHIPS = ["PC3", "PC7", "non-ice-class"] as const;
-const SHIP_X = 1690;
-const shipY = (i: number) => 380 + i * 150;
-const CARD = { x: 120, y: 470, w: 170, h: 120 };
+const SHIPS = ["your ship"] as const;
+const SHIP_X = 1640;
+const GRID_C: [number, number] = [880, 520]; // grid centre when split
+const shipY = (_i: number) => GRID_C[1];
+const CARD = { x: 90, y: GRID_C[1] - 60, w: 170, h: 120 };
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 const ease = Easing.inOut(Easing.cubic);
@@ -20,7 +23,7 @@ const ease = Easing.inOut(Easing.cubic);
 // Tiles are cut from the part of the map that the zoomed route view (frames 05–05b) shows, so the grid
 // is a magnified view of the route area.
 const SRC = { x: -ZOOM.tx / ZOOM.s, y: -ZOOM.ty / ZOOM.s, w: W / ZOOM.s, h: H / ZOOM.s };
-const FINAL_W = 1300; // grid width when fully split
+const FINAL_W = 1040; // grid width when fully split
 
 /**
  * Tile geometry for split s (0 = tile sits in place on the map, 1 = floating grid). At s = 0 the tile sits
@@ -33,8 +36,8 @@ export const tileRect = (c: number, r: number, s: number, z = 0) => {
   const k = (FINAL_W - gap * (COLS - 1)) / SRC.w;
   const gw = FINAL_W;
   const gh = th0 * k * ROWS + gap * (ROWS - 1);
-  const x1 = 960 - gw / 2 + c * (tw0 * k + gap);
-  const y1 = 575 - gh / 2 + r * (th0 * k + gap);
+  const x1 = GRID_C[0] - gw / 2 + c * (tw0 * k + gap);
+  const y1 = GRID_C[1] - gh / 2 + r * (th0 * k + gap);
   const v = viewAt(z);
   const x0 = SRC.x * v.s + v.tx + c * tw0 * v.s;
   const y0 = SRC.y * v.s + v.ty + r * th0 * v.s;
@@ -128,32 +131,42 @@ const PassCard: React.FC<{ x: number; opacity: number }> = ({ x, opacity }) => (
       }}
     />
     <div style={{ position: "absolute", left: 10, bottom: 8, ...num, fontSize: 14, color: color.ocean900, background: color.ice100, padding: "2px 6px", borderRadius: 3 }}>
-      new radar pass
+      satellite data
     </div>
   </div>
 );
 
+/** One ship (feedback: no ship-class column). Kept as `ShipColumn` so the transitions don't change. */
 export const ShipColumn: React.FC<{ opacity: number; glow?: number }> = ({ opacity, glow = 0 }) => (
   <>
     {SHIPS.map((name, i) => (
-      <div key={name} style={{ position: "absolute", left: SHIP_X, top: shipY(i) - 30, opacity, display: "flex", alignItems: "center", gap: 14 }}>
-        <svg width={60} height={60}>
-          <circle cx={30} cy={30} r={28} fill={color.ocean900} stroke={glow > 0 ? color.accent : color.ice500} strokeWidth={2 + glow * 2} />
-          <path d="M44,30 L20,40 L24,30 L20,20 Z" fill={color.ocean900} stroke={color.ice100} strokeWidth={1.5} />
-          <path d="M38,30 L24,30" stroke={color.accent} strokeWidth={3} strokeLinecap="round" />
+      <div key={name} style={{ position: "absolute", left: SHIP_X, top: shipY(i) - 50, opacity, display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+        <svg width={100} height={100}>
+          <circle cx={50} cy={50} r={46} fill={color.ocean900} stroke={glow > 0 ? color.accent : color.ice500} strokeWidth={2 + glow * 2} />
+          <path d="M74,50 L34,66 L40,50 L34,34 Z" fill={color.ocean900} stroke={color.ice100} strokeWidth={2} />
+          <path d="M64,50 L40,50" stroke={color.accent} strokeWidth={4} strokeLinecap="round" />
         </svg>
-        <span style={{ ...num, fontSize: 18, color: color.ice300 }}>{name}</span>
+        <span style={{ ...typeset.label, fontSize: 24, color: color.ice300 }}>{name}</span>
       </div>
     ))}
   </>
 );
 
+/** Headline, plus the "dashboard" row: Chalk logo and three real numbers from our runs. */
 export const ChalkCaption: React.FC<{ opacity: number }> = ({ opacity }) => (
   <>
-    <Title title="Every route, computed on Chalk." opacity={opacity} />
-    {/* Chalk large on 04b (storyboard): the logo replaces the old caption line */}
-    <div style={{ position: "absolute", left: 0, right: 0, bottom: 52, display: "flex", justifyContent: "center", opacity }}>
-      <ChalkLogo height={46} fill={color.text} />
+    <Title title="Chalk turns satellite data into routes." opacity={opacity} />
+    <div style={{ position: "absolute", left: 70, right: 70, top: 880, display: "flex", alignItems: "flex-end", gap: 64, opacity }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12, paddingBottom: 6 }}>
+        <span style={{ ...typeset.eyebrow, fontSize: 16, color: color.ice500 }}>on</span>
+        <ChalkLogo height={40} fill={color.text} />
+      </div>
+      {CHALK_STATS.map((s) => (
+        <div key={s.k} style={{ borderLeft: `1px solid ${color.line}`, paddingLeft: 28 }}>
+          <div style={{ ...num, fontSize: 56, fontWeight: 500, lineHeight: 1, color: color.text, letterSpacing: "-0.02em" }}>{s.v}</div>
+          <div style={{ ...typeset.label, fontSize: 22, color: color.ice300, marginTop: 10, whiteSpace: "nowrap" }}>{s.k}</div>
+        </div>
+      ))}
     </div>
   </>
 );

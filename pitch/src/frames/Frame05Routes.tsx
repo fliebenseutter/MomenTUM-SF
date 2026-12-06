@@ -99,6 +99,55 @@ export const RouteCard: React.FC<{ aware?: Route; shipClass: ShipClass; chart?: 
   );
 };
 
+/**
+ * Hero result card (feedback 2026-12-06): the old way (weekly ice chart → round via Panama) against dromos, as two
+ * bars drawn to scale, so "way, way longer" is visible at a glance. The saving itself is on the next frame.
+ */
+export const CompareBars: React.FC<{ aware: Route; opacity?: number; style?: React.CSSProperties }> = ({ aware, opacity = 1, style }) => {
+  const hero = scene.hero!;
+  const conv = hero.conventional.distance_nm;
+  const MAXW = 760;
+  const rows = [
+    { name: "Weekly ice chart · via Panama*", nm: conv, fill: color.neutral400, dashed: true },
+    { name: "dromos · fresh satellite data", nm: aware.distance_nm ?? 0, fill: color.accent, dashed: false },
+  ];
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: 70,
+        top: 742,
+        padding: "20px 30px 16px",
+        background: alpha(color.ocean900, 0.9),
+        border: `1px solid ${color.line}`,
+        borderRadius: 6,
+        color: color.text,
+        opacity,
+        ...style,
+      }}
+    >
+      {rows.map((r) => (
+        <div key={r.name} style={{ display: "flex", alignItems: "center", gap: 22, padding: "7px 0" }}>
+          <span style={{ width: 380, ...typeset.label, fontSize: 24, whiteSpace: "nowrap", color: r.dashed ? color.ice300 : color.text }}>{r.name}</span>
+          <span style={{ width: MAXW, display: "flex", alignItems: "center", gap: 16 }}>
+            <span
+              style={{
+                display: "inline-block",
+                height: 18,
+                width: Math.max(8, (MAXW - 170) * (r.nm / conv)),
+                borderRadius: 3,
+                background: r.dashed ? `repeating-linear-gradient(90deg, ${r.fill} 0 22px, transparent 22px 32px)` : r.fill,
+              }}
+            />
+            <span style={{ ...num, fontSize: 28, whiteSpace: "nowrap" }}>{fmt(r.nm)} nm</span>
+          </span>
+        </div>
+      ))}
+      <div style={{ fontSize: 16, fontFamily: font.sans, color: color.ice500, marginTop: 8 }}>{heroFootnote()}</div>
+    </div>
+  );
+};
+
 /** Full routes scene; `reveal` and `cardIn` let transitions build it up. `zoom` 1 = zoomed onto the route. */
 export const RoutesScene: React.FC<RoutesProps & { frame: number; reveal?: number; cardIn?: number; zoom?: number }> = ({
   shipClass,
@@ -121,7 +170,7 @@ export const RoutesScene: React.FC<RoutesProps & { frame: number; reveal?: numbe
     ? "Last week's chart: no way through."
     : aware
       ? hero
-        ? "Today's chart: the passage is open."
+        ? "Weekly ice chart says Panama. We go through."
         : "The short way, safely."
       : `${CLASS_LABEL[shipClass]}: only the long way round.`;
   return (
@@ -140,7 +189,11 @@ export const RoutesScene: React.FC<RoutesProps & { frame: number; reveal?: numbe
       />
       <Vignette />
       <Title title={title} opacity={cardIn} />
-      <RouteCard aware={aware} shipClass={shipClass} chart={chart} opacity={cardIn} style={{ transform: `translateY(${(1 - cardIn) * 30}px)` }} />
+      {hero && aware && !stale ? (
+        <CompareBars aware={aware} opacity={cardIn} style={{ transform: `translateY(${(1 - cardIn) * 30}px)` }} />
+      ) : (
+        <RouteCard aware={aware} shipClass={shipClass} chart={chart} opacity={cardIn} style={{ transform: `translateY(${(1 - cardIn) * 30}px)` }} />
+      )}
       <Legend risk={shipClass} opacity={cardIn} />
       <DataTag text={stale ? `Ice: ${stale.credit}` : undefined} />
     </AbsoluteFill>

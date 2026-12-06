@@ -1,7 +1,8 @@
 import React from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
-import { color, FPS, H, W, backdrop } from "../../lib/theme";
-import { Grain, Wordmark } from "../../lib/ui";
+import { NWP_GOODS } from "../../lib/story";
+import { color, FPS, H, num, typeset, W, backdrop } from "../../lib/theme";
+import { Grain, Title, Wordmark } from "../../lib/ui";
 import { FloeLayer, makeFloes } from "./art";
 
 // Frame 01 (brief §5): an ice-class cargo ship pushes through broken Arctic sea ice at twilight.
@@ -119,10 +120,32 @@ const Exhaust: React.FC<{ t: number }> = ({ t }) => (
 const Channel: React.FC = () => <path d="M0,700 L340,706 L340,740 L0,760 Z" fill={color.ocean900} opacity={0.6} />;
 
 /**
+ * Where we are and what moves here: one headline and one big number (feedback 2026-12-06). The rest of the
+ * story (the ship doesn't know where the ice is; ice charts come once a week) is spoken.
+ */
+export const ShipCaption: React.FC<{ opacity?: number }> = ({ opacity = 1 }) => {
+  const placeholder = !NWP_GOODS.source.trim();
+  return (
+    <div style={{ opacity }}>
+      <Title title="The Northwest Passage." />
+      <div style={{ position: "absolute", left: 70, top: 150 }}>
+        <div style={{ ...num, fontSize: 96, fontWeight: 500, lineHeight: 1, letterSpacing: "-0.02em", color: placeholder ? color.danger : color.text }}>
+          {NWP_GOODS.value}
+        </div>
+        <div style={{ ...typeset.label, fontSize: 30, color: color.ice300, marginTop: 14 }}>{NWP_GOODS.label}</div>
+      </div>
+      <div style={{ position: "absolute", right: 70, bottom: 44, ...num, fontSize: 15, color: placeholder ? color.danger : color.ice500 }}>
+        {placeholder ? "PLACEHOLDER, source TBD" : NWP_GOODS.source}
+      </div>
+    </div>
+  );
+};
+
+/**
  * Frame 01 picture. `zoom` scales the world about the ship (the 01→02 pull-back): `x0`/`x1` widen the floe
  * fields to match. `wm` = false leaves the wordmark to the transition, which keeps it fixed on screen.
  */
-export const ShipScene: React.FC<{ t: number; wm?: boolean; zoom?: string; reach?: number }> = ({ t, wm = true, zoom, reach = 0 }) => (
+export const ShipScene: React.FC<{ t: number; wm?: boolean; zoom?: string; reach?: number; text?: number }> = ({ t, wm = true, zoom, reach = 0, text = 1 }) => (
   <AbsoluteFill style={{ background: backdrop }}>
     <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ position: "absolute", inset: 0, overflow: "visible" }}>
       <g transform={zoom}>
@@ -135,6 +158,7 @@ export const ShipScene: React.FC<{ t: number; wm?: boolean; zoom?: string; reach
         <FloeLayer {...NEAR} t={t} width={W + reach} x0={-reach} bob={2.5} />
       </g>
     </svg>
+    {text > 0 && <ShipCaption opacity={text} />}
     {wm && <Wordmark />}
   </AbsoluteFill>
 );

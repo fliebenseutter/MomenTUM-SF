@@ -2,8 +2,8 @@ import React from "react";
 import { AbsoluteFill, Img, interpolate, useCurrentFrame } from "remotion";
 import { ICE_BANDS, MAP_IMG, baseMap, modelOutline } from "../lib/mapImage";
 import { project } from "../lib/projection";
-import { hasModel, scene, startPoint, type ShipClass } from "../lib/scene";
-import { alpha, color, font, LOOP, num } from "../lib/theme";
+import { findRoute, hasModel, scene, startPoint, type LonLat, type ShipClass } from "../lib/scene";
+import { alpha, color, font, LOOP, num, typeset } from "../lib/theme";
 import { DETOUR_LABEL } from "../lib/detour";
 import { DataTag, Grain, Title, Vignette, Wordmark, wave } from "../lib/ui";
 import { Ship } from "../lib/RouteMap";
@@ -85,6 +85,50 @@ export const ShipPulse: React.FC<{ t: number; p: [number, number]; opacity?: num
   </>
 );
 
+/** End of the voyage: the last point of the dromos route (the hero route ends in the Beaufort Sea, not at a port). */
+export const endPoint = (): LonLat | undefined => {
+  const r = findRoute("PC7", "ice_aware") ?? scene.routes[0];
+  return r?.coords[r.coords.length - 1];
+};
+
+export const MAP_TITLE = "Get this ship across.";
+
+/** Finish flag at the destination, with a short label (screen space, frame 04's view). */
+export const Destination: React.FC<{ opacity?: number }> = ({ opacity = 1 }) => {
+  const end = endPoint();
+  if (!end) return null;
+  const [x, y] = project(end);
+  const left = x < 260;
+  return (
+    <>
+      <svg width="100%" height="100%" style={{ position: "absolute", inset: 0, opacity }}>
+        <circle cx={x} cy={y} r={9} fill={color.ocean900} stroke={color.ice100} strokeWidth={2.5} />
+        <line x1={x} y1={y} x2={x} y2={y - 56} stroke={color.ice100} strokeWidth={3} strokeLinecap="round" />
+        {/* chequered finish flag */}
+        <g transform={`translate(${x},${y - 56})`}>
+          <rect x={0} y={0} width={36} height={24} fill={color.ice100} />
+          {[0, 1, 2].map((c) => [0, 1].map((r) => ((c + r) % 2 === 0 ? <rect key={`${c}${r}`} x={c * 12} y={r * 12} width={12} height={12} fill={color.ocean900} /> : null)))}
+        </g>
+      </svg>
+      <div
+        style={{
+          position: "absolute",
+          left: left ? x + 50 : x - 14,
+          top: y + 18,
+          transform: left ? undefined : "translateX(-100%)",
+          ...typeset.label,
+          fontSize: 24,
+          color: color.ice100,
+          whiteSpace: "nowrap",
+          opacity,
+        }}
+      >
+        Destination
+      </div>
+    </>
+  );
+};
+
 export const Frame04Map: React.FC = () => {
   const frame = useCurrentFrame();
   const t = frame / LOOP;
@@ -100,7 +144,8 @@ export const Frame04Map: React.FC = () => {
         <Ship p={[sx, sy]} angle={Math.PI} />
       </svg>
       <Vignette />
-      <Title kicker={`Northwest Passage · ${dateLabel(date)}`} title="Where the ice is" />
+      <Destination />
+      <Title kicker={`Northwest Passage · ${dateLabel(date)}`} title={MAP_TITLE} />
       <Wordmark />
       <Legend model />
       <DataTag />

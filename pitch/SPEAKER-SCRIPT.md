@@ -9,6 +9,18 @@ Each spoken number has a status, listed in the sources table at the end:
 
 ---
 
+> **Feedback round 2026-12-06:** the frame order changed (see `STORYBOARD.md`, "Feedback round"). Story beats to speak:
+> 1. **Ship:** this ship is crossing the Northwest Passage, one of many carrying [value, source TBD] of goods. It doesn't know where the ice is: its ice chart comes once a week, so it can't take the short route.
+> 2. **Satellites:** the information already exists, 700 km up. Radar sees through clouds and the polar night; a second sensor adds thermal infrared.
+> 3. **Papers:** we built on five pieces of research and merged their findings into one fusion model, trained on Chalk.
+> 4. **Live demo:** imagine you're this ship and need to get to the flag. *[Start live demo]* Two clocks: the same job on Chalk's H100 and on a laptop.
+> 5. **Chalk:** what Chalk does for us: 5 ice models trained side by side on one H100, 50 minutes each; the routes come out of the same pipeline. *[→: the Chalk clock stops]* Chalk is done; the laptop is still running.
+> 6. **Result:** with the weekly ice chart, you go round via Panama: 11,567 nm. With dromos, straight through: 1,167 nm.
+> 7. **Savings:** 10,400 miles, 1.4 million dollars, 2,800 tonnes of CO₂ on one voyage (assumed rates, see sources below).
+> 8. Team, thank you. Backups only on questions.
+>
+> Do not call the clocks a measurement: they are staged for the pitch ("timing illustrative" on screen).
+
 ### 1 · 01 Ship (≈20 s) · Impact
 This ship is a Polar Class 7 cargo vessel in Baffin Bay, and its operator has **one decision to make today**: go through the Northwest Passage, or go around via Panama. Through is ten times shorter. But the ice moves every day, and in autumn the window closes. Get it wrong, and you're stuck in the ice or paying for weeks at sea. →
 
