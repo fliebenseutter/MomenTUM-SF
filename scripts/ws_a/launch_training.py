@@ -158,11 +158,10 @@ def export(args) -> int:
 
 
 def status(args) -> int:
-    for sb in Sandbox.list_all():
-        info = sb.refresh()
-        name = getattr(info, "name", "") or ""
+    for info in Sandbox.list_all():  # SandboxInfo records (chalkcompute 2.15.2): no refresh() needed
+        name = info.name or ""
         if name.startswith((f"ws-a-train-{args.run}-", f"ws-a-export-{args.run}-")):
-            print(name, sb.id, getattr(info, "status", info))
+            print(name, info.id, info.status, info.status_message or "")
     print("logs: chalk volume cp chalk://ice-weights/<run>/<variant>/seed<k>/train.log -  "
           "(--one-sandbox stdout: <run>/stdout/<variant>-s<k>.out; export grids: <run>/grids/)")
     return 0
