@@ -55,7 +55,7 @@ Rendering needs a Chromium. Set `REMOTION_BROWSER` to use an installed Chrome in
 $env:REMOTION_BROWSER = "C:\Program Files\Google\Chrome\Application\chrome.exe"; npm run render
 ```
 
-Deck keys: → / space / Enter / PageDown = next, ← / PageUp = back (cut), 1–9 = jump (frames 07–09 sit at positions 10–12: reach them with → or `?frame=10`), Home = first frame, F = fullscreen, H = hide the status bar. URL: `?frame=5` starts at a frame, `?clip=<id>` loops one clip, `?perf=1` runs the frame-time test.
+Deck keys: → / space / Enter / PageDown = next, ← / PageUp = back (cut), number keys = jump to a slide (two digits for 10–12: press 1 then 0, 1 or 2 within 0.8 s; frames 07–09 sit at positions 10–12), Home / End = first / last slide, F = fullscreen, H = hide the status bar. URL: `?frame=5` starts at a frame, `?clip=<id>` loops one clip, `?perf=1` runs the frame-time test.
 
 ## Data and honesty
 

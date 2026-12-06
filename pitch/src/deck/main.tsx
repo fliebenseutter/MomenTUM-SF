@@ -7,8 +7,8 @@
 // player, so there is no blank frame at a loop wrap or a hand-off (the cause of the flicker with <video>).
 //
 // Keys: → / space / click = next (starts the transition at once, from wherever the loop is; → again during a
-// transition jumps to its end) · ← back · 1–9 jump · F fullscreen · H hide the help line.
-// URL: ?frame=<1–9> starts there · ?perf=1 runs every transition and reports frame times · ?clip=<id> loops one clip.
+// transition jumps to its end) · ← back · 1–12 jump (two digits: 1 then 2 = slide 12) · Home / End · F fullscreen · H hide the help line.
+// URL: ?frame=<1–12> starts there · ?perf=1 runs every transition and reports frame times · ?clip=<id> loops one clip.
 import { Player, type PlayerRef } from "@remotion/player";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -172,6 +172,9 @@ const Deck: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    // number keys: "4" jumps to slide 4 at once; a second digit within 0.8 s makes it two-digit ("1", "2" → 12)
+    let digits = "";
+    let digitAt = 0;
     const onKey = (e: KeyboardEvent) => {
       const k = e.key;
       if (["ArrowRight", " ", "PageDown", "Enter"].includes(k)) {
@@ -180,10 +183,21 @@ const Deck: React.FC = () => {
       } else if (["ArrowLeft", "PageUp"].includes(k)) {
         e.preventDefault();
         cutTo(Math.max(0, segRef.current.idx - (segRef.current.kind === "trans" ? 0 : 1)));
-      } else if (/^[1-9]$/.test(k) && Number(k) <= FRAMES.length) cutTo(Number(k) - 1);
+      } else if (/^[0-9]$/.test(k)) {
+        const two = digits.length === 1 && performance.now() - digitAt < 800 ? digits + k : "";
+        if (two && Number(two) <= FRAMES.length) {
+          cutTo(Number(two) - 1);
+          digits = "";
+        } else if (k !== "0" && Number(k) <= FRAMES.length) {
+          cutTo(Number(k) - 1);
+          digits = k;
+          digitAt = performance.now();
+        } else digits = "";
+      }
       else if (k.toLowerCase() === "f") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
       else if (k.toLowerCase() === "h") setHud((v) => !v);
       else if (k === "Home") cutTo(0);
+      else if (k === "End") cutTo(FRAMES.length - 1);
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
@@ -261,7 +275,7 @@ const Deck: React.FC = () => {
             {seg.idx + 1}/{FRAMES.length} · {f.id} {f.title}
           </span>
           <span id="hud-state">{state}</span>
-          <span className="keys">→ / space next · ← back · 1–9 jump · F fullscreen · H hide this</span>
+          <span className="keys">→ / space next · ← back · 1–{FRAMES.length} jump (type 1 2 for 12) · F fullscreen · H hide this</span>
         </footer>
       )}
     </>
