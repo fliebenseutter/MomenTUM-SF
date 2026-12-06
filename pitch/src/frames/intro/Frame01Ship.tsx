@@ -2,7 +2,7 @@ import React from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { ChalkLogo } from "../../lib/ChalkLogo";
 import { NWP_GOODS } from "../../lib/story";
-import { color, FPS, H, num, typeset, W, backdrop } from "../../lib/theme";
+import { alpha, color, FPS, H, num, typeset, W, backdrop } from "../../lib/theme";
 import { Grain, Title, Wordmark } from "../../lib/ui";
 import { FloeLayer, makeFloes } from "./art";
 
@@ -138,7 +138,7 @@ export const ShipCaption: React.FC<{ opacity?: number }> = ({ opacity = 1 }) => 
         </div>
         <div style={{ ...typeset.label, fontSize: 30, color: color.ice300, marginTop: 14 }}>{NWP_GOODS.label}</div>
       </div>
-      <div style={{ position: "absolute", right: 70, bottom: 44, ...num, fontSize: 15, color: placeholder ? color.danger : color.ice500 }}>
+      <div style={{ position: "absolute", right: 64, bottom: 38, ...num, fontSize: 14, color: placeholder ? color.danger : color.ice300, background: alpha(color.ocean900, 0.8), padding: "4px 8px", borderRadius: 3 }}>
         {placeholder ? "PLACEHOLDER, source TBD" : NWP_GOODS.source}
       </div>
     </div>
