@@ -147,40 +147,47 @@ Run r1 predates two later changes: mean-coarsened SIC (#21), and the 20-sample s
 **Story:** the same ship and the same router. The only difference is the ice information.
 - **Conventional:** plans on a **7-day-old, coarse (≈25 km block-max) ice picture** and stays cautious: elevated-risk cells are treated as no-go. This is `dromos_routing/baseline.py`, route variant `conventional`.
 - **dromos:** plans on **fresh satellite-derived ice** (CMEMS today; the WS A SAR model where available), variant `ice_aware`.
-- **Lead KPI:** route length. Time, fuel, CO2 and cost follow (`scripts/compare.py`; cost assumptions are labelled in its output).
+- **Lead KPI:** route length. Time, fuel, CO2 and cost follow (`scripts/compare.py`; assumptions are stated in its output).
 
 **Date choice:** a scan of 13 summer dates (share of Parry Channel blocked for PC7, fresh vs conventional picture) picked 2025-08-20 (0.00 vs 0.41), 2026-08-12 (0.00 vs 0.58), 2025-08-06 (0.03 vs 0.56) and 2024-08-25 (0.00 vs 0.15).
 
-### Why the baseline is defensible (speaker notes; not shown on screen)
-Today's practice, as sourced:
-- **Weekly, coarse charts:**
-  - Canadian Ice Service regional Arctic ice charts are **weekly**, "valid on Mondays", built from imagery "collected over a few days" ([CIS chart descriptions](https://www.canada.ca/en/environment-climate-change/services/ice-forecasts-observations/latest-conditions/products-guides/chart-descriptions.html), agency).
-  - The US NIC publishes ice type/thickness only in its weekly analysis ([USNIC analyst procedures](https://usicecenter.gov/Resources/AnalystProcedures), agency).
-- **Bandwidth:**
-  - A full-resolution SAR scene is "> 50 MB" over shared Iridium links, where 1 MB takes about an hour at 2.4 kbps (Fleming, BAS/Polar View, ESA presentation, about 2012, [PDF](https://business.esa.int/sites/business/files/Fleming%20-%20ESA%20-%20IAP%20-%20Copenhangen%20-%20Low%20Bandwidth%20Solutions.pdf)). Dated: Starlink and Certus are faster now.
-  - ESA IcySea: ships "often have low bandwidth connections, which prohibits the use of huge space data files" ([ESA InCubed](https://incubed.esa.int/portfolio/esa-incubed-icysea/), agency).
-- **Manual, conservative routing:**
-  - Captains plan by hand from charts and icebreaker advice ("Better stay away from the ridged ice"; "I'd follow a big and strong ship").
-  - "none of the participants used these [SAR] images" ([Lehtola, Montewka & Salokannel, J. Navigation 2020, doi:10.1017/S0373463319000651](https://www.cambridge.org/core/product/170A6F251146BA86B9E30A05F9DF64E3/core-reader), peer-reviewed).
-- **Cost of rough information:** a Polarstern navigating officer said that before SAR they "relied on rough, imprecise estimates of ice coverage", which "often led to longer journey times, increased fuel burn" ([Copernicus success story](https://sentinels.copernicus.eu/web/success-stories/-/how-satellite-data-enable-greener-polar-exploration), agency).
-- **Upside:** satellite ice maps "can reduce travel time by up to 34 %" in complex ice ([Schmitz et al., Annals of Glaciology 2024, doi:10.1017/aog.2024.28](https://www.cambridge.org/core/product/85B8EA351E10E6B500F40BA4B7224F70/core-reader), peer-reviewed, simulated upper bound).
-
-**Caveats to know if asked:**
-- The exact "7 days, 25 km, avoid elevated risk" parameters are our modelling choice, inspired by the weekly-chart cadence. They are not a measured fleet average.
-- We found no source that measures how old charts are when they reach the bridge.
-
 ### CP3 results: run r2 (Chalk, PC7, Baffin Bay → Beaufort Sea)
 
-On every hero date, the **conventional plan finds no safe passage** through the Northwest Passage, even in a milder variant that does not avoid elevated-risk cells (run r3, same result). The week-old coarse picture makes the passage look closed, so the conventional ship has to wait or divert around the continent. dromos, on fresh ice, finds the passage open.
+On every hero date, the **conventional plan finds no safe passage** through the Northwest Passage *[verified: PolarRoute "no path", runs r2 and r3]*. This also holds for a milder variant that does not avoid elevated-risk cells (run r3), so the result is not caused by the conservative rule alone. The conventional ship must then **wait** for a newer chart or **divert**. We model the divert case *[speculation: modelling choice]*.
 
 | Date | Conventional (week-old, coarse) | dromos (fresh) | Distance saved |
 |---|---|---|---|
-| **2024-08-25 (hero)** | no passage → **13,072 nm** detour via Panama | **1,167 nm**, 92 h, min RIO 18, no caps | **11,904 nm (91 %)** |
-| 2025-08-20 | no passage → 13,072 nm | 1,316 nm, 504 h, min RIO −10 | 11,755 nm (90 %) |
-| 2026-08-12 | no passage → 13,072 nm | 1,203 nm, 300 h, min RIO −12 | 11,869 nm (91 %) |
+| **2024-08-25 (hero)** | no passage → **11,442 nm** detour via Panama | **1,167 nm**, 92 h, min RIO 18, no caps | **10,275 nm (90 %)** |
+| 2025-08-20 | no passage → 11,442 nm | 1,316 nm, 504 h, min RIO −10 | 10,126 nm (89 %) |
+| 2026-08-12 | no passage → 11,442 nm | 1,203 nm, 300 h, min RIO −12 (2.4 nm in blocked cells, within the 5 nm tolerance) | 10,240 nm (90 %) |
 
-- **Detour:** `searoute` 1.6.2 sea distance, costed at the same vessel's open-water speed (12.9 kn) and fuel rate (1.14 t/h) from the PolarRoute run. It is an estimate; Panama Canal fees and waiting are not included.
-- **2024-08-25 savings:** 920 h (≈38 days), 1,043 t fuel, 3,249 t CO2, ≈ USD 626k fuel + 959k charter. The prices are assumptions (600 USD/t, 25k USD/day), stated in `compare_r2.json`.
+- **Detour:** `searoute` 1.6.2 to the Bering Strait (via the Panama Canal; 10,445 nm), then hand-placed offshore waypoints along northern Alaska to the end point. searoute's own last leg crossed land at the antimeridian, so it is not used.
+  - Costed at the same vessel's open-water speed (12.9 kn) and fuel rate (1.14 t/h) from the PolarRoute run.
+  - Canal fees and waiting are not included *[speculation: estimate]*.
+- **2024-08-25 savings:**
+  - 794 h (≈33 days);
+  - 900 t fuel, 2,802 t CO2;
+  - ≈ USD 540k fuel + 827k charter, at assumed prices of 600 USD/t and 25k USD/day *[speculation: assumptions]*.
+- **If the conventional ship waits instead:** it loses about 7 days until the next weekly chart, not 33. Say "up to" in the pitch, or show both.
 - **UI files:** `data/fixtures/hero_nwp_20240825_PC7.geojson` (dromos route + detour line + savings) and `data/fixtures/compare_r2.json` (all dates).
-- **Live API:** `GET /routes?run=r2` (published to the volume).
-- **Pitch line:** *"With last week's chart, the Northwest Passage looks closed: 13,000 nm via Panama. dromos sees it open today: 1,167 nm. 91 % shorter."*
+- **Live API:** `GET /routes?run=r2`.
+- **Pitch line:** *"With last week's chart, the Northwest Passage looks closed: 11,400 nm via Panama. dromos sees it open today: 1,167 nm. 90 % shorter."*
+
+### Why the baseline is defensible (speaker notes; not shown on screen)
+Labels follow AGENTS.md: *verified* = we read the source text ourselves; *reported* = from a source we could not open in full.
+- **Weekly, coarse charts:**
+  - Canadian Ice Service regional Arctic ice charts are **weekly**, "valid on Mondays", built from imagery "collected over a few days" *[verified]* ([CIS chart descriptions](https://www.canada.ca/en/environment-climate-change/services/ice-forecasts-observations/latest-conditions/products-guides/chart-descriptions.html)).
+  - The US NIC publishes ice type/thickness only in its weekly analysis *[reported]* ([USNIC analyst procedures](https://usicecenter.gov/Resources/AnalystProcedures)).
+- **Bandwidth:**
+  - A full-resolution SAR scene is "> 50 MB" over shared Iridium links, where 1 MB takes about an hour at 2.4 kbps *[reported; PDF text not machine-readable]* (Fleming, BAS/Polar View, ESA presentation, about 2012, [PDF](https://business.esa.int/sites/business/files/Fleming%20-%20ESA%20-%20IAP%20-%20Copenhangen%20-%20Low%20Bandwidth%20Solutions.pdf)). Dated: Starlink and Certus are faster now.
+  - ESA IcySea: ships "often have low bandwidth connections, which prohibits the use of huge space data files" *[reported]* ([ESA InCubed](https://incubed.esa.int/portfolio/esa-incubed-icysea/)).
+- **Manual, conservative routing:**
+  - In a study of **Baltic winter navigation**, captains plan by hand from charts and icebreaker advice ("Better stay away from the ridged ice"; "I'd follow a big and strong ship").
+  - "none of the participants used these [SAR] images" *[verified]* ([Lehtola, Montewka & Salokannel, J. Navigation 2020, doi:10.1017/S0373463319000651](https://www.cambridge.org/core/product/170A6F251146BA86B9E30A05F9DF64E3/core-reader)). The study is Baltic, not Arctic.
+- **Cost of rough information:** a Polarstern navigating officer said that before SAR they "relied on rough, imprecise estimates of ice coverage", which "often led to longer journey times, increased fuel burn" *[verified]* ([Copernicus success story](https://sentinels.copernicus.eu/web/success-stories/-/how-satellite-data-enable-greener-polar-exploration)).
+- **Upside:** ice information "can reduce travel time by up to 34% for a VR of 2 km" (VR = visual range; simulated, compared with navigating by visual range only) *[verified, abstract]* ([Schmitz et al., Annals of Glaciology 2024, doi:10.1017/aog.2024.28](https://www.cambridge.org/core/product/85B8EA351E10E6B500F40BA4B7224F70/core-reader)).
+
+**Caveats to know if asked:**
+- The exact "7 days, 25 km, avoid elevated risk" parameters are our modelling choice, inspired by the weekly-chart cadence. They are not a measured fleet average *[speculation]*.
+- We found no source that measures how old charts are when they reach the bridge.
+- The r2 conventional plan also forbids elevated-risk cells, which dromos does not. The milder r3 run shows the "no passage" result holds without that rule.

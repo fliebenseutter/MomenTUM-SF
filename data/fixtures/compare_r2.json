@@ -18,22 +18,22 @@
     "min_rio": 18.0
    },
    "conventional": {
-    "distance_nm": 13071.7,
-    "duration_h": 1012.4,
-    "fuel_t": 1151.6,
-    "co2_t": 3586.1,
+    "distance_nm": 11442.4,
+    "duration_h": 886.2,
+    "fuel_t": 1008.1,
+    "co2_t": 3139.1,
     "min_rio": null,
-    "basis": "searoute sea distance (via Panama Canal) at the same vessel's open-water speed and fuel rate"
+    "basis": "searoute to the Bering Strait via the Panama Canal plus hand-placed offshore Alaska waypoints, at the same vessel's open-water speed and fuel rate (no canal fees or waiting)"
    },
    "conventional_status": "no safe passage on week-old coarse ice data -> detour via Panama Canal",
    "saved": {
-    "distance_nm": 11904.3,
-    "distance_pct": 91.1,
-    "time_h": 920.2,
-    "fuel_t": 1043.2,
-    "co2_t": 3248.5,
-    "fuel_cost_usd": 625920,
-    "charter_cost_usd": 958542
+    "distance_nm": 10275.0,
+    "distance_pct": 89.8,
+    "time_h": 794.0,
+    "fuel_t": 899.7,
+    "co2_t": 2801.7,
+    "fuel_cost_usd": 539820,
+    "charter_cost_usd": 827083
    }
   },
   {
@@ -47,22 +47,22 @@
     "min_rio": -10.0
    },
    "conventional": {
-    "distance_nm": 13071.7,
-    "duration_h": 1012.4,
-    "fuel_t": 1151.6,
-    "co2_t": 3586.1,
+    "distance_nm": 11442.4,
+    "duration_h": 886.2,
+    "fuel_t": 1008.1,
+    "co2_t": 3139.1,
     "min_rio": null,
-    "basis": "searoute sea distance (via Panama Canal) at the same vessel's open-water speed and fuel rate"
+    "basis": "searoute to the Bering Strait via the Panama Canal plus hand-placed offshore Alaska waypoints, at the same vessel's open-water speed and fuel rate (no canal fees or waiting)"
    },
    "conventional_status": "no safe passage on week-old coarse ice data -> detour via Panama Canal",
    "saved": {
-    "distance_nm": 11755.3,
-    "distance_pct": 89.9,
-    "time_h": 508.5,
-    "fuel_t": 361.9,
-    "co2_t": 1127.0,
-    "fuel_cost_usd": 217140,
-    "charter_cost_usd": 529688
+    "distance_nm": 10126.0,
+    "distance_pct": 88.5,
+    "time_h": 382.3,
+    "fuel_t": 218.4,
+    "co2_t": 680.1,
+    "fuel_cost_usd": 131040,
+    "charter_cost_usd": 398229
    }
   },
   {
@@ -76,22 +76,22 @@
     "min_rio": -12.0
    },
    "conventional": {
-    "distance_nm": 13071.7,
-    "duration_h": 1012.4,
-    "fuel_t": 1151.6,
-    "co2_t": 3586.1,
+    "distance_nm": 11442.4,
+    "duration_h": 886.2,
+    "fuel_t": 1008.1,
+    "co2_t": 3139.1,
     "min_rio": null,
-    "basis": "searoute sea distance (via Panama Canal) at the same vessel's open-water speed and fuel rate"
+    "basis": "searoute to the Bering Strait via the Panama Canal plus hand-placed offshore Alaska waypoints, at the same vessel's open-water speed and fuel rate (no canal fees or waiting)"
    },
    "conventional_status": "no safe passage on week-old coarse ice data -> detour via Panama Canal",
    "saved": {
-    "distance_nm": 11868.9,
-    "distance_pct": 90.8,
-    "time_h": 712.7,
-    "fuel_t": 683.8,
-    "co2_t": 2129.4,
-    "fuel_cost_usd": 410280,
-    "charter_cost_usd": 742396
+    "distance_nm": 10239.6,
+    "distance_pct": 89.5,
+    "time_h": 586.5,
+    "fuel_t": 540.3,
+    "co2_t": 1682.5,
+    "fuel_cost_usd": 324180,
+    "charter_cost_usd": 610938
    }
   }
  ]

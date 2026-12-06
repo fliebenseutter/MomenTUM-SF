@@ -24,18 +24,43 @@ OPEN_WATER_KN = 1164.6 / 90.2
 FUEL_T_PER_H = 102.6 / 90.2
 
 
+BERING = [-168.8, 65.8]
+# searoute's network has no Chukchi/Beaufort coastal path (it returns an antimeridian artefact across land), so the
+# last leg uses hand-placed offshore waypoints along the Alaskan north coast [approximation]:
+# Bering Strait, off Point Hope, off Icy Cape, off Point Barrow, off Prudhoe Bay, Beaufort Sea.
+ALASKA_LEG = [BERING, [-168.4, 67.2], [-167.6, 68.6], [-163.2, 70.6], [-156.5, 71.8], [-149.5, 71.0], [-140.0, 70.7]]
+
+
+def _nm(a, b) -> float:
+    import math
+    la1, lo1, la2, lo2 = map(math.radians, (a[1], a[0], b[1], b[0]))
+    h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
+    return 2 * 6371.0 * math.asin(math.sqrt(h)) / 1.852
+
+
 def detour(corridor: str = "nwp") -> dict:
-    """Conventional fallback when the passage looks closed: the open-sea route around via Panama."""
+    """Conventional fallback when the passage looks closed: the open-sea route around via Panama.
+
+    Leg 1: searoute (Baffin Bay → Atlantic → Panama Canal → Pacific → Bering Strait).
+    Leg 2: hand-placed offshore waypoints along northern Alaska to the Beaufort Sea end point.
+    """
     import searoute as sr
 
     start, end = WAYPOINTS[corridor]
-    r = sr.searoute(start, end, units="naut")
-    nm = float(r.properties["length"])
+    leg1 = sr.searoute(start, BERING, units="naut")
+    c1 = [list(map(float, p)) for p in leg1.geometry["coordinates"]]
+    leg2 = ALASKA_LEG + [end]
+    coords = c1 + leg2[1:]
+    if any(abs(lon) >= 179.9 for lon, _ in coords):
+        raise RuntimeError("detour crosses the antimeridian: check the waypoints")
+    nm = float(leg1.properties["length"]) + sum(_nm(leg2[i], leg2[i + 1]) for i in range(len(leg2) - 1))
+    r = type("R", (), {"geometry": {"type": "LineString", "coordinates": coords}})()
     hours = nm / OPEN_WATER_KN
     fuel = hours * FUEL_T_PER_H
     return {"geometry": r.geometry, "distance_nm": round(nm, 1), "duration_h": round(hours, 1),
             "fuel_t": round(fuel, 1), "co2_t": round(fuel * 3.114, 1), "min_rio": None,
-            "basis": "searoute sea distance (via Panama Canal) at the same vessel's open-water speed and fuel rate"}
+            "basis": "searoute to the Bering Strait via the Panama Canal plus hand-placed offshore Alaska waypoints, "
+                     "at the same vessel's open-water speed and fuel rate (no canal fees or waiting)"}
 FUEL_USD_PER_T = 600.0
 DAY_RATE_USD = 25_000.0
 
@@ -48,7 +73,9 @@ def main() -> int:
     by_key: dict[tuple[str, str], dict[str, dict]] = {}
     for f in fc["features"]:
         p = f["properties"]
-        by_key.setdefault((p["date"], p["ship_class"]), {})[p.get("plan", "dromos")] = p
+        plan = {"ice_aware": "dromos", "conventional": "conventional"}.get(p.get("variant"))
+        if plan:  # key on variant; naive/other features are ignored here
+            by_key.setdefault((p["date"], p["ship_class"]), {})[plan] = p
     no_route = {r.get("route_id") for r in fc.get("properties", {}).get("no_route", [])}
 
     rows = []
@@ -64,9 +91,9 @@ def main() -> int:
             row["conventional"] = c
             row["conventional_status"] = "no safe passage on week-old coarse ice data -> detour via Panama Canal"
             row["_detour_geometry"] = det["geometry"]
-            row["_dromos_geometry"] = next(f["geometry"] for f in fc["features"]
-                                           if f["properties"]["date"] == date and f["properties"]["ship_class"] == cls
-                                           and f["properties"].get("plan", "dromos") == "dromos")
+            row["_dromos_geometry"] = next((f["geometry"] for f in fc["features"]
+                                            if f["properties"]["date"] == date and f["properties"]["ship_class"] == cls
+                                            and f["properties"].get("variant") == "ice_aware"), None)
         elif not c:
             row["conventional_status"] = "missing"
         if d and c:
@@ -87,7 +114,7 @@ def main() -> int:
 
     # Hero GeoJSON per row for the UI: dromos route + conventional route/detour with comparison KPIs.
     for r in rows:
-        if "_detour_geometry" in r:
+        if "_detour_geometry" in r and r.get("_dromos_geometry"):
             hero = {"type": "FeatureCollection", "properties": {k: r[k] for k in ("date", "ship_class", "saved", "conventional_status") if k in r},
                     "features": [
                         {"type": "Feature", "geometry": r.pop("_dromos_geometry"), "properties": {"plan": "dromos", **(r["dromos"] or {})}},

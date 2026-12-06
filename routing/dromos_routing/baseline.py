@@ -28,9 +28,9 @@ from . import ice_cmems
 
 def coarse_conservative(ds: xr.Dataset, km: float = 25.0) -> xr.Dataset:
     """Block-max SIC/SOD/thickness to ≈ `km` blocks, broadcast back to the fine grid (land unchanged)."""
-    dlat_km = float(np.diff(ds.lat.values).mean()) * 111.0
+    dlat_km = abs(float(np.diff(ds.lat.values).mean())) * 111.0
     mid_lat = float(ds.lat.values.mean())
-    dlon_km = float(np.diff(ds.long.values).mean()) * 111.0 * np.cos(np.radians(mid_lat))
+    dlon_km = abs(float(np.diff(ds.long.values).mean())) * 111.0 * np.cos(np.radians(mid_lat))
     f_lat, f_lon = max(1, round(km / dlat_km)), max(1, round(km / dlon_km))
 
     out = ds.copy(deep=True)
