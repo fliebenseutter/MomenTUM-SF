@@ -9,9 +9,9 @@
 // - land cells were allowed at 30× cost, because on the 2×2-coarsened grid the narrow straits on this
 //   passage (Franklin, Dease) are masked as land; the path crosses about 13 nm of masked cells;
 // - then string-pulled to straight lon/lat legs, re-checked every 0.5 nm: no sample in drawn ice.
-// Time, fuel and CO2 use the open-water rates (per nm) of WS B's ice-free plan for the same ship
-// (the `naive` route, planned as if ice-free).
-import { findRoute, type LonLat, type ShipClass } from "./scene";
+// Only its distance is shown: time and fuel would need a speed model for this route, and the open-water
+// rates of WS B's naive plan would not compare like for like with dromos's ice-slowed numbers.
+import type { LonLat } from "./scene";
 
 const D2R = Math.PI / 180;
 
@@ -40,13 +40,4 @@ const legNm = ([lon1, lat1]: LonLat, [lon2, lat2]: LonLat) => {
 
 export const ICEFREE_NM = ICEFREE_WAYPOINTS.slice(1).reduce((t, p, i) => t + legNm(ICEFREE_WAYPOINTS[i]!, p), 0);
 
-export type Kpis = { distance_nm: number; duration_h: number | null; fuel_t: number | null; co2_t: number | null };
-
-/** Ice-free route KPIs for a ship class, at the open-water rates of WS B's ice-free plan for that class. */
-export const iceFreeKpis = (shipClass: ShipClass): Kpis => {
-  const ref = findRoute(shipClass, "naive");
-  const per = (v: number | null | undefined) => (ref?.distance_nm && v != null ? (v / ref.distance_nm) * ICEFREE_NM : null);
-  return { distance_nm: ICEFREE_NM, duration_h: per(ref?.duration_h), fuel_t: per(ref?.fuel_t), co2_t: per(ref?.co2_t) };
-};
-
-export const ICEFREE_NOTE = "* stays clear of all ice on the map, via the southern passage; illustrative, at open-water speed";
+export const ICEFREE_NOTE = "* stays clear of all ice on the map, via the southern passage (illustrative)";

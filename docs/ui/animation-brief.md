@@ -236,7 +236,7 @@ top-down view, the sheet becomes a flat map of the sea ice.
 
 **Overlay (from route GeoJSON, ship class PC7):** deviation label on the bend "+<Δ distance_nm> nm". KPI card: time `duration_h`, fuel `fuel_t`, CO2 `co2_t`, min RIO `min_rio`, each naive vs dromos with Δ. If the naive route is `blocked: true`, show "naive route: blocked for PC7" instead of its KPIs.
 
-**As built (2026-12-05):** frames 4b, 5 and 5b are zoomed in on the route box (`ZOOM` in `src/lib/projection.ts`). The naive route is replaced by an **ice-free route** through the same map that detours south (Peel Sound → Franklin Strait → Queen Maud Gulf → Dease Strait → Coronation Gulf → Amundsen Gulf; `src/lib/detour.ts`, illustrative, ≈1,537 nm). It was found on the CP1 grid over cells < 15 % ice with a margin; it crosses about 13 nm of straits that the coarsened grid masks as land. Its time and fuel use the open-water per-nm rates of WS B's naive (ice-free) plan. The card sits right of the routes and shows dromos vs ice-free distance and days, and how much shorter dromos is (300 nm).
+**As built (2026-12-05):** frames 4b, 5 and 5b are zoomed in on the route box (`ZOOM` in `src/lib/projection.ts`). The naive route is replaced by an **ice-free route** through the same map that detours south (Peel Sound → Franklin Strait → Queen Maud Gulf → Dease Strait → Coronation Gulf → Amundsen Gulf; `src/lib/detour.ts`, illustrative, ≈1,537 nm). It was found on the CP1 grid over cells < 15 % ice with a margin; it crosses about 13 nm of straits that the coarsened grid masks as land. The card sits right of the routes and shows dromos vs ice-free **distance only**, and how much shorter dromos is (300 nm). Days are left out: the ice-free route's time would be an open-water estimate and would not compare like for like with dromos's ice-slowed time.
 
 **Transition 5→6 (code):** the map shrinks into the top-left corner and the KPI card grows into the cost chart.
 
@@ -252,7 +252,7 @@ top-down view, the sheet becomes a flat map of the sea ice.
 
 Bunker price and charter rate are **assumptions**: put the value, the source and the date in small text under the chart. Nobody has picked them yet; WS B or C picks and sources them. If the naive route is blocked, compare against the next feasible baseline that WS B provides, and say so.
 
-**As built (2026-12-05):** the baseline is the ice-free route from frame 5 (estimated, marked "*"), so the frame shows "saved per voyage" = ice-free total − dromos total and "on a route N nm shorter". The clip plays **once** (bars grow, the saving counts up) and holds. **Open:** at open-water rates the ice-free route is cheaper than dromos, so the saving is negative; the comparison needs a decision (see `pitch/README.md`).
+**As built (2026-12-05):** decided to compare **distance only**, not cost. At open-water rates the ice-free route from frame 5 would be cheaper than dromos (its time and fuel are estimates, dromos's include ice slow-downs), so a cost comparison would not be like for like. The frame shows two distance bars (ice-free route*, dromos) and "300 nm shorter with dromos, per voyage". No bunker or charter assumptions are needed. The clip plays **once** (bars grow, the number counts up) and holds.
 
 **Loop (6 s):** the bars grow from zero, the savings number counts up (tabular figures), holds, then reverses smoothly to zero for a seamless loop. Or hold static after the first play: the player can freeze the last frame.
 

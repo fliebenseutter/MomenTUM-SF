@@ -14,12 +14,7 @@ import { Frame03bLayers, ONCE_03B } from "./frames/intro/Frame03bLayers";
 import { T_01_02, T_02_03, T_03_03B, T_03B_04, Trans01to02, Trans02to03, Trans03bto04, Trans03to03b } from "./frames/intro/IntroTransitions";
 
 const routes: RoutesProps = { shipClass: "PC7" };
-export const COST: CostProps = {
-  shipClass: "PC7",
-  bunkerUsdPerT: 600, // PLACEHOLDER: replace with a sourced value
-  charterUsdPerDay: 20000, // PLACEHOLDER: replace with a sourced value
-  assumptionsSource: "", // empty = shown on screen as "PLACEHOLDER, source TBD"
-};
+export const COST: CostProps = { shipClass: "PC7" };
 
 export type Clip = {
   id: string;
