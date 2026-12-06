@@ -457,8 +457,9 @@
     "co2_t": null,
     "kpi_basis": null,
     "min_rio": -30.0,
+    "speed_capped_nm": null,
     "blocked": true,
-    "model_version": "v1-sar_amsr2-x3+osisaf",
+    "model_version": "v2-sar_amsr2-x3+osisaf",
     "synthetic": false
    }
   },
@@ -918,8 +919,9 @@
     "co2_t": null,
     "kpi_basis": null,
     "min_rio": -80.0,
+    "speed_capped_nm": null,
     "blocked": true,
-    "model_version": "v1-sar_amsr2-x3+osisaf",
+    "model_version": "v2-sar_amsr2-x3+osisaf",
     "synthetic": false
    }
   }
