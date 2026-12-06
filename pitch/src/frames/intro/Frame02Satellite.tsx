@@ -127,38 +127,48 @@ export const ShipDot: React.FC<{ p: [number, number]; opacity?: number }> = ({ p
   </g>
 );
 
+/** The second, smaller satellite "in the back" (thermal infrared), flying the same direction as the SAR one. */
+export const SAT2 = { x: 790, y: 120, scale: 0.48 };
+
+const sensorTag = (opacity: number): React.CSSProperties => ({
+  position: "absolute",
+  ...num,
+  fontSize: 20,
+  color: color.ocean900,
+  background: color.ice300,
+  padding: "5px 10px",
+  borderRadius: 4,
+  whiteSpace: "nowrap",
+  opacity,
+});
+
+/**
+ * Why satellites (feedback 2026-12-06): the ice data already exists, it's up in orbit, and radar sees through
+ * clouds and the polar night. Altitude: Sentinel-1 flies at ≈693 km, so "700 km" (*reported*, ESA mission facts,
+ * not re-checked this session). Thermal sensors in polar orbit fly 705 to 814 km (MODIS, Sentinel-3 SLSTR), so 700 km is right to one significant figure for both (feedback round 2: keep 700). Sensor names are generic on purpose.
+ */
 export const SatCaption: React.FC<{ opacity?: number }> = ({ opacity = 1 }) => (
   <>
-    <div
-      style={{
-        position: "absolute",
-        left: SAT.x - 150,
-        top: SAT.y + 78,
-        ...num,
-        fontSize: 20,
-        color: color.ocean900,
-        background: color.ice300,
-        padding: "5px 10px",
-        borderRadius: 4,
-        opacity,
-      }}
-    >
-      Sentinel-1 · C-band radar
+    <div style={{ ...sensorTag(opacity), left: SAT.x - 110, top: SAT.y + 78 }}>Sensor 1 - SAR</div>
+    <div style={{ ...sensorTag(opacity * 0.9), left: SAT2.x - 60, top: SAT2.y + 44, fontSize: 16 }}>Sensor 2 - Thermal</div>
+    <div style={{ position: "absolute", left: 1080, top: 150, width: 740, opacity }}>
+      <div style={{ ...typeset.display, fontSize: 48, lineHeight: 1.18, color: color.text }}>The ice data already exists,
+        <br />
+        700{" "}km up.</div>
+      <div style={{ ...typeset.label, fontSize: 30, lineHeight: 1.3, color: color.ice300, marginTop: 18 }}>Day and night. Through clouds.</div>
     </div>
-    <div
-      style={{
-        position: "absolute",
-        left: 1080,
-        top: 150,
-        width: 720,
-        ...typeset.display,
-        fontSize: 48,
-        lineHeight: 1.18,
-        color: color.text,
-        opacity,
-      }}
-    >
-      A radar satellite sees the ice through clouds and polar night.
+    {/* Why it matters (feedback round 2: a number on this frame). Zhao et al. 2025, Nat Commun 16:8431, Results:
+        "Currently, dense sea ice limits Arctic voyages to less than 2000"; by 2050 ASR voyages "are projected to reach
+        12,218 under the PTS and 23,205 under the OTS". We show the pessimistic (PTS) value. *reported* (paper read via
+        Europe PMC, PMC12480068). */}
+    <div style={{ position: "absolute", left: 70, top: 420, opacity }}>
+      <div style={{ ...num, fontSize: 62, fontWeight: 500, lineHeight: 1, letterSpacing: "-0.03em", color: color.text, whiteSpace: "nowrap" }}>
+        {"<"}2,000 → 12,218
+      </div>
+      <div style={{ ...typeset.label, fontSize: 26, color: color.ice300, marginTop: 12 }}>Arctic sea route voyages, today → 2050</div>
+    </div>
+    <div style={{ position: "absolute", right: 70, bottom: 44, ...num, fontSize: 14, color: color.ice500, opacity }}>
+      Zhao et al. 2025, Nature Communications 16:8431 (pessimistic trade scenario)
     </div>
   </>
 );
@@ -180,6 +190,7 @@ export const SatelliteScene: React.FC<{
   const dot = camPoint(cam, SHIP_DOT);
   const S = sat ?? { x: SAT.x, y: SAT.y, scale: 1, opacity: 1 };
   const antenna: [number, number] = [S.x + 26 * S.scale * Math.sin(8 * D2R), S.y + drift + 26 * S.scale * Math.cos(8 * D2R)];
+  const antenna2: [number, number] = [SAT2.x + 26 * SAT2.scale * Math.sin(8 * D2R), SAT2.y - drift * 0.5 + 26 * SAT2.scale * Math.cos(8 * D2R)];
   return (
     <AbsoluteFill style={{ background: backdrop }}>
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ position: "absolute", inset: 0 }}>
@@ -190,8 +201,16 @@ export const SatelliteScene: React.FC<{
           <Globe />
         </g>
         <ShipDot p={dot} opacity={shipDot} />
+        {/* second sensor: smaller and further back, same heading; it fades with the caption */}
+        <g opacity={text * 0.92}>
+          <Satellite x={SAT2.x} y={SAT2.y - drift * 0.5} scale={SAT2.scale} glint={0.5 + 0.5 * Math.sin(2 * Math.PI * t + 1.3)} />
+        </g>
         <g opacity={pings}>
           <Pings t={t} from={antenna} to={dot} />
+        </g>
+        {/* sensor 2 pings the same ship point with the same animation (feedback round 2) */}
+        <g opacity={pings * text}>
+          <Pings t={t} from={antenna2} to={dot} />
         </g>
         <g opacity={S.opacity ?? 1}>
           <Satellite x={S.x} y={S.y + drift} scale={S.scale} glint={0.5 + 0.5 * Math.sin(2 * Math.PI * t)} />

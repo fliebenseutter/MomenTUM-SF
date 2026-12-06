@@ -93,7 +93,7 @@ export const Trans01to02: React.FC<{ phase?: number }> = ({ phase = 0 }) => {
   return (
     <AbsoluteFill style={{ background: backdrop }}>
       {u < CUT ? (
-        <ShipScene t={t1} wm={false} zoom={zoom} reach={s1 < 1 ? 6000 : 0} />
+        <ShipScene t={t1} wm={false} zoom={zoom} reach={s1 < 1 ? 6000 : 0} text={1 - seg(u, 0, 0.12)} />
       ) : (
         <SatelliteScene
           t={t2}

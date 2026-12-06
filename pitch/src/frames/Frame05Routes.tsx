@@ -3,7 +3,7 @@ import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
 import { DETOUR_LABEL, detourKpis } from "../lib/detour";
 import { RouteMap } from "../lib/RouteMap";
 import { findRoute, scene, type Chart, type Route, type ShipClass } from "../lib/scene";
-import { alpha, color, font, LOOP, num, typeset } from "../lib/theme";
+import { alpha, backdrop, color, font, LOOP, num, typeset, W, H } from "../lib/theme";
 import { DataTag, fmt, Grain, Title, Vignette, Wordmark } from "../lib/ui";
 import { Legend } from "./Frame04Map";
 
@@ -99,6 +99,81 @@ export const RouteCard: React.FC<{ aware?: Route; shipClass: ShipClass; chart?: 
   );
 };
 
+/**
+ * Hero result card (feedback 2026-12-06): the old way (weekly ice chart → round via Panama) against dromos, as two
+ * bars drawn to scale, so "way, way longer" is visible at a glance. The saving itself is on the next frame.
+ * Round 2: it sits in the lower half of the split frame, on the backdrop, larger and with less small text.
+ */
+export const CompareBars: React.FC<{ aware: Route; opacity?: number; style?: React.CSSProperties }> = ({ aware, opacity = 1, style }) => {
+  const hero = scene.hero!;
+  const conv = hero.conventional.distance_nm;
+  const MAXW = 1180;
+  const rows = [
+    { name: "Weekly ice chart, via Panama*", nm: conv, fill: color.neutral400, dashed: true },
+    { name: "dromos, fresh satellite data", nm: aware.distance_nm ?? 0, fill: color.accent, dashed: false },
+  ];
+  return (
+    <div style={{ position: "absolute", left: 70, top: SPLIT.y + SPLIT.h + 60, color: color.text, opacity, ...style }}>
+      {rows.map((r) => (
+        <div key={r.name} style={{ display: "flex", alignItems: "center", gap: 28, padding: "14px 0" }}>
+          <span style={{ width: 520, ...typeset.label, fontSize: 34, whiteSpace: "nowrap", color: r.dashed ? color.ice300 : color.text }}>{r.name}</span>
+          <span style={{ width: MAXW, display: "flex", alignItems: "center", gap: 22 }}>
+            <span
+              style={{
+                display: "inline-block",
+                height: 26,
+                width: Math.max(10, (MAXW - 230) * (r.nm / conv)),
+                borderRadius: 4,
+                background: r.dashed ? `repeating-linear-gradient(90deg, ${r.fill} 0 26px, transparent 26px 38px)` : r.fill,
+              }}
+            />
+            <span style={{ ...num, fontSize: 40, whiteSpace: "nowrap" }}>{fmt(r.nm)} nm</span>
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+/**
+ * Split layout (feedback round 2, frame 05 only): the top half is a framed map with the ship sailing the route, the
+ * bottom half the comparison on the plain backdrop. The panel keeps clear of the live-demo clocks (top right).
+ */
+export const SPLIT = { x: 70, y: 232, w: 1780, h: 430 };
+/** Map y (frame 04 view at zoom 1) shown at the panel's centre. */
+const SPLIT_FOCUS_Y = 500;
+
+const SplitRoutes: React.FC<{ shipClass: ShipClass; aware: Route; f: number; reveal: number; cardIn: number; title: string }> = ({ shipClass, aware, f, reveal, cardIn, title }) => {
+  const s = SPLIT.w / W;
+  const shipAt = interpolate(f, [0, 150], [0, 1], { extrapolateRight: "clamp" });
+  const shipOpacity = interpolate(f, [0, 10, 150, 170], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  return (
+    <AbsoluteFill style={{ background: backdrop }}>
+      <div style={{ position: "absolute", left: SPLIT.x, top: SPLIT.y, width: SPLIT.w, height: SPLIT.h, overflow: "hidden", borderRadius: 8, background: color.ocean700, boxShadow: `0 16px 40px ${alpha(color.ocean900, 0.55)}` }}>
+        <div style={{ position: "absolute", left: 0, top: SPLIT.h / 2 - SPLIT_FOCUS_Y * s, width: W, height: H, transformOrigin: "0 0", transform: `scale(${s.toFixed(5)})` }}>
+          <RouteMap
+            shipClass={shipClass}
+            aware={aware}
+            zoom={1}
+            reveal={reveal}
+            shipAt={reveal >= 1 ? shipAt : null}
+            shipOpacity={shipOpacity}
+            dashOffset={(-f * 24 * 4) / LOOP}
+            hatch={reveal}
+            labels={0}
+          />
+        </div>
+        <div style={{ position: "absolute", inset: 0, border: `1px solid ${color.line}`, borderRadius: 8, pointerEvents: "none" }} />
+      </div>
+      <Title title={title} opacity={cardIn} />
+      <CompareBars aware={aware} opacity={cardIn} style={{ transform: `translateY(${(1 - cardIn) * 30}px)` }} />
+      <div style={{ position: "absolute", left: 82, bottom: 78, ...num, fontSize: 14, color: color.ice500, opacity: cardIn }}>{heroFootnote()}</div>
+      <DataTag opacity={cardIn} />
+      <Legend opacity={cardIn} />
+    </AbsoluteFill>
+  );
+};
+
 /** Full routes scene; `reveal` and `cardIn` let transitions build it up. `zoom` 1 = zoomed onto the route. */
 export const RoutesScene: React.FC<RoutesProps & { frame: number; reveal?: number; cardIn?: number; zoom?: number }> = ({
   shipClass,
@@ -121,9 +196,10 @@ export const RoutesScene: React.FC<RoutesProps & { frame: number; reveal?: numbe
     ? "Last week's chart: no way through."
     : aware
       ? hero
-        ? "Today's chart: the passage is open."
+        ? "Weekly ice chart says Panama. We go through."
         : "The short way, safely."
       : `${CLASS_LABEL[shipClass]}: only the long way round.`;
+  if (hero && aware && !stale) return <SplitRoutes shipClass={shipClass} aware={aware} f={f} reveal={reveal} cardIn={cardIn} title={title} />;
   return (
     <AbsoluteFill style={{ background: color.ocean700 }}>
       <RouteMap
@@ -146,7 +222,6 @@ export const RoutesScene: React.FC<RoutesProps & { frame: number; reveal?: numbe
     </AbsoluteFill>
   );
 };
-
 export const Frame05Routes: React.FC<RoutesProps> = ({ shipClass, chart }) => {
   const frame = useCurrentFrame();
   return (

@@ -32,7 +32,7 @@ export const Frame09Pays: React.FC = () => {
         </div>
       ))}
       <div style={{ position: "absolute", left: 70, bottom: 44, ...num, fontSize: 15, color: color.ice500 }}>
-        Traficom · Zhao et al. 2025, Nat Commun · * our base case (economics.py)
+        Traficom | Zhao et al. 2025, Nat Commun | * our base case (economics.py)
       </div>
       <Wordmark />
       <Grain />

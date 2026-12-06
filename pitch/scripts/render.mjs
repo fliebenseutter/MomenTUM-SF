@@ -3,13 +3,19 @@
 // File names follow docs/ui/animation-brief.md §6: loop-04 -> loop_04.mp4, trans-04-04b -> trans_04_04b.mp4.
 // Set REMOTION_BROWSER to a local Chrome/Chromium to skip Remotion's headless-shell download.
 import { spawnSync } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 
 const cli = path.join(path.dirname(createRequire(import.meta.url).resolve("@remotion/cli/package.json")), "remotion-cli.js");
 
-const ALL = ["loop-01", "trans-01-02", "loop-02", "trans-02-03", "loop-03", "trans-03-03b", "loop-03b", "trans-03b-04", "loop-04", "trans-04-04b", "loop-04b", "trans-04b-05", "loop-05", "trans-05-05b", "loop-05b", "trans-05b-06", "trans-05-06", "loop-06", "trans-06-07", "loop-07", "trans-07-08", "loop-08", "trans-08-09", "loop-09"];
+// Default: every clip the deck plays (player/manifest.json order), plus the papers layouts a–d for review.
+const manifest = JSON.parse(readFileSync(new URL("../player/manifest.json", import.meta.url), "utf8"));
+const idOf = (file) => file.replace(/^.*\//, "").replace(/\.mp4$/, "").replace(/_/g, "-");
+const ALL = [
+  ...manifest.frames.flatMap((f) => [idOf(f.loop), ...(f.trans ? [idOf(f.trans)] : [])]),
+  ...["a", "b", "c", "d"].map((v) => `loop-03p-${v}`),
+];
 const args = process.argv.slice(2);
 const stills = args.includes("--stills");
 const ids = args.filter((a) => !a.startsWith("--"));

@@ -71,11 +71,11 @@ export const Title: React.FC<{ kicker?: string; title: string; opacity?: number 
  * Information", OSI SAF "Copyright EUMETSAT"; the AI model credits AI4Arctic / Sentinel-1).
  */
 export const DataTag: React.FC<{ text?: string; opacity?: number }> = ({ text, opacity = 1 }) => {
-  const credit = scene.ice.credit || scene.ice.source;
+  const credit = (scene.ice.credit || scene.ice.source).split(" · ").join(" | "); // no centre dots on screen
   const label =
     text ??
     (scene.synthetic
-      ? "Synthetic fixture · illustrative, not a result"
+      ? "Synthetic fixture, illustrative, not a result"
       : `Ice: ${credit}`); // credit line only (spec §4); model version and routing stack are in the README
   return (
     <div

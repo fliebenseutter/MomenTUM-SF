@@ -7,32 +7,52 @@
 // player, so there is no blank frame at a loop wrap or a hand-off (the cause of the flicker with <video>).
 //
 // Keys: → / space / click = next (starts the transition at once, from wherever the loop is; → again during a
-// transition jumps to its end) · ← back · 1–12 jump (two digits: 1 then 2 = slide 12) · Home / End · F fullscreen · H hide the help line.
-// URL: ?frame=<1–12> starts there · ?perf=1 runs every transition and reports frame times · ?clip=<id> loops one clip.
+// transition jumps to its end), ← back, 1–14 jump (two digits: 1 then 2 = slide 12), Home / End, F fullscreen, H hide the help line.
+// URL: ?frame=<1–14> starts there, ?perf=1 runs every transition and reports frame times, ?clip=<id> loops one clip.
 import { Player, type PlayerRef } from "@remotion/player";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { AbsoluteFill, Freeze, useCurrentFrame } from "remotion";
 import manifest from "../../player/manifest.json";
-import { clipById } from "../clips";
+import { clipById, PAPERS_DEFAULT } from "../clips";
+import { PAPER_VARIANTS } from "../frames/intro/Frame03Papers";
+import { DEMO_TIMERS } from "../lib/story";
+import { CHALK_ARRIVE } from "../frames/Frame04bChalk";
 import { polarisBitmap, radarBitmaps, seaBitmap, seaFadeBitmap } from "../frames/intro/Frame03bLayers";
 import { logoUrl } from "../lib/ChalkLogo";
 import { baseMap, modelOutline, riskHatch } from "../lib/mapImage";
 import { hasModel, scene } from "../lib/scene";
-import { color, FPS, H, W } from "../lib/theme";
+import { alpha, color, font, FPS, H, W } from "../lib/theme";
 import { grainBitmap } from "../lib/ui";
 
-type DeckFrame = { id: string; title: string; loop: string; trans?: string; once: boolean };
+type DeckFrame = { id: string; title: string; loop: string; trans?: string; once: boolean; demo?: string };
 
 // manifest paths "clips/loop_03b.mp4" → composition ids "loop-03b" (the same names, rendered as videos by render.mjs)
 const idOf = (file: string) => file.replace(/^.*\//, "").replace(/\.mp4$/, "").replace(/_/g, "-");
-const FRAMES: DeckFrame[] = manifest.frames.map((f: { id: string; title: string; loop: string; trans?: string; once?: boolean }) => ({
+const FRAMES_BASE: DeckFrame[] = manifest.frames.map((f: { id: string; title: string; loop: string; trans?: string; once?: boolean; demo?: string }) => ({
   id: f.id,
   title: f.title,
   loop: idOf(f.loop),
   trans: f.trans ? idOf(f.trans) : undefined,
   once: !!f.once,
+  demo: f.demo,
 }));
+
+// Frame 03 (papers) comes in layouts a–d (feedback: choose one). ?papers=<v> picks one at load, V cycles live.
+const PAPERS = PAPER_VARIANTS as readonly string[];
+const PAPER_IDS = new Set(["loop-03p", "trans-02-03p", "trans-03p-03c"]);
+let papers = PAPERS.includes(new URLSearchParams(location.search).get("papers") ?? "") ? new URLSearchParams(location.search).get("papers")! : PAPERS_DEFAULT;
+const withPapers = (id: string | undefined) => (id && PAPER_IDS.has(id) ? `${id}-${papers}` : id);
+let FRAMES: DeckFrame[] = [];
+const applyPapers = () => {
+  FRAMES = FRAMES_BASE.map((f) => ({ ...f, loop: withPapers(f.loop)!, trans: withPapers(f.trans) }));
+};
+applyPapers();
+const DEMO_START = FRAMES.findIndex((f) => f.demo === "start");
+const DEMO_STOP = FRAMES.findIndex((f) => f.demo === "chalk-stop");
+const DEMO_DONE = FRAMES.findIndex((f) => f.demo === "chalk-done");
+const DEMO_END = FRAMES.findIndex((f) => f.demo === "end");
+const DEMO_HIDE_CHALK = FRAMES.findIndex((f) => f.demo === "chalk-hide");
 
 /** Transitions that take the outgoing loop's frame as `phase` and continue it exactly (no cross-fade needed). */
 const PHASE_AWARE = new Set(["trans-01-02", "trans-02-03", "trans-03-03b"]);
@@ -55,7 +75,8 @@ const localFrame = (g: number, start: number, duration: number, wrap: boolean) =
 /** ?clip=<id>: loop one clip on its own (for checking frame times of a single transition). */
 const SOLO = new URLSearchParams(location.search).get("clip");
 
-const Stage: React.FC<{ seg: Seg }> = ({ seg }) => {
+// `papers` is passed only so the player re-renders when the layout changes (Scene reads FRAMES).
+const Stage: React.FC<{ seg: Seg; papers: string }> = ({ seg }) => {
   const g = useCurrentFrame();
   const solo = SOLO ? clipById(SOLO) : undefined;
   if (solo) {
@@ -130,6 +151,119 @@ const Scene: React.FC<{ seg: Seg; g: number }> = ({ seg, g }) => {
   );
 };
 
+const clock = (ms: number) => {
+  const s = Math.max(0, ms) / 1000;
+  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${(s % 60).toFixed(1).padStart(4, "0")}`;
+};
+
+type Demo = { start: number | null; chalkEnd: number | null; doneAt: number | null };
+const NO_DEMO: Demo = { start: null, chalkEnd: null, doneAt: null };
+const DONE_MS = 1800; // length of the "Chalk done" animation on entering frame 05
+
+/**
+ * Live-demo overlay, top right under the lockup (HTML over the player, sized in container units of #stage so it
+ * scales with the slide). Frame 04 shows the start button; once started, two clocks side by side, large enough for
+ * the back row (feedback round 2): Chalk (stops on 04b when the routes reach the ship) and the laptop (runs to the
+ * last main frame). Frame 05 opens with a short "done" animation on the Chalk clock. Frames keep this corner free
+ * (x ≥ 1300 px, y 100–215 px on the 1920 × 1080 slide). Re-renders with the deck on every player frame.
+ */
+const DemoOverlay: React.FC<{ demo: Demo; showButton: boolean; show: boolean; showChalk: boolean; onStart: () => void }> = ({ demo, showButton, show, showChalk, onStart }) => {
+  const box: React.CSSProperties = { position: "absolute", right: "3.65cqw", top: "5.6cqw", display: "flex", gap: "0.8cqw", fontFamily: font.mono, zIndex: 10 };
+  const now = performance.now();
+  if (showButton) {
+    const pulse = 0.5 + 0.5 * Math.sin(now / 260);
+    const sweep = ((now / 1600) % 1) * 160 - 30; // shine sweeping across the button, in %
+    return (
+      <div style={box}>
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onStart();
+          }}
+          style={{
+            position: "relative",
+            overflow: "hidden",
+            fontFamily: font.sans,
+            fontWeight: 800,
+            fontSize: "1.3cqw",
+            letterSpacing: "0.06em",
+            textTransform: "uppercase",
+            color: color.badge,
+            background: `linear-gradient(100deg, ${color.accent} ${sweep - 12}%, ${color.ice100} ${sweep}%, ${color.accent} ${sweep + 12}%)`,
+            border: "none",
+            borderRadius: "2cqw",
+            padding: "0.95cqw 2cqw",
+            cursor: "pointer",
+            transform: `scale(${(1 + 0.045 * pulse).toFixed(4)})`,
+            boxShadow: `0 0 ${(0.6 + 1.6 * pulse).toFixed(2)}cqw ${alpha(color.accent, 0.35 + 0.4 * pulse)}, 0 0 0 ${(0.2 + 0.5 * pulse).toFixed(2)}cqw ${alpha(color.accent, 0.25 * (1 - pulse))}`,
+          }}
+        >
+          ▶ Start live demo
+        </button>
+      </div>
+    );
+  }
+  if (!demo.start || !show) return null;
+  // done animation: 0 → 1 over DONE_MS after entering frame 05
+  const d = demo.doneAt === null ? null : Math.min(1, (now - demo.doneAt) / DONE_MS);
+  const card = (label: string, ms: number, done: boolean, celebrate: number | null) => {
+    const pop = celebrate === null ? 0 : Math.sin(Math.PI * Math.min(1, celebrate * 1.6)); // 0 → 1 → 0
+    const ring = celebrate === null ? 1 : celebrate;
+    return (
+      <div
+        style={{
+          position: "relative",
+          display: "flex",
+          flexDirection: "column",
+          gap: "0.25cqw",
+          minWidth: "13.6cqw",
+          background: alpha(color.ocean900, 0.92),
+          border: `${done ? 2 : 1}px solid ${done ? color.text : color.line}`,
+          borderRadius: "0.45cqw",
+          padding: "0.55cqw 0.9cqw 0.6cqw",
+          transform: `scale(${(1 + 0.04 * pop).toFixed(4)})`,
+          transformOrigin: "100% 0",
+          boxShadow: pop > 0 ? `0 0 ${(2.4 * pop).toFixed(2)}cqw ${alpha(color.ice100, 0.55 * pop)}` : undefined,
+        }}
+      >
+        {ring < 1 && (
+          <span style={{ position: "absolute", inset: 0, borderRadius: "0.45cqw", border: `2px solid ${color.ice100}`, transform: `scale(${(1 + 0.18 * ring).toFixed(3)})`, opacity: 1 - ring }} />
+        )}
+        <span style={{ display: "flex", alignItems: "center", gap: "0.45cqw", fontSize: "0.95cqw", letterSpacing: "0.08em", textTransform: "uppercase", color: color.ice300, whiteSpace: "nowrap" }}>
+          <span style={{ width: "0.6cqw", height: "0.6cqw", borderRadius: "50%", background: done ? color.text : color.ice500, opacity: done ? 1 : 0.4 + 0.6 * Math.abs(Math.sin(now / 400)) }} />
+          {label}
+        </span>
+        <span style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "0.8cqw" }}>
+          <span style={{ fontSize: "2.5cqw", fontWeight: 500, lineHeight: 1, fontVariantNumeric: "tabular-nums", color: done ? color.text : color.ice300 }}>{clock(ms)}</span>
+          <span
+            style={{
+              fontFamily: font.sans,
+              fontWeight: 800,
+              fontSize: "1cqw",
+              letterSpacing: "0.06em",
+              textTransform: "uppercase",
+              color: done ? color.badge : color.ice500,
+              background: done ? color.text : "transparent",
+              borderRadius: "0.3cqw",
+              padding: done ? "0.15cqw 0.45cqw" : 0,
+              transform: celebrate !== null ? `scale(${(1 + 0.12 * pop).toFixed(3)})` : undefined,
+              transformOrigin: "100% 50%",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {done ? "✓ done" : "running"}
+          </span>
+        </span>
+      </div>
+    );
+  };
+  return (
+    <div style={box}>
+      {(showChalk || demo.chalkEnd === null) && card(DEMO_TIMERS.chalk, (demo.chalkEnd ?? now) - demo.start, demo.chalkEnd !== null, d !== null && d < 1 ? d : null)}
+      {card(DEMO_TIMERS.local, now - demo.start, false, null)}
+    </div>
+  );
+};
 const q = new URLSearchParams(location.search);
 const startIdx = Math.max(0, Math.min(FRAMES.length - 1, (Number(q.get("frame")) || 1) - 1));
 
@@ -140,6 +274,20 @@ const Deck: React.FC = () => {
   segRef.current = seg;
   const [g, setG] = useState(0);
   const [hud, setHud] = useState(true);
+  const [papersV, setPapersV] = useState(papers);
+  // Live-demo timers (lib/story.ts DEMO_TIMERS): started on frame 04; the Chalk clock stops on 04b when the route
+  // lines reach the ship (loop frame CHALK_ARRIVE), or when the presenter leaves 04b before that; 05 plays "done".
+  const [demo, setDemo] = useState<Demo>(NO_DEMO);
+  const startDemo = useCallback(() => setDemo((d) => (d.start ? d : { ...NO_DEMO, start: performance.now() })), []);
+  useEffect(() => {
+    if (!demo.start || demo.chalkEnd || DEMO_STOP < 0) return;
+    const arrived = seg.idx === DEMO_STOP && seg.kind === "loop" && g - seg.start >= CHALK_ARRIVE;
+    const left = seg.idx > DEMO_STOP || (seg.idx === DEMO_STOP && seg.kind === "trans");
+    if (arrived || left) setDemo((d) => ({ ...d, chalkEnd: performance.now() }));
+  }, [g, seg, demo.start, demo.chalkEnd]);
+  useEffect(() => {
+    if (demo.chalkEnd && demo.doneAt === null && seg.idx === DEMO_DONE && seg.kind === "loop") setDemo((d) => ({ ...d, doneAt: performance.now() }));
+  }, [seg, demo.chalkEnd, demo.doneAt]);
 
   const now = () => player.current?.getCurrentFrame() ?? 0;
   const cutTo = useCallback((idx: number) => setSeg({ kind: "loop", idx, start: now() }), []);
@@ -199,16 +347,24 @@ const Deck: React.FC = () => {
       }
       else if (k.toLowerCase() === "f") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
       else if (k.toLowerCase() === "h") setHud((v) => !v);
+      else if (k.toLowerCase() === "s") startDemo();
+      else if (k.toLowerCase() === "r") setDemo(NO_DEMO);
+      else if (k.toLowerCase() === "v") {
+        papers = PAPERS[(PAPERS.indexOf(papers) + 1) % PAPERS.length]!;
+        applyPapers();
+        setPapersV(papers);
+        cutTo(segRef.current.idx);
+      }
       else if (k === "Home") cutTo(0);
       else if (k === "End") cutTo(FRAMES.length - 1);
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, [next, cutTo]);
+  }, [next, cutTo, startDemo]);
 
   useEffect(() => {
-    history.replaceState(null, "", `?frame=${seg.idx + 1}${q.get("perf") ? "&perf=1" : ""}`);
-  }, [seg.idx]);
+    history.replaceState(null, "", `?frame=${seg.idx + 1}&papers=${papersV}${q.get("perf") ? "&perf=1" : ""}`);
+  }, [seg.idx, papersV]);
 
   // ?perf=1: run every transition from a mid-loop point and report rAF gaps (target: none over 25 ms)
   useEffect(() => {
@@ -257,7 +413,7 @@ const Deck: React.FC = () => {
         <Player
           ref={player}
           component={Stage}
-          inputProps={{ seg }}
+          inputProps={{ seg, papers: papersV }}
           durationInFrames={TIMELINE}
           compositionWidth={W}
           compositionHeight={H}
@@ -271,14 +427,16 @@ const Deck: React.FC = () => {
           moveToBeginningWhenEnded={false}
           style={{ width: "100%", height: "100%" }}
         />
+        <DemoOverlay demo={demo} showButton={seg.idx === DEMO_START && !demo.start} show={DEMO_END < 0 || seg.idx <= DEMO_END} showChalk={DEMO_HIDE_CHALK < 0 || seg.idx < DEMO_HIDE_CHALK} onStart={startDemo} />
       </main>
       {hud && (
         <footer id="hud">
           <span>
-            {seg.idx + 1}/{FRAMES.length} · {f.id} {f.title}
+            {seg.idx + 1}/{FRAMES.length} | {f.id} {f.title}
+            {f.loop.startsWith("loop-03p") ? ` | layout ${papersV}` : ""}
           </span>
           <span id="hud-state">{state}</span>
-          <span className="keys">→ / space next · ← back · 1–{FRAMES.length} jump (type 1 2 for 12) · F fullscreen · H hide this</span>
+          <span className="keys">→ / space next | ← back | 1–{FRAMES.length} jump | S start demo | R reset demo | V papers layout | F fullscreen | H hide</span>
         </footer>
       )}
     </>

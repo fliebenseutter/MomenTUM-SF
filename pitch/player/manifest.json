@@ -1,92 +1,20 @@
 {
-  "note": "Frame order for the pitch opener (docs/ui/animation-brief.md). Paths are relative to pitch/. All clips are rendered by `npm run render`: 01-03b are the illustrative intro (no numbers), 04-06 the data frames. Missing clips show a placeholder card.",
+  "note": "Frame order of the live deck (pitch/STORYBOARD.md, feedback round 2). Paths are relative to pitch/ and name the Remotion composition ids (loop_03p.mp4 -> loop-03p), also used by `npm run render`. Frames marked `once` play a single time and hold their last frame. `demo` drives the live-demo clocks: `start` shows the start button (04); `chalk-stop` stops the Chalk clock when the route lines reach the ship (04b, or on leaving it); `chalk-done` plays the done animation (05); `chalk-hide` removes the finished Chalk clock from that frame on (06); `end` is the last frame that shows the clocks. Frames after `end` are backup.",
   "frames": [
-    {
-      "id": "01",
-      "title": "The ship",
-      "loop": "clips/loop_01.mp4",
-      "trans": "clips/trans_01_02.mp4",
-      "baked": true
-    },
-    {
-      "id": "02",
-      "title": "The satellite",
-      "loop": "clips/loop_02.mp4",
-      "trans": "clips/trans_02_03.mp4",
-      "baked": true
-    },
-    {
-      "id": "03",
-      "title": "Radar cross-section",
-      "loop": "clips/loop_03.mp4",
-      "trans": "clips/trans_03_03b.mp4",
-      "baked": true
-    },
-    {
-      "id": "03b",
-      "title": "Context layers",
-      "loop": "clips/loop_03b.mp4",
-      "trans": "clips/trans_03b_04.mp4",
-      "baked": true,
-      "once": true
-    },
-    {
-      "id": "04",
-      "title": "Ice map",
-      "loop": "clips/loop_04.mp4",
-      "trans": "clips/trans_04_04b.mp4",
-      "baked": true
-    },
-    {
-      "id": "04b",
-      "title": "Chalk fan-out",
-      "loop": "clips/loop_04b.mp4",
-      "trans": "clips/trans_04b_05.mp4",
-      "baked": true
-    },
-    {
-      "id": "05",
-      "title": "Routes",
-      "loop": "clips/loop_05.mp4",
-      "trans": "clips/trans_05_05b.mp4",
-      "baked": true
-    },
-    {
-      "id": "05b",
-      "title": "Last week's chart (other scenes: non-ice-class)",
-      "loop": "clips/loop_05b.mp4",
-      "trans": "clips/trans_05b_06.mp4",
-      "baked": true
-    },
-    {
-      "id": "06",
-      "title": "Cost",
-      "loop": "clips/loop_06.mp4",
-      "baked": true,
-      "once": true,
-      "trans": "clips/trans_06_07.mp4"
-    },
-    {
-      "id": "07",
-      "title": "Why our own satellites",
-      "loop": "clips/loop_07.mp4",
-      "trans": "clips/trans_07_08.mp4",
-      "baked": true,
-      "once": true
-    },
-    {
-      "id": "08",
-      "title": "Where it flies",
-      "loop": "clips/loop_08.mp4",
-      "trans": "clips/trans_08_09.mp4",
-      "baked": true
-    },
-    {
-      "id": "09",
-      "title": "Why it pays",
-      "loop": "clips/loop_09.mp4",
-      "baked": true,
-      "once": true
-    }
+    { "id": "00", "title": "Title", "loop": "clips/loop_00.mp4", "trans": "clips/trans_00_01.mp4" },
+    { "id": "01", "title": "The ship", "loop": "clips/loop_01.mp4", "trans": "clips/trans_01_02.mp4" },
+    { "id": "02", "title": "Two satellites", "loop": "clips/loop_02.mp4", "trans": "clips/trans_02_03p.mp4" },
+    { "id": "03", "title": "Five papers, one model", "loop": "clips/loop_03p.mp4", "trans": "clips/trans_03p_03c.mp4", "once": true },
+    { "id": "03c", "title": "Data: more context, better result", "loop": "clips/loop_03c.mp4", "trans": "clips/trans_03c_04.mp4", "once": true },
+    { "id": "04", "title": "Live demo: the voyage", "loop": "clips/loop_04.mp4", "trans": "clips/trans_04_04b.mp4", "demo": "start" },
+    { "id": "04b", "title": "Chalk at work", "loop": "clips/loop_04b.mp4", "trans": "clips/trans_04b_05.mp4", "demo": "chalk-stop" },
+    { "id": "05", "title": "Result: the route", "loop": "clips/loop_05.mp4", "trans": "clips/trans_05_06.mp4", "demo": "chalk-done" },
+    { "id": "06", "title": "Savings", "loop": "clips/loop_06.mp4", "trans": "clips/trans_06_team.mp4", "once": true, "demo": "chalk-hide" },
+    { "id": "T", "title": "Team", "loop": "clips/loop_team.mp4", "trans": "clips/trans_team_thanks.mp4", "once": true },
+    { "id": "E", "title": "dromos, code and sponsors", "loop": "clips/loop_thanks.mp4", "trans": "clips/trans_thanks_08.mp4", "demo": "end", "once": true },
+    { "id": "08", "title": "Backup: polar orbit, not GEO", "loop": "clips/loop_08.mp4", "trans": "clips/trans_08_09.mp4" },
+    { "id": "09", "title": "Backup: ice data pays", "loop": "clips/loop_09.mp4", "trans": "clips/trans_09_market.mp4", "once": true },
+    { "id": "M", "title": "Backup: market", "loop": "clips/loop_market.mp4", "trans": "clips/trans_market_competitors.mp4", "once": true },
+    { "id": "C", "title": "Backup: competitors", "loop": "clips/loop_competitors.mp4", "once": true }
   ]
 }

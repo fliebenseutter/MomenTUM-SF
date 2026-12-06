@@ -9,6 +9,31 @@ Each spoken number has a status, listed in the sources table at the end:
 
 ---
 
+> **Feedback round 2 (current):** order in `STORYBOARD.md`, "Feedback round 2". Beats:
+> 0. **Title:** dromos, built on Chalk. (Silent or one line.)
+> 1. **Ship:** traffic through the Northwest Passage is growing: **44 % more ships** from 2013 to 2019. This ship doesn't know where the ice is; its chart comes once a week.
+> 2. **Satellites:** the data already exists, 700 km up. Radar sees through clouds and the polar night; a thermal sensor adds temperature.
+> 3. **Papers:** five pieces of research, merged into one fusion model, trained on Chalk.
+> 3c. **Context:** every input we add makes the ice map better: SAR alone 0.744, **plus microwave 0.809**, plus temperature 0.828 (temperature: one run, ERA5 stand-in for satellite thermal).
+> 4. **Live demo:** get this ship to the harbour. *[Start live demo]* The same job on Chalk's H100 and on a laptop.
+> 5. **Chalk:** 5 models trained in parallel, over 4 hours of training done in 50 minutes. *[Chalk clock stops when the lines reach the ship]*
+> 6. **Result:** Chalk is done, the laptop is still running. Weekly chart: round via Panama, 11,567 nm. dromos: straight through, 1,167 nm.
+> 7. **Savings:** 10,400 miles, up to 90 % shorter; 1.4 million dollars; 2,800 tonnes of CO₂ (assumed rates).
+> 8. Team, then the final frame: the code and the model are on GitHub. Backups only on questions.
+>
+> **The clocks are staged for the pitch and the screen no longer says so: never call them a measurement.** If asked: "the clocks illustrate the difference; the real numbers are 4 h+ of training done in 50 min".
+> **Feedback round 2026-12-06:** the frame order changed (see `STORYBOARD.md`, "Feedback round"). Story beats to speak:
+> 1. **Ship:** this ship is crossing the Northwest Passage, one of many carrying [value, source TBD] of goods. It doesn't know where the ice is: its ice chart comes once a week, so it can't take the short route.
+> 2. **Satellites:** the information already exists, 700 km up. Radar sees through clouds and the polar night; a second sensor adds thermal infrared.
+> 3. **Papers:** we built on five pieces of research and merged their findings into one fusion model, trained on Chalk.
+> 4. **Live demo:** imagine you're this ship and need to get to the flag. *[Start live demo]* Two clocks: the same job on Chalk's H100 and on a laptop.
+> 5. **Chalk:** what Chalk does for us: 5 ice models trained side by side on one H100, 50 minutes each; the routes come out of the same pipeline. *[→: the Chalk clock stops]* Chalk is done; the laptop is still running.
+> 6. **Result:** with the weekly ice chart, you go round via Panama: 11,567 nm. With dromos, straight through: 1,167 nm.
+> 7. **Savings:** 10,400 miles, 1.4 million dollars, 2,800 tonnes of CO₂ on one voyage (assumed rates, see sources below).
+> 8. Team, thank you. Backups only on questions.
+>
+> Do not call the clocks a measurement: they are staged for the pitch ("timing illustrative" on screen).
+
 ### 1 · 01 Ship (≈20 s) · Impact
 This ship is a Polar Class 7 cargo vessel in Baffin Bay, and its operator has **one decision to make today**: go through the Northwest Passage, or go around via Panama. Through is ten times shorter. But the ice moves every day, and in autumn the window closes. Get it wrong, and you're stuck in the ice or paying for weeks at sea. →
 
@@ -49,6 +74,8 @@ dromos: **the short way, safely.** Built on Chalk. Thank you.
 | Spoken | Value | Status | Source |
 |---|---|---|---|
 | "ten times shorter" | 1,167 vs 11,567 nm | *verified* (dromos) and *assumed* (detour scenario) | `data/fixtures/hero_nwp_20240825_PC7.geojson` |
+| "+44 % more ships" | 2013–2019, unique ships entering the NWP area | *reported* | Arctic Council data via Belfer Center explainer (Barnes, 28 Jul 2025) |
+| "0.828 with temperature" | +1.9 pts, one seed | *verified* (single run) | `docs/ws_a_model.md`, run v2 |
 | "+6.5 points" (microwave) | 0.744 → 0.809, 3-seed mean, 20 held-out scenes | *verified* | `docs/ws_a_model.md`, run v2 |
 | "closed on last week's chart" | PolarRoute finds no path on the 2024-08-18, 25 km chart | *verified* (runs r2, r3) | `routing/README.md` CP3, `docs/hero/2024-08-25/README.md` |
 | "1,167 nm, about four days" | 1,167.4 nm, 92.2 h | *verified*, live API 2026-12-06 | `/routes?run=r2&date=2024-08-25&ship_class=PC7` |

@@ -21,6 +21,7 @@ html, body { margin: 0; height: 100%; background: #06261f; color: var(--text); f
   background: var(--green-900);
   overflow: hidden;
   cursor: pointer;
+  container-type: size; /* the demo overlay sizes itself in cqw, so it scales with the slide */
 }
 
 #hud {

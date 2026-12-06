@@ -135,7 +135,7 @@ export const Frame08Orbit: React.FC = () => {
           <line x1={geo.x} y1={geo.y} x2={arctic75.sx} y2={arctic75.sy} stroke={color.danger} strokeWidth={2.5} strokeDasharray="10 8" />
           <Satellite x={geo.x} y={geo.y} scale={0.2} rotate={0} />
           <text x={geo.x} y={geo.y + 46} textAnchor="middle" fontFamily={font.sans} fontSize={20} fill={color.danger}>
-            GEO · 35,786 km
+            GEO, 35,786 km
           </text>
         </g>
       </svg>
@@ -145,7 +145,7 @@ export const Frame08Orbit: React.FC = () => {
       <Stat y={640} k="Geostationary, seen at 75°N" v="6° above the horizon" tone={color.danger} />
 
       <div style={{ position: "absolute", left: 70, bottom: 44, ...num, fontSize: 15, color: color.ice500 }}>
-        Schematic, not to scale · * our estimate (orbit.py)
+        Schematic, not to scale | * our estimate (orbit.py)
       </div>
       <Wordmark />
       <Grain />
