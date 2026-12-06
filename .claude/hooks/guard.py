@@ -145,14 +145,18 @@ GIT_GLOBAL_LONG = {
 }
 
 
-def check_segment(seg: str, cwd: str, override: str | None = None) -> str | None:
+def repo_key(path: str) -> str:
+    return str(Path(path).resolve()).lower()
+
+
+def check_segment(seg: str, cwd: str, switched: dict[str, str] | None = None) -> str | None:
     s = normalize(seg)
     low = s.lower()
     repo = target_dir(seg, cwd)
     if repo is None:  # unknown target repo: still check refspecs/flags, skip current-branch checks
-        repo, override = cwd, override or "<unknown>"
-    elif Path(repo).resolve() != Path(cwd).resolve():
-        override = None  # an earlier `git switch` changed the session repo, not this -C target
+        repo, override = cwd, "<unknown>"
+    else:  # an earlier `git switch` in this command line applies only to the repo it ran in
+        override = (switched or {}).get(repo_key(repo))
     cwd = repo
     if re.match(r"^git\s+push\b", low):
         if "--mirror" in low.split():
@@ -184,13 +188,15 @@ def main() -> int:
     command = re.sub(r"<<-?\s*['\"]?(\w+)['\"]?[^\n]*\n.*?\n\s*\1\b", "", command, flags=re.DOTALL)  # heredocs
     command = re.sub(r"([\"'])([\w./\\:@+~^-]+)\1", r"\2", command)  # unquote single words/paths: "main" -> main
     command = QUOTED.sub('""', command)
-    override: str | None = None  # branch selected by an earlier `git switch` in this command line
+    switched: dict[str, str] = {}  # repo dir -> branch selected by an earlier `git switch` in this command line
     for seg in SEPARATORS.split(command):
-        switched = SWITCH.match(normalize(seg))
-        if switched:
-            override = switched.group(1)
+        m = SWITCH.match(normalize(seg))
+        if m:
+            target = target_dir(seg, cwd)
+            if target is not None:
+                switched[repo_key(target)] = m.group(1)
             continue
-        reason = check_segment(seg, cwd, override)
+        reason = check_segment(seg, cwd, switched)
         if reason:
             deny(reason)
             return 0
