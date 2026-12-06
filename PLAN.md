@@ -51,7 +51,8 @@ The **demo deployment** (first mainline `chalk apply`) is owned by Ferdinand, wi
 - Global attributes: `source`, `model_version`, `scene_ids`, `created_utc`, `synthetic` (true/false).
 
 **Route** (B → C), GeoJSON FeatureCollection, one LineString per route.
-- Properties: `route_id`, `corridor`, `date`, `ship_class` (`PC3` / `PC7` / `none`), `variant` (`ice_aware` / `naive` / `suez`), `ice_source`, `distance_nm`, `duration_h`, `fuel_t`, `co2_t`, `min_rio`, `blocked` (bool), `model_version`.
+- Properties: `route_id`, `corridor`, `date`, `ship_class` (`PC3` / `PC7` / `none`), `variant` (`ice_aware` / `naive` / `suez`), `ice_source`, `distance_nm`, `duration_h`, `fuel_t`, `co2_t`, `min_rio`, `blocked` (bool), `model_version`, `kpi_basis` (`polarroute_ice_resistance` / `ice_free_estimate` / null), `synthetic` (bool).
+- `duration_h`, `fuel_t` and `co2_t` are `null` when `blocked` is true. A route that does not exist (no compliant path) is absent from the collection; the UI shows "no route".
 
 **Units:** nautical miles, hours, tonnes. CO2 = fuel × 3.114 t/t [U, verify]. Fuel model: consumption (t/day) × duration, a simple speed-dependent curve, noted as indicative.
 

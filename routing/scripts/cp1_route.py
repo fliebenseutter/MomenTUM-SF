@@ -33,6 +33,16 @@ def main() -> None:
     ds = ice_cmems.ice_grid(args.date, args.corridor)
     start, end = (route.nearest_sea(ds, *wp) for wp in WAYPOINTS[args.corridor])
     print(f"waypoints (snapped to sea): {start} -> {end}")
+    import numpy as np
+    from dromos_routing import polaris
+    for cls in args.classes:
+        sic = ds["SIC"].values[0] / 100
+        r = polaris.rio(np.where(ds["land"].values.astype(bool), np.nan, sic), np.clip(ds["SOD"].values[0], 0, 11), cls)
+        b = polaris.blocked(r, cls)
+        for name, (la, lo) in (("start", start), ("end", end)):
+            i = int(np.abs(ds.lat.values - la).argmin()); j = int(np.abs(ds.long.values - lo).argmin())
+            if b[i, j]:
+                print(f"WARNING {cls}: {name} waypoint is in a POLARIS-blocked cell (RIO {r[i, j]:.0f})")
 
     features = []
     for cls in args.classes:
@@ -44,7 +54,9 @@ def main() -> None:
                 out = route.run_polarroute(work, start, end)
                 f = route.to_feature(out, ds, layers, args.corridor, cls, variant)
             except RuntimeError as e:
-                print(f"{cls}/{variant}: no route ({str(e).splitlines()[-1][:160]})")
+                msg = str(e)
+                kind = "no path found" if "NoRouteFoundError" in msg else "PolarRoute FAILED"
+                print(f"{cls}/{variant}: {kind} ({msg.splitlines()[-1][:160]})")
                 continue
             features.append(f)
             p = f["properties"]

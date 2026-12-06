@@ -14,7 +14,7 @@ Regenerate with `uv run scripts/fixtures/make_synthetic.py`. Its dependencies ar
 | `routes_nwp_20240915_synthetic.geojson` | Route FeatureCollection (PLAN.md §3) | WS C: map and KPI panel. **`duration_h`, `fuel_t` and `co2_t` are `null` when `blocked` is true**, so the UI must handle null KPIs. A PC7 route with `min_rio` < −10 is "special consideration" under POLARIS: label it as such, not as normal |
 | `currents_zero_nwp.csv` | `lat,long,uC,vC`, all zero | PolarRoute requires current fields |
 | `routes_nwp_20250820_cmems.geojson` | **Real.** Route FeatureCollection, NWP 2025-08-20 (PC7 ice-aware, PC7 naive, non-ice-class naive) | WS C: real demo routes. The non-ice-class ice-aware route is **absent because no compliant route exists**; show "no route" |
-| `ice_nwp_20250820_cmems_coarse.nc` | **Real.** Shared ice grid, 2×2-coarsened from CMEMS (≈0.125° × 0.16°) plus a `land` mask | WS C: ice layer for the map |
+| `ice_nwp_20250820_cmems_coarse.nc` | **Real.** Shared ice grid, 2×2-coarsened from CMEMS (≈0.125° × 0.16°) plus a `land` mask | WS C: ice layer for the map. Deviations from PLAN.md §3: ≈14 km grid (coarsened for size), no `SIC_std` (the model has no spread), empty `created_utc`, `SOD = -1` on land, plus a `land` mask variable |
 
 **Route KPI contract:**
 - `duration_h`, `fuel_t` and `co2_t` are `null` when `blocked` is true.

@@ -38,6 +38,8 @@ uv run python scripts/cp1_route.py --date 2025-08-20 --classes PC7 none --varian
 - POLARIS speed caps (Table 1.2) are not yet applied. PolarRoute's own ice-resistance speed model (Colbourne, BAS research-vessel example) sets the speed for all classes.
 - One vessel model for all classes.
 - PolarRoute currently gets MeshiPhi's built-in climatological `thickness`/`density` layers, not the CMEMS thickness, so speed and fuel ignore the real thickness. Feed the CMEMS thickness in CP2.
+- `ice_grid()` caches by date only: delete `data/cache/ice_*` after changing the conversion code.
+- The real fixtures in `data/fixtures/` were copied from `data/cache/` and coarsened by hand (no script yet).
 - Route KPIs follow the contract in `data/fixtures/README.md`: `null` when blocked, with `kpi_basis` on each route.
 - No currents (zero field) and no drift.
 - Fuel and CO2 are indicative (3.114 t CO2/t fuel [unverified]).
@@ -57,10 +59,10 @@ uv run python scripts/cp1_route.py --date 2025-08-20 --classes PC7 none --varian
 |---|---|---|---|---|---|
 | PC7 ice-aware | 1237 nm | 269.5 h | 414.6 t | −10 (edge of elevated risk) | no |
 | PC7 naive (planned ice-free) | 1165 nm | 90.2 h* | 102.6 t* | −10 | no |
-| Non-ice-class ice-aware | **no route**: POLARIS closes both passages | | | | |
-| Non-ice-class naive | 1165 nm | 90.2 h* | 102.6 t* | **−42** | **yes** |
+| Non-ice-class ice-aware | **no route found** (PolarRoute: no path; inferred cause: POLARIS-blocked passages; both endpoints are unblocked) | | | | |
+| Non-ice-class naive | 1165 nm | – (blocked) | – | **−42** | **yes** |
 
-\* Ice-free estimates. The naive plan does not account for the ice it would meet.
+\* Ice-free estimates (`kpi_basis: ice_free_estimate`). The naive plan does not account for the ice it would meet.
 
 Samples for the UI (real data, CMEMS-derived): `data/fixtures/routes_nwp_20250820_cmems.geojson` and `data/fixtures/ice_nwp_20250820_cmems_coarse.nc` (2×2-coarsened grid). The PC7 ice-aware route took ≈13 min to compute because the mesh is ice-heavy.
 
