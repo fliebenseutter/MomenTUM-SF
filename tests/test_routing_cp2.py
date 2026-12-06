@@ -93,7 +93,8 @@ def server(tmp_path, monkeypatch):
         "variant": "ice_aware", "date": "2025-08-20"}}}
     (run / "nwp-PC7-ice_aware-2025-08-20.json").write_text(json.dumps(ok))
     (run / "nwp-none-ice_aware-2025-08-20.json").write_text(json.dumps(
-        {"status": "no_path", "route_id": "nwp-none-ice_aware-2025-08-20", "error": "no path", "seconds": 3.0}))
+        {"status": "no_path", "route_id": "nwp-none-ice_aware-2025-08-20", "seconds": 3.0,
+         "error": "RuntimeError: no path found in /tmp/dromos_work/mesh.json"}))
     (run / "broken.json").write_text("{not json")
     return mod
 
@@ -103,6 +104,7 @@ def test_load_run_splits_records_and_skips_malformed(server):
     assert [f["properties"]["route_id"] for f in features] == ["nwp-PC7-ice_aware-2025-08-20"]
     assert features[0]["properties"]["compute_s"] == 5.0
     assert [r["route_id"] for r in no_route] == ["nwp-none-ice_aware-2025-08-20"]
+    assert no_route[0]["error"] == "no path found in <path>"  # public endpoint: no exception type, no paths
 
 
 def test_route_filters_apply_to_features_and_no_route(server):
