@@ -57,6 +57,32 @@ def nearest_sea(ds: xr.Dataset, lat: float, lon: float) -> tuple[float, float]:
     return float(la[i, j]), float(lo[i, j])
 
 
+def _cell(ds: xr.Dataset, lat: float, lon: float) -> tuple[int, int]:
+    return int(np.abs(ds.lat.values - lat).argmin()), int(np.abs(ds.long.values - lon).argmin())
+
+
+def in_mesh_input(ds: xr.Dataset, lat: float, lon: float, coarsen: int = 2) -> bool:
+    """Whether a point lies inside the coarsened CSV input (build_inputs trims edge rows/columns)."""
+    i, j = _cell(ds, lat, lon)
+    return coarsen <= 1 or (i < (ds.lat.size // coarsen) * coarsen and j < (ds.long.size // coarsen) * coarsen)
+
+
+def blocked_in_mesh(blocked: np.ndarray, ds: xr.Dataset, lat: float, lon: float, coarsen: int = 2) -> bool:
+    """Whether a point falls in a blocked cell of the 2x2 max-coarsened CSV input of build_inputs.
+
+    This is the CSV input, not the final MeshiPhi cells: MeshiPhi aggregates elevation again with MAX
+    over its (larger, adaptive) cells, so a point that passes here can still sit in a blocked mesh cell.
+    Points outside the input (see in_mesh_input) return False.
+    """
+    i, j = _cell(ds, lat, lon)
+    if coarsen <= 1:
+        return bool(blocked[i, j])
+    if not in_mesh_input(ds, lat, lon, coarsen):
+        return False
+    bi, bj = i - i % coarsen, j - j % coarsen
+    return bool(np.asarray(blocked[bi:bi + coarsen, bj:bj + coarsen]).any())
+
+
 def build_inputs(ds: xr.Dataset, ship_class: str, variant: str, workdir: Path, coarsen: int = 2) -> dict:
     """Write MeshiPhi CSV inputs and the environment config. Returns grids needed for evaluation."""
     workdir.mkdir(parents=True, exist_ok=True)
@@ -73,7 +99,9 @@ def build_inputs(ds: xr.Dataset, ship_class: str, variant: str, workdir: Path, c
     g = xr.Dataset({"SIC": (("lat", "long"), np.nan_to_num(use_sic) * 100), "elevation": (("lat", "long"), elev)},
                    coords={"lat": ds.lat.values, "long": ds.long.values})
     if coarsen > 1:
-        g = g.coarsen(lat=coarsen, long=coarsen, boundary="trim").max()  # max keeps narrow land/blocks
+        c = g.coarsen(lat=coarsen, long=coarsen, boundary="trim")
+        # elevation: max keeps narrow land/blocks; SIC: mean, so mixed cells are not biased to the densest ice
+        g = xr.Dataset({"SIC": c.mean()["SIC"], "elevation": c.max()["elevation"]})
     df = g.to_dataframe().reset_index()
     df[["lat", "long", "SIC"]].round(4).to_csv(workdir / "sic.csv", index=False)
     df[["lat", "long", "elevation"]].round(4).to_csv(workdir / "elevation.csv", index=False)
@@ -133,7 +161,7 @@ def _sample(grid: np.ndarray, ds: xr.Dataset, coords: np.ndarray) -> np.ndarray:
 def to_feature(routes: dict, ds: xr.Dataset, layers: dict, corridor: str, ship_class: str, variant: str) -> dict:
     paths = routes["paths"]["features"]
     if not paths:
-        raise RuntimeError("PolarRoute returned no path")
+        raise RuntimeError("no path found: PolarRoute returned no path")
     p = paths[0]
     coords = np.array(p["geometry"]["coordinates"], dtype=float)
     # Densify for sampling the ice grid along the path.
