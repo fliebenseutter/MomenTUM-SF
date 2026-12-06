@@ -72,6 +72,16 @@ def test_near_ice_free_grid_is_valid():
     assert g.SIC.max() == pytest.approx(0.4)
 
 
+def test_coverage_marks_filled_cells_unknown():
+    cov = np.zeros(SHAPE, bool)
+    cov[0, 0] = True
+    g = model_grid(coverage=cov)
+    assert g.coverage.dtype == np.int8 and g.coverage.sum() == 1
+    assert g.SIC_std[0, 0] == pytest.approx(4.0) and g.SIC_std[1, 1] == pytest.approx(100.0)
+    with pytest.raises(IceGridError, match="coverage"):
+        model_grid(coverage=np.ones((2, 2), bool))
+
+
 def test_rejects_nan():
     sic = np.full(SHAPE, 50.0)
     sic[0, 0] = np.nan
@@ -100,10 +110,14 @@ def test_write_read_roundtrip(tmp_path):
     pytest.importorskip("netCDF4")
     from dromos.ice_grid import read
 
-    g = model_grid()
+    cov = np.ones(SHAPE, bool)
+    cov[-1, -1] = False
+    g = model_grid(coverage=cov)
     path = g.write(tmp_path)
     assert path.name == "ice_nwp_20240915_model.nc"
     back = read(path)
     np.testing.assert_array_equal(back.SOD, g.SOD)
     np.testing.assert_allclose(back.SIC, g.SIC)
     assert back.attrs["source"] == "model" and back.extra_attrs["corridor"] == "nwp"
+    np.testing.assert_array_equal(back.coverage, g.coverage)
+    assert back.SIC_std[-1, -1] == pytest.approx(100.0)

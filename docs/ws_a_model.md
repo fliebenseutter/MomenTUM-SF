@@ -39,4 +39,6 @@ Outputs go to `chalk://ice-weights/<run>/<variant>/seed<k>/` (`model.pt`, `confi
   - `20180917T121813_cis`: Lancaster Sound/Barrow Strait, 17 Sept 2018;
   - `20191011T131651_cis`: Queen Maud Gulf/Victoria Strait, 11 Oct 2019.
 - **Thermal variant:** uses ERA5 skin and 2 m temperature bundled in AI4Arctic, a reanalysis stand-in for satellite IST (de Loe). Label it that way.
-- **Model grid coverage:** one scene covers about 400 km. Cells outside the scene are nearest-filled, and the file records `coverage_fraction`. Merge with CMEMS/Bremen outside the scene footprint.
+- **Model grid coverage (adds an optional variable to the §3 format):** one scene covers about 400 km. Model grids carry an extra int8 variable `coverage` (1 = observed, 0 = nearest-filled). Filled cells get `SIC_std = 100`, so they read as unknown. Use CMEMS/Bremen where `coverage == 0`. The required variables are unchanged.
+- **Land:** RTT inputs have no NaNs, so without `--mask-land` the model also predicts over land. Use `--mask-land` on test scenes (the chart mask), or apply WS B's land mask.
+- **`chalk lint --local` on `main`** fails on `scripts/fixtures/make_synthetic.py` (xarray import). This PR leaves that alone because it's WS B's file; adding `scripts/fixtures` to `.chalkignore` is WS B's call.

@@ -162,9 +162,11 @@ def export(args) -> Path:
         sic_percent=np.clip(g["sic_percent"], 0, 100), sic_std_percent=np.clip(g["sic_std_percent"], 0, 100),
         sod_polaris=polaris_from_ai4arctic_sod(g["sod_class"]),
         model_version=f"{run}-{cfg['variant']}-x{len(models)}", scene_ids=[scene.name], corridor=args.corridor,
+        coverage=coverage > 0,
         extra_attrs={"variant": cfg["variant"], "ensemble_size": len(models),
                      "coverage_fraction": float((coverage > 0).mean()),
-                     "note": "Cells without scene pixels are nearest-filled; merge with CMEMS/Bremen outside."},
+                     "note": "coverage=0 cells are nearest-filled with SIC_std=100; "
+                             "use CMEMS/Bremen there."},
     )
     path = grid.write(args.out)
     print(f"wrote {path} ({lat_ax.size}x{lon_ax.size}, coverage {float((coverage > 0).mean()):.0%})")

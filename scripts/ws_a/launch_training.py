@@ -104,8 +104,11 @@ def launch(args) -> int:
         # Group after UNPACK so every process runs in /app. Per-member stdout goes to the weights
         # volume (host /tmp is in-memory and counts against the memory quota) so crashes are visible.
         logs = f"/weights/{shlex.quote(args.run)}/stdout"
-        procs = " ".join(f"{train_cmd(args, v, s)} > {logs}/{v}-s{s}.out 2>&1 &" for v, s in members)
-        cmd = f"mkdir -p {logs} && {{ {procs} wait; }}"
+        # Wait on each PID so a failed member fails the sandbox (a bare `wait` always returns 0).
+        procs = " ".join(f"{train_cmd(args, v, s)} > {logs}/{v}-s{s}.out 2>&1 & pids=\"$pids $!\";"
+                         for v, s in members)
+        cmd = (f"mkdir -p {logs} && {{ pids=''; {procs} rc=0; "
+               f"for p in $pids; do wait $p || rc=1; done; exit $rc; }}")
         ok = start(args, img, sandbox_name(args.run, f"x{len(members)}"), cmd)
         return 0 if ok else 1
     results = [start(args, img, sandbox_name(args.run, f"{v}-s{s}"), train_cmd(args, v, s)) for v, s in members]

@@ -122,6 +122,8 @@ class IceGrid:
     attrs: dict[str, Any]
     thickness: np.ndarray | None = None
     extra_attrs: dict[str, Any] = field(default_factory=dict)
+    # Optional, model grids only: 1 where scene pixels were observed, 0 where the value was filled.
+    coverage: np.ndarray | None = None
 
     def __post_init__(self) -> None:
         self.lat = np.asarray(self.lat, dtype=np.float64)
@@ -136,6 +138,8 @@ class IceGrid:
         if self.thickness is None:
             self.thickness = thickness_from_polaris(self.SOD)
         self.thickness = np.asarray(self.thickness, dtype=np.float32)
+        if self.coverage is not None:
+            self.coverage = (np.asarray(self.coverage) > 0).astype(np.int8)
         self.validate()
 
     def validate(self) -> None:
@@ -158,6 +162,8 @@ class IceGrid:
             raise IceGridError("SIC_std must be percent in [0, 100]")
         if self.thickness.min() < 0:
             raise IceGridError("thickness must be >= 0 m")
+        if self.coverage is not None and self.coverage.shape != shape:
+            raise IceGridError(f"coverage has shape {self.coverage.shape}, expected {shape}")
         missing = [a for a in REQUIRED_ATTRS if a not in self.attrs]
         if missing:
             raise IceGridError(f"missing attrs: {missing}")
@@ -182,8 +188,18 @@ class IceGrid:
         scene_ids: list[str],
         corridor: str,
         extra_attrs: Mapping[str, Any] | None = None,
+        coverage: np.ndarray | None = None,
     ) -> "IceGrid":
-        """Build the WS A model export. Inputs are already on the regular lat/long grid."""
+        """Build the WS A model export. Inputs are already on the regular lat/long grid.
+
+        ``coverage`` (bool/0-1 per cell) marks observed cells; unobserved cells get SIC_std = 100
+        so a consumer treats them as unknown, and the mask is written as variable ``coverage``.
+        """
+        if coverage is not None:
+            coverage = np.asarray(coverage)
+            if coverage.shape != np.shape(sic_std_percent):
+                raise IceGridError(f"coverage has shape {coverage.shape}, expected {np.shape(sic_std_percent)}")
+            sic_std_percent = np.where(coverage > 0, sic_std_percent, 100.0)
         attrs = {
             "source": "model",
             "model_version": model_version,
@@ -196,7 +212,7 @@ class IceGrid:
         return cls(
             lat=lat, long=long, time=np.datetime64(date),
             SIC=sic_percent, SOD=sod_polaris, SIC_std=sic_std_percent,
-            attrs=attrs, extra_attrs=dict(extra_attrs or {}),
+            attrs=attrs, extra_attrs=dict(extra_attrs or {}), coverage=coverage,
         )
 
     def to_dataset(self):
@@ -217,6 +233,10 @@ class IceGrid:
             coords={"time": [self.time], "lat": self.lat, "long": self.long},
             attrs={**self.attrs, **self.extra_attrs},
         )
+        if self.coverage is not None:
+            ds["coverage"] = var(self.coverage, {
+                "long_name": "1 = observed by the scene(s), 0 = filled from the nearest observed cell",
+            })
         return ds
 
     @classmethod
@@ -234,6 +254,7 @@ class IceGrid:
             SIC=get("SIC"), SOD=get("SOD"), SIC_std=get("SIC_std"),
             thickness=get("thickness") if "thickness" in ds else None,
             attrs=core, extra_attrs=attrs,
+            coverage=get("coverage") if "coverage" in ds else None,
         )
 
     def write(self, out_dir: Path | str, corridor: str | None = None) -> Path:
@@ -243,7 +264,7 @@ class IceGrid:
         date = str(self.time)[:10]
         path = Path(out_dir) / ice_grid_filename(corridor, date, self.attrs["source"])
         path.parent.mkdir(parents=True, exist_ok=True)
-        enc = {v: {"zlib": True, "complevel": 4} for v in VARIABLES}
+        enc = {v: {"zlib": True, "complevel": 4} for v in VARIABLES + (("coverage",) if self.coverage is not None else ())}
         self.to_dataset().to_netcdf(path, encoding=enc)
         return path
 
