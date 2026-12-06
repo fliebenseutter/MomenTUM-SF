@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>dromos route planner</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* App-style view of dromos for submission screenshots. Live data from the Chalk route API (run r2). */
+  :root { --o9:#0B1D2E; --o8:#0F2639; --o7:#14324A; --o5:#25557A; --i1:#F2F7FA; --i3:#C9DCE6; --i5:#8FB3C7; --acc:#FFB020; --dan:#E5484D; --ok:#3FB97E; --n4:#7A8A99; --line:#23415C; }
+  html, body { margin:0; background:var(--o9); }
+  body { width:1920px; height:1080px; overflow:hidden; font-family:"IBM Plex Sans","Segoe UI",sans-serif; color:var(--i3); display:grid; grid-template-rows:72px 1fr; }
+  .num { font-family:"IBM Plex Mono",monospace; font-variant-numeric:tabular-nums; }
+  header { display:flex; align-items:center; gap:22px; padding:0 28px; border-bottom:1px solid var(--line); background:var(--o8); }
+  header .d { font-weight:600; font-size:28px; color:var(--i1); letter-spacing:-.5px; }
+  header .crumb { color:var(--i5); font-size:17px; }
+  header .sp { flex:1; }
+  .pill { display:flex; align-items:center; gap:10px; border:1px solid var(--line); border-radius:999px; padding:7px 14px; font-size:15px; color:var(--i3); background:var(--o9); }
+  .dot { width:9px; height:9px; border-radius:50%; background:var(--n4); }
+  .dot.ok { background:var(--ok); box-shadow:0 0 0 4px rgba(63,185,126,.18); }
+  .dot.bad { background:var(--dan); }
+  main { display:grid; grid-template-columns:360px 1fr 400px; min-height:0; }
+  aside, section.right { padding:22px; overflow:hidden; }
+  aside { border-right:1px solid var(--line); background:var(--o8); }
+  section.right { border-left:1px solid var(--line); background:var(--o8); }
+  .lbl { font-family:"IBM Plex Mono",monospace; font-size:12px; letter-spacing:1.5px; text-transform:uppercase; color:var(--n4); margin:18px 0 8px; }
+  .lbl:first-child { margin-top:0; }
+  .field { background:var(--o9); border:1px solid var(--line); border-radius:10px; padding:11px 14px; font-size:16px; color:var(--i1); margin-bottom:8px; }
+  .field small { display:block; color:var(--i5); font-size:13px; margin-top:2px; }
+  .seg { display:flex; background:var(--o9); border:1px solid var(--line); border-radius:10px; padding:4px; gap:4px; }
+  .seg button { flex:1; border:0; background:transparent; color:var(--i5); font:500 15px "IBM Plex Sans",sans-serif; padding:9px 6px; border-radius:7px; cursor:pointer; }
+  .seg button.on { background:var(--o5); color:var(--i1); }
+  .seg button:disabled { opacity:.4; cursor:default; }
+  .chk { display:flex; align-items:center; gap:10px; font-size:15px; padding:6px 2px; color:var(--i3); }
+  .box { width:16px; height:16px; border-radius:4px; background:var(--acc); display:inline-grid; place-items:center; color:var(--o9); font-size:12px; font-weight:700; }
+  .btn { margin-top:20px; width:100%; border:0; border-radius:10px; padding:13px; font:600 16px "IBM Plex Sans",sans-serif; background:var(--acc); color:var(--o9); cursor:pointer; }
+  .center { position:relative; min-width:0; display:grid; grid-template-rows:54px 1fr; }
+  .tabs { display:flex; align-items:center; gap:6px; padding:0 18px; border-bottom:1px solid var(--line); }
+  .tabs button { border:0; background:transparent; color:var(--i5); font:500 15px "IBM Plex Sans",sans-serif; padding:16px 14px; border-bottom:2px solid transparent; cursor:pointer; }
+  .tabs button.on { color:var(--i1); border-bottom-color:var(--acc); }
+  .tabs .sp { flex:1; }
+  .mapwrap { position:relative; overflow:hidden; display:grid; place-items:center; }
+  .mapwrap img { width:100%; height:100%; object-fit:contain; }
+  .kpi { background:var(--o9); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:12px; }
+  .kpi .v { font-size:38px; color:var(--i1); line-height:1.1; }
+  .kpi .v.acc { color:var(--acc); }
+  .kpi .s { font-size:14px; color:var(--i5); margin-top:2px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .grid2 .kpi { margin:0; }
+  .status { display:flex; align-items:center; gap:10px; font-weight:600; font-size:17px; padding:12px 14px; border-radius:10px; margin-bottom:12px; }
+  .status.ok { background:rgba(63,185,126,.14); color:#9BE3BE; }
+  .status.bad { background:rgba(229,72,77,.15); color:#F3A3A6; }
+  .bar { height:12px; border-radius:6px; background:var(--o7); overflow:hidden; margin:6px 0 2px; }
+  .bar i { display:block; height:100%; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  td, th { padding:7px 4px; border-bottom:1px solid var(--line); text-align:left; }
+  th { color:var(--n4); font-weight:500; font-size:12px; letter-spacing:1px; text-transform:uppercase; }
+  .muted { color:var(--n4); font-size:13px; }
+  .acc { color:var(--acc); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs><symbol id="chalk" viewBox="0 0 91 21"><path fill="currentColor" d="M7.21596 20.9596C2.81536 20.9596 0 17.3059 0 13.1743C0 9.04284 2.72383 5.38909 7.09698 5.38909C10.6006 5.38909 13.2348 7.30566 13.8041 10.8386H10.5109C10.1521 8.92202 8.92385 7.81455 7.15739 7.81455C4.73193 7.81455 3.44506 10.0606 3.44506 13.1743C3.44506 16.2881 4.82162 18.5342 7.30749 18.5342C9.04467 18.5342 10.3022 17.3663 10.6317 15.4497H13.956C13.3867 18.9826 10.7233 20.9596 7.21962 20.9596H7.21596ZM16.8885 20.6594V0H20.0626V8.62364H20.1231C20.7509 6.52768 22.3087 5.38909 24.4944 5.38909C27.7875 5.38909 29.4057 7.63516 29.4057 10.9283V20.6594H26.1418V11.8857C26.1418 9.10141 25.1534 7.84384 23.1471 7.84384C21.1408 7.84384 20.1523 9.2204 20.1523 11.677V20.6594H16.8885ZM37.6394 20.9596C34.5257 20.9596 32.34 19.0138 32.34 16.2881C32.34 13.2036 35.0346 12.0669 38.3588 11.7063L42.1627 11.3164V10.8679C42.1627 8.86161 41.0241 7.81272 39.1386 7.81272C37.2532 7.81272 36.2354 8.7408 36.1439 10.4176H32.88C32.999 7.51251 35.3348 5.38726 39.1972 5.38726C43.0596 5.38726 45.4247 7.42281 45.4247 11.4665V20.6594H42.2798V17.7251H42.1901C41.5623 19.7917 39.8837 20.9596 37.6394 20.9596ZM38.4778 18.5342C40.8136 18.5342 42.1608 16.9471 42.1608 14.1024V13.5935L38.897 13.9523C36.92 14.161 35.7833 14.8804 35.7833 16.3174C35.7833 17.7543 37.0408 18.5323 38.4778 18.5323V18.5342ZM49.2889 0H52.5528V20.6594H49.2889V0ZM59.8273 12.8449V20.6594H56.5635V0H59.8273V11.8582L65.9944 5.6893H70.0362L63.4792 12.2774L70.3364 20.6612H66.2342L59.8273 12.8467V12.8449ZM90.2984 5.6893H75.3265V20.6612H90.2984V5.6893Z"/></symbol></defs></svg>
+
+<header>
+  <span class="d">dromos</span><span class="crumb">Route planner · Northwest Passage</span>
+  <span class="sp"></span>
+  <span class="pill"><span class="dot" id="apidot"></span><span id="apitxt">Chalk route API · checking…</span></span>
+  <span class="pill">powered by <svg height="16" width="70" style="color:#C9DCE6"><use href="#chalk"/></svg></span>
+</header>
+
+<main>
+  <aside>
+    <div class="lbl">Voyage</div>
+    <div class="field">Baffin Bay<small class="num">73.5° N · 68.0° W</small></div>
+    <div class="field">Beaufort Sea<small class="num">71.0° N · 130.0° W</small></div>
+    <div class="field num">25 Aug 2024<small>departure</small></div>
+
+    <div class="lbl">Ship ice class</div>
+    <div class="seg"><button disabled>PC3</button><button class="on">PC7</button><button disabled>Non-ice</button></div>
+
+    <div class="lbl">Ice data</div>
+    <div class="seg" id="iceseg"><button class="on" data-ice="fresh">Today · 6 km</button><button data-ice="old">7 days old · 25 km</button></div>
+
+    <div class="lbl">Context layers</div>
+    <div class="chk"><span class="box">✓</span>Sentinel-1 radar</div>
+    <div class="chk"><span class="box">✓</span>Passive microwave (AMSR2)</div>
+    <div class="chk"><span class="box">✓</span>Surface temperature</div>
+    <div class="chk"><span class="box">✓</span>IMO POLARIS · PC7</div>
+
+    <button class="btn" id="replan">Re-plan on Chalk</button>
+    <div class="muted" id="replantxt" style="margin-top:8px;">Fetches the latest routes from the Chalk route API.</div>
+  </aside>
+
+  <div class="center">
+    <div class="tabs">
+      <button class="on" data-tab="ice">Ice map</button><button data-tab="routes">Route overview</button>
+      <span class="sp"></span><span class="muted">E.U. Copernicus Marine Service Information · IMO POLARIS</span>
+    </div>
+    <div class="mapwrap"><img id="map" src="../pitch-backup/img/map_fresh.png" alt="ice map"></div>
+  </div>
+
+  <section class="right">
+    <div class="lbl">Recommended plan</div>
+    <div class="status ok" id="status">✓ Compliant route through the Northwest Passage</div>
+    <div class="kpi"><div class="v num acc" id="dist">1,167 nm</div><div class="s" id="distsub">vs 11,567 nm via Panama*</div>
+      <div class="bar"><i id="barA" style="width:10%; background:var(--acc)"></i></div>
+      <div class="bar"><i style="width:100%; background:var(--dan)"></i></div>
+      <div class="s"><span class="acc">■</span> dromos &nbsp; <span style="color:var(--dan)">■</span> detour via Panama*</div></div>
+    <div class="grid2">
+      <div class="kpi"><div class="v num" id="time">92 h</div><div class="s">voyage time</div></div>
+      <div class="kpi"><div class="v num" id="fuel">108 t</div><div class="s">fuel</div></div>
+      <div class="kpi"><div class="v num" id="rio">18</div><div class="s">lowest POLARIS risk index</div></div>
+      <div class="kpi"><div class="v num acc">−90 %</div><div class="s">distance saved</div></div>
+    </div>
+
+    <div class="lbl">Routes · live from Chalk</div>
+    <table><thead><tr><th>Plan</th><th>Distance</th><th>Time</th><th>Status</th></tr></thead><tbody id="rows"><tr><td colspan="4" class="muted">loading…</td></tr></tbody></table>
+    <div class="muted" style="margin-top:10px;" id="srcnote">* modelled detour · fuel and time from the PolarRoute vessel model</div>
+  </section>
+</main>
+
+<script>
+  const API = "https://crtcc97c7d38-dromos-route-api.mdwje5.svls.customers.gcp.chalk.ai";
+  const Q = "/routes?run=r2&date=2024-08-25&ship_class=PC7";
+  const fmt = (n) => n == null ? "–" : Number(n).toLocaleString("en-US", { maximumFractionDigits: 0 });
+  let ice = "fresh", tab = "ice";
+
+  function render() {
+    const img = document.getElementById("map");
+    img.src = tab === "routes" ? "../pitch-backup/img/map_routes.png"
+            : ice === "fresh" ? "../pitch-backup/img/map_fresh.png" : "../pitch-backup/img/map_weekold.png";
+    const st = document.getElementById("status");
+    if (ice === "fresh") {
+      st.className = "status ok"; st.textContent = "✓ Compliant route through the Northwest Passage";
+      document.getElementById("dist").textContent = "1,167 nm";
+      document.getElementById("distsub").textContent = "vs 11,567 nm via Panama*";
+      document.getElementById("barA").style.width = "10%";
+      document.getElementById("time").textContent = "92 h"; document.getElementById("fuel").textContent = "108 t";
+      document.getElementById("rio").textContent = "18";
+    } else {
+      st.className = "status bad"; st.textContent = "✕ No compliant route on last week's chart: detour via Panama";
+      document.getElementById("dist").textContent = "11,567 nm*";
+      document.getElementById("distsub").textContent = "Northwest Passage looks closed for PC7";
+      document.getElementById("barA").style.width = "100%";
+      document.getElementById("time").textContent = "≈37 d*"; document.getElementById("fuel").textContent = "≈1,019 t*";
+      document.getElementById("rio").textContent = "no-go";
+    }
+  }
+
+  async function load() {
+    const t0 = performance.now();
+    const dot = document.getElementById("apidot"), txt = document.getElementById("apitxt");
+    try {
+      const h = await fetch(API + "/health", { cache: "no-store" });
+      if (!h.ok) throw new Error(h.status);
+      const r = await fetch(API + Q, { cache: "no-store" });
+      const d = await r.json();
+      const ms = Math.round(performance.now() - t0);
+      dot.className = "dot ok"; txt.textContent = `Chalk route API · live · ${ms} ms`;
+      const rows = (d.features || []).map(f => {
+        const p = f.properties;
+        return `<tr><td>${p.plan === "conventional" ? "Conventional" : "dromos"} · ${p.ship_class}</td><td class="num">${fmt(p.distance_nm)} nm</td><td class="num">${p.duration_h == null ? "–" : fmt(p.duration_h) + " h"}</td><td style="color:${p.blocked ? "var(--dan)" : "#9BE3BE"}">${p.blocked ? "blocked" : "compliant"}</td></tr>`;
+      });
+      (d.properties?.no_route || []).forEach(n => {
+        const plan = (n.route_id || "").includes("conventional") ? "Conventional" : "dromos";
+        rows.push(`<tr><td>${plan} · PC7</td><td colspan="2" class="muted">week-old chart: no passage</td><td style="color:var(--dan)">no route</td></tr>`);
+      });
+      document.getElementById("rows").innerHTML = rows.join("") || `<tr><td colspan="4" class="muted">no routes</td></tr>`;
+      document.getElementById("replantxt").textContent = `Updated ${new Date().toLocaleTimeString()} · run r2 · ${(d.features || []).length + (d.properties?.no_route || []).length} plans`;
+    } catch (e) {
+      dot.className = "dot bad"; txt.textContent = "Chalk route API · offline (showing saved result)";
+      document.getElementById("rows").innerHTML =
+        `<tr><td>dromos · PC7</td><td class="num">1,167 nm</td><td class="num">92 h</td><td style="color:#9BE3BE">compliant</td></tr>` +
+        `<tr><td>Conventional · PC7</td><td colspan="2" class="muted">week-old chart: no passage</td><td style="color:var(--dan)">no route</td></tr>`;
+    }
+  }
+
+  document.querySelectorAll("#iceseg button").forEach(b => b.onclick = () => {
+    document.querySelectorAll("#iceseg button").forEach(x => x.classList.remove("on")); b.classList.add("on");
+    ice = b.dataset.ice; render();
+  });
+  document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+    document.querySelectorAll(".tabs button").forEach(x => x.classList.remove("on")); b.classList.add("on");
+    tab = b.dataset.tab; render();
+  });
+  document.getElementById("replan").onclick = load;
+  render(); load();
+</script>
+</body>
+</html>
