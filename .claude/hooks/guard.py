@@ -1,8 +1,10 @@
 """PreToolUse guardrail for Bash/PowerShell commands (stdlib only, cross-platform).
 
 Blocks the few actions that are hard to undo or that break team rules, so agents
-can otherwise run with broad permissions. Exit code 2 blocks the tool call and
-shows stderr to the agent; exit 0 lets it through.
+can otherwise run with broad permissions. A block is reported as JSON on stdout
+(`permissionDecision: "deny"` with a reason). The process always exits 0, and the
+settings.json hook command ends in `; exit 0`, so a broken hook, a missing uv or a
+missing Python lets commands through instead of blocking every command.
 
 This is a guardrail against mistakes, not a security boundary.
 """
@@ -33,7 +35,7 @@ def current_branch(cwd: str) -> str | None:
     try:
         out = subprocess.run(
             [GIT, "symbolic-ref", "--quiet", "--short", "HEAD"],  # works before the first commit too
-            cwd=cwd, capture_output=True, text=True, timeout=10,
+            cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10,
         )
         return out.stdout.strip() or None
     except Exception:
@@ -74,11 +76,11 @@ def check_commit(cwd: str, override: str | None = None) -> str | None:
         return None
     try:
         top = subprocess.run(
-            [GIT, "rev-parse", "--show-toplevel"], cwd=cwd, capture_output=True, text=True, timeout=10,
+            [GIT, "rev-parse", "--show-toplevel"], cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10,
         ).stdout.strip() or cwd
         staged = subprocess.run(
             [GIT, "diff", "--cached", "--name-only", "--diff-filter=AM", "-z"],
-            cwd=top, capture_output=True, text=True, timeout=20,
+            cwd=top, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20,
         ).stdout.split("\0")
         problems = check_paths([p for p in staged if p], root=Path(top))
         if problems:
@@ -135,6 +137,7 @@ def main() -> int:
     command = re.sub(r"""&?\s*["'][^"']*[\\/]git(\.exe)?["'](?=\s)""", "git", command, flags=re.IGNORECASE)
     command = re.sub(r"@'.*?\n'@|@\".*?\n\"@", '""', command, flags=re.DOTALL)  # PowerShell here-strings
     command = re.sub(r"<<-?\s*['\"]?(\w+)['\"]?[^\n]*\n.*?\n\s*\1\b", "", command, flags=re.DOTALL)  # heredocs
+    command = re.sub(r"([\"'])([\w./:@+~^-]+)\1", r"\2", command)  # unquote single words: "main" -> main
     command = QUOTED.sub('""', command)
     override: str | None = None  # branch selected by an earlier `git switch` in this command line
     for seg in SEPARATORS.split(command):

@@ -87,7 +87,7 @@ GIT = find_git()
 
 
 def git_lines(*args: str) -> list[str]:
-    out = subprocess.run([GIT, *args], capture_output=True, text=True, check=True)
+    out = subprocess.run([GIT, *args], capture_output=True, text=True, encoding="utf-8", errors="replace", check=True)
     return [line for line in out.stdout.split("\0") if line]
 
 
