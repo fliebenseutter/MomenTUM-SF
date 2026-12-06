@@ -142,8 +142,13 @@ def to_feature(routes: dict, ds: xr.Dataset, layers: dict, corridor: str, ship_c
     blk_along = _sample(layers["blocked"].astype(float), ds, dense) > 0
     dist = float(np.sum(_haversine_nm(coords[:-1, 1], coords[:-1, 0], coords[1:, 1], coords[1:, 0])))
     pr = p["properties"]
-    last = lambda v: float(v[-1]) if isinstance(v, list) and v else (float(v) if v is not None else None)
-    hours = last(pr.get("traveltime")) * 24 if pr.get("traveltime") is not None else None
+    def last(v):  # PolarRoute gives per-point arrays; total = last element. None for missing/empty.
+        if isinstance(v, list):
+            return float(v[-1]) if v else None
+        return float(v) if v is not None else None
+
+    days = last(pr.get("traveltime"))  # None for a missing or empty list
+    hours = days * 24 if days is not None else None
     fuel = last(pr.get("fuel"))
     blocked_route = bool(blk_along.any())
     date = str(np.datetime_as_string(ds.time.values[0], unit="D"))

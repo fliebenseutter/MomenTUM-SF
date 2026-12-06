@@ -69,7 +69,7 @@ uv run python scripts/cp1_route.py --date 2018-09-17 --background <shared-format
 | PC7 ice-aware | 1237 nm | 269.5 h | 414.6 t | −10 (edge of elevated risk) | no |
 | PC7 naive (planned ice-free) | 1165 nm | 90.2 h* | 102.6 t* | −10 | no |
 | Non-ice-class ice-aware | **no route**: POLARIS closes both passages | | | | |
-| Non-ice-class naive | 1165 nm | 90.2 h* | 102.6 t* | **−42** | **yes** |
+| Non-ice-class naive | 1165 nm | – (blocked) | – (blocked) | **−42** | **yes** |
 
 \* Ice-free estimates. The naive plan does not account for the ice it would meet.
 
