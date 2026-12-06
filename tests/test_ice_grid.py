@@ -82,6 +82,38 @@ def test_coverage_marks_filled_cells_unknown():
         model_grid(coverage=np.ones((2, 2), bool))
 
 
+def cmems_like(**overrides):
+    land = np.zeros(SHAPE, bool)
+    land[0, :] = True
+    sic = np.full(SHAPE, 40.0)
+    sic[land] = np.nan
+    sod = np.full(SHAPE, 4, np.int8)
+    sod[land] = -1
+    kw = dict(lat=LAT, long=LONG, time="2025-08-20", SIC=sic, SOD=sod, SIC_std=None, land=land,
+              attrs={"source": "cmems", "model_version": "x", "scene_ids": "", "created_utc": "", "synthetic": "false"})
+    kw.update(overrides)
+    return IceGrid(**kw)
+
+
+def test_land_convention_nan_and_minus_one_only_on_land():
+    g = cmems_like()
+    assert np.isnan(g.SIC_std).all() and g.land.sum() == SHAPE[1]
+    assert g.thickness[0, 0] == 0  # SOD -1 does not wrap to the heavy-MY thickness
+    bad = g.SIC.copy()
+    bad[1, 1] = np.nan  # NaN on a sea cell
+    with pytest.raises(IceGridError, match="sea cells"):
+        cmems_like(SIC=bad)
+    sod = g.SOD.copy()
+    sod[1, 1] = -1  # -1 on a sea cell
+    with pytest.raises(IceGridError, match="sea cells"):
+        cmems_like(SOD=sod)
+
+
+def test_model_grid_needs_sic_std():
+    with pytest.raises(IceGridError, match="SIC_std"):
+        model_grid(sic_std_percent=np.full(SHAPE, np.nan))
+
+
 def test_rejects_nan():
     sic = np.full(SHAPE, 50.0)
     sic[0, 0] = np.nan
@@ -103,6 +135,29 @@ def test_fixture_matches_format():
     with xr.open_dataset(FIXTURE) as ds:
         g = IceGrid.from_dataset(ds.load())
     assert g.SIC.max() <= 100 and g.SOD.max() <= 11
+
+
+CMEMS_FIXTURE = FIXTURE.with_name("ice_nwp_20250820_cmems_coarse.nc")  # WS B, arrives with PR #17
+
+
+@pytest.mark.skipif(not CMEMS_FIXTURE.exists(), reason="WS B CMEMS fixture not on this branch")
+def test_cmems_fixture_matches_format():
+    xr = pytest.importorskip("xarray")
+    pytest.importorskip("netCDF4")
+    with xr.open_dataset(CMEMS_FIXTURE) as ds:
+        g = IceGrid.from_dataset(ds.load())
+    assert g.attrs["source"] == "cmems" and g.land is not None and g.land.any()
+
+
+def test_cmems_like_roundtrip(tmp_path):
+    pytest.importorskip("xarray")
+    pytest.importorskip("netCDF4")
+    from dromos.ice_grid import read
+
+    g = cmems_like()
+    back = read(g.write(tmp_path, corridor="nwp"))
+    np.testing.assert_array_equal(back.land, g.land)
+    assert back.SOD[0, 0] == -1 and np.isnan(back.SIC[0, 0])
 
 
 def test_write_read_roundtrip(tmp_path):

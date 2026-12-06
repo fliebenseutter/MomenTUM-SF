@@ -118,25 +118,31 @@ class IceGrid:
     time: np.datetime64
     SIC: np.ndarray
     SOD: np.ndarray
-    SIC_std: np.ndarray
+    SIC_std: np.ndarray | None  # required for source=model; None/NaN = not provided (CMEMS, Bremen)
     attrs: dict[str, Any]
     thickness: np.ndarray | None = None
     extra_attrs: dict[str, Any] = field(default_factory=dict)
     # Optional, model grids only: 1 where scene pixels were observed, 0 where the value was filled.
     coverage: np.ndarray | None = None
+    # Optional: 1 = land. On land cells SIC may be NaN and SOD -1 (WS B's CMEMS convention).
+    land: np.ndarray | None = None
 
     def __post_init__(self) -> None:
         self.lat = np.asarray(self.lat, dtype=np.float64)
         self.long = np.asarray(self.long, dtype=np.float64)
         self.time = np.datetime64(self.time, "ns")
         self.SIC = np.asarray(self.SIC, dtype=np.float32)
+        if self.land is not None:
+            self.land = (np.asarray(self.land) > 0).astype(np.int8)
         sod = np.asarray(self.SOD)
-        if not np.issubdtype(sod.dtype, np.integer) or (sod.size and (sod.min() < 0 or sod.max() > 11)):
-            raise IceGridError("SOD must be a POLARIS index 0-11 (integer)")
+        if not np.issubdtype(sod.dtype, np.integer):
+            raise IceGridError("SOD must be an integer POLARIS index 0-11")
         self.SOD = sod.astype(np.int8, copy=False)
+        if self.SIC_std is None:  # optional for background products ("not provided")
+            self.SIC_std = np.full(self.SIC.shape, np.nan, np.float32)
         self.SIC_std = np.asarray(self.SIC_std, dtype=np.float32)
         if self.thickness is None:
-            self.thickness = thickness_from_polaris(self.SOD)
+            self.thickness = thickness_from_polaris(np.clip(self.SOD, 0, 11))
         self.thickness = np.asarray(self.thickness, dtype=np.float32)
         if self.coverage is not None:
             self.coverage = (np.asarray(self.coverage) > 0).astype(np.int8)
@@ -146,24 +152,34 @@ class IceGrid:
         _check_axis("lat", self.lat, -90.0, 90.0)
         _check_axis("long", self.long, -180.0, 180.0)
         shape = (self.lat.size, self.long.size)
-        for name in VARIABLES:
+        for name in VARIABLES + ("coverage", "land"):
             arr = getattr(self, name)
-            if arr.shape != shape:
+            if arr is not None and arr.shape != shape:
                 raise IceGridError(f"{name} has shape {arr.shape}, expected (lat, long) = {shape}")
-            if name != "SOD" and not np.all(np.isfinite(arr)):
-                raise IceGridError(f"{name} has NaN/inf; fill gaps (e.g. from CMEMS/Bremen) before export")
+        land = self.land.astype(bool) if self.land is not None else np.zeros(shape, bool)
+        sea = ~land
+        is_model = self.attrs.get("source") == "model"
+        # Sea cells must be fully defined; land cells may be NaN (SIC) / -1 (SOD).
+        for name in ("SIC", "thickness") + (("SIC_std",) if is_model else ()):
+            if not np.all(np.isfinite(getattr(self, name)[sea])):
+                raise IceGridError(f"{name} has NaN/inf on sea cells; fill gaps (e.g. from CMEMS/Bremen) first")
         # A 0-1 fraction cannot be told apart from a near-ice-free percent grid, so producers must
         # convert explicitly (sic_percent_from_ai4arctic; CMEMS siconc x 100).
-        if self.SIC.min() < 0 or self.SIC.max() > 100:
+        sic = self.SIC[np.isfinite(self.SIC)]
+        if sic.size and (sic.min() < 0 or sic.max() > 100):
             raise IceGridError("SIC must be percent 0-100")
-        if self.SOD.min() < 0 or self.SOD.max() > 11:
-            raise IceGridError("SOD must be a POLARIS index 0-11")
-        if self.SIC_std.min() < 0 or self.SIC_std.max() > 100:
-            raise IceGridError("SIC_std must be percent in [0, 100]")
-        if self.thickness.min() < 0:
+        sod_sea = self.SOD[sea]
+        if sod_sea.size and (sod_sea.min() < 0 or sod_sea.max() > 11):
+            raise IceGridError("SOD must be a POLARIS index 0-11 on sea cells")
+        sod_land = self.SOD[land]
+        if sod_land.size and (sod_land.min() < -1 or sod_land.max() > 11):
+            raise IceGridError("SOD on land must be -1 or a POLARIS index 0-11")
+        std = self.SIC_std[np.isfinite(self.SIC_std)]
+        if std.size and (std.min() < 0 or std.max() > 100):
+            raise IceGridError("SIC_std must be percent in [0, 100] (NaN = not provided)")
+        th = self.thickness[np.isfinite(self.thickness)]
+        if th.size and th.min() < 0:
             raise IceGridError("thickness must be >= 0 m")
-        if self.coverage is not None and self.coverage.shape != shape:
-            raise IceGridError(f"coverage has shape {self.coverage.shape}, expected {shape}")
         missing = [a for a in REQUIRED_ATTRS if a not in self.attrs]
         if missing:
             raise IceGridError(f"missing attrs: {missing}")
@@ -237,24 +253,31 @@ class IceGrid:
             ds["coverage"] = var(self.coverage, {
                 "long_name": "1 = observed by the scene(s), 0 = filled from the nearest observed cell",
             })
+        if self.land is not None:  # (lat, long), as WS B's CMEMS grids write it
+            ds["land"] = xr.Variable(("lat", "long"), self.land, {"long_name": "1 = land"})
         return ds
 
     @classmethod
     def from_dataset(cls, ds) -> "IceGrid":
-        missing = [v for v in REQUIRED_VARIABLES if v not in ds]
+        is_model = ds.attrs.get("source") == "model"
+        required = REQUIRED_VARIABLES if is_model else tuple(v for v in REQUIRED_VARIABLES if v != "SIC_std")
+        missing = [v for v in required if v not in ds]
         if missing:
             raise IceGridError(f"missing variables: {missing}")
         if ds.sizes.get("time") != 1:
             raise IceGridError("expected exactly one time step")
-        get = lambda v: ds[v].transpose("time", "lat", "long").values[0]  # noqa: E731
+
+        def get(v):
+            da = ds[v]
+            return da.transpose("time", "lat", "long").values[0] if "time" in da.dims else da.transpose("lat", "long").values
+
+        opt = lambda v: get(v) if v in ds else None  # noqa: E731
         attrs = dict(ds.attrs)
         core = {k: attrs.pop(k) for k in list(attrs) if k in REQUIRED_ATTRS}
         return cls(
             lat=ds["lat"].values, long=ds["long"].values, time=ds["time"].values[0],
-            SIC=get("SIC"), SOD=get("SOD"), SIC_std=get("SIC_std"),
-            thickness=get("thickness") if "thickness" in ds else None,
-            attrs=core, extra_attrs=attrs,
-            coverage=get("coverage") if "coverage" in ds else None,
+            SIC=get("SIC"), SOD=get("SOD"), SIC_std=opt("SIC_std"), thickness=opt("thickness"),
+            attrs=core, extra_attrs=attrs, coverage=opt("coverage"), land=opt("land"),
         )
 
     def write(self, out_dir: Path | str, corridor: str | None = None) -> Path:
@@ -264,7 +287,8 @@ class IceGrid:
         date = str(self.time)[:10]
         path = Path(out_dir) / ice_grid_filename(corridor, date, self.attrs["source"])
         path.parent.mkdir(parents=True, exist_ok=True)
-        enc = {v: {"zlib": True, "complevel": 4} for v in VARIABLES + (("coverage",) if self.coverage is not None else ())}
+        extra = tuple(v for v in ("coverage", "land") if getattr(self, v) is not None)
+        enc = {v: {"zlib": True, "complevel": 4} for v in VARIABLES + extra}
         self.to_dataset().to_netcdf(path, encoding=enc)
         return path
 
