@@ -92,16 +92,26 @@ export const CostScene: React.FC<CostProps & { grow: number; opacity?: number }>
   const saved = cd && ca ? cd.total - ca.total : null;
   const placeholder = !p.assumptionsSource.trim();
   const cls = p.shipClass === "none" ? "non-ice-class" : p.shipClass;
-
+  // No dromos route in the GeoJSON = POLARIS leaves no compliant path this day (e.g. the 2018 scene): no saving.
+  const noRoute = !aware;
   return (
     <AbsoluteFill style={{ opacity }}>
-      <Title kicker={`Voyage cost · ${cls} · Northwest Passage`} title="What the short way saves" />
-      <Bar label="ice-free detour*" tone={color.neutral400} cost={cd} max={max} grow={grow} y={260} />
+      <Title kicker={`Voyage cost · ${cls} · Northwest Passage`} title={noRoute ? "No safe short way on this day" : "What the short way saves"} />
+      <Bar label="ice-free detour*" tone={color.neutral400} cost={cd} max={max} grow={grow} y={260} note="not estimated: no ice-free reference plan for this day" />
       <Bar label="dromos" tone={color.accent} cost={ca} max={max} grow={grow} y={440} note="no safe route for this ship" />
       <div style={{ position: "absolute", left: 70 + BAR_X - 70, top: 590, display: "flex", gap: 28, fontFamily: font.sans, fontSize: 18, color: color.ice300 }}>
         <span><span style={{ display: "inline-block", width: 18, height: 12, background: color.ice300, marginRight: 8 }} />fuel</span>
         <span><span style={{ display: "inline-block", width: 18, height: 12, background: `repeating-linear-gradient(135deg, ${color.ice300} 0 3px, transparent 3px 6px)`, border: `1px solid ${color.ice300}`, marginRight: 8 }} />ship time (charter)</span>
       </div>
+      {noRoute ? (
+        <div style={{ position: "absolute", left: 70 + BAR_X - 70, top: 670, width: 1100 }}>
+          <div style={{ ...num, fontSize: 20, letterSpacing: 1.5, color: color.ice500 }}>SAVED PER VOYAGE</div>
+          <div style={{ fontFamily: font.sans, fontSize: 64, fontWeight: 600, color: color.danger, lineHeight: 1.2 }}>No compliant route</div>
+          <div style={{ fontFamily: font.sans, fontSize: 24, color: color.ice300, marginTop: 8, lineHeight: 1.4 }}>
+            POLARIS closes the passage for this ship on this day, so there is no saving to show.
+          </div>
+        </div>
+      ) : (
       <div style={{ position: "absolute", left: 70 + BAR_X - 70, top: 670 }}>
         <div style={{ ...num, fontSize: 20, letterSpacing: 1.5, color: color.ice500 }}>SAVED PER VOYAGE</div>
         <div style={{ ...num, fontSize: 120, fontWeight: 500, color: saved !== null && saved > 0 ? color.accent : color.ice300, lineHeight: 1.1 }}>
@@ -113,6 +123,7 @@ export const CostScene: React.FC<CostProps & { grow: number; opacity?: number }>
           </div>
         )}
       </div>
+      )}
       <div style={{ position: "absolute", left: 70 + BAR_X - 70, top: 920, width: 1100, fontFamily: font.sans, fontSize: 17, lineHeight: 1.4, color: color.ice500 }}>
         * Via the Panama Canal and Bering Strait: estimated at the open-water speed and fuel use of WS B&apos;s ice-free plan; canal tolls not included.
       </div>

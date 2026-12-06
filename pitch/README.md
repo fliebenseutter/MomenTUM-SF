@@ -45,22 +45,30 @@ Player keys: → / space / click = next (or the next caption step), ← = back (
 
 ## Data and honesty
 
-**Which data.** `prepare-data` looks in `DROMOS_FIXTURES` (default `../data/fixtures`) and prefers **real** route files over synthetic ones. It pairs the routes with the ice grid of the same corridor and date (`ice_<corridor>_<YYYYMMDD>_*.nc`).
-- The current renders use **WS B's CP1 sample** (PR #17, not merged yet): `routes_nwp_20250820_cmems.geojson` + `ice_nwp_20250820_cmems_coarse.nc`, i.e. Copernicus Marine ice for 20 Aug 2025.
-- Until #17 is on `main`, point the script at a folder holding those two files:
+**Which data (choose a scene).** `prepare-data` reads `DROMOS_FIXTURES` (default `../data/fixtures`). A scene is `<corridor>_<YYYYMMDD>`. The script does not guess: if a choice is ambiguous it stops and lists the options. It prints the files it used, the credits and each route's KPIs.
+- **Default = the CP1 story:** `nwp_20250820`, pinned to `routes_nwp_20250820_cmems.geojson` + `ice_nwp_20250820_cmems_coarse.nc` (Copernicus Marine, 20 Aug 2025). Adding fixtures does not change it.
+- List the scenes: `node scripts/prepare-data.mjs --list`.
+- Pick one (PowerShell; the variable stays set for the session, so clear it with `Remove-Item Env:DROMOS_SCENE`):
   ```powershell
-  $env:DROMOS_FIXTURES = "C:\path\to\cp1-files"; npm run render
+  $env:DROMOS_SCENE = "nwp_20180917"; npm run still     # AI model grid over OSI SAF, passage closed
   ```
-- After the merge, plain `npm run render` picks them up. Override single files with `DROMOS_ROUTES` / `DROMOS_ICE`.
+- If a scene has several route sets, set `DROMOS_ROUTES_SOURCE` (the token after the date, e.g. `model`, `osisaf`).
+- **Ice grid:** by default, the grid whose token starts with the routes' `ice_source`. `DROMOS_ICE_SOURCE` picks one by token, e.g. `osisaf` or `cmems_coarse`.
+- **Model grids** (a `coverage` variable, e.g. `ice_<scene>_model.nc`) go over a background grid, as `routing/dromos_routing/ice_model.fuse` does. The model value is used only where `coverage = 1` and the background cell is sea; elsewhere the background stays. The background is the scene's only non-model, non-synthetic grid. Set `DROMOS_ICE_BACKGROUND=<token>|<path.nc>|none` if there are several. With `none`, only the SAR footprint is drawn, and the map is fitted to the model grid's smaller box.
+- `scene.json` keeps per-cell `grid.coverage` (1 = AI model value) and `grid.sic_std` (uncertainty, %), plus `ice.credits`. Frame 04 outlines the model footprint ("AI model area").
+- `DROMOS_ROUTES` / `DROMOS_ICE` (file paths) still override the lookup.
+- Verified 2026-12-06: `nwp_20180917` fuses 7,111 model cells (6.2 % of sea cells, 3.4 % of all cells, the same share `routing/README.md` reports) into the 276 × 751 OSI SAF grid. The resulting `scene.json` is about 3.7 MB (CP1: 1.0 MB).
 
 **What's real and what's derived.**
 - **Route numbers:** every dromos number on frames 05, 05b and 06 comes straight from the route GeoJSON (`distance_nm`, `duration_h`, `fuel_t`, `co2_t`, `min_rio`, `blocked`); the detour numbers are estimates (see below). Null KPIs render as "—".
-- **Risk hatching** is computed per cell from the ice grid's `SIC` and `SOD`. It uses the same POLARIS model as WS B's `routing/dromos_routing/polaris.py`: Circ.1519 Table 1.3, one dominant ice type per cell.
+- **Risk hatching** is computed per cell from the ice grid's `SIC` and `SOD` (after model fusion). It uses the same POLARIS model as WS B's `routing/dromos_routing/polaris.py`: Circ.1519 Table 1.3, one dominant ice type per cell. On OSI SAF backgrounds, SOD is WS B's heuristic (every ice cell = heavy multi-year), so the hatching is conservative there (labelled [speculation] in `data/fixtures/README.md`).
   - **Blocked** = RIO < −10 for polar classes, RIO < 0 for non-ice-class.
   - **Elevated** = −10 ≤ RIO < 0.
   - These cell counts are the same formula on the 2×2-coarsened sample grid. They are not cross-checked against WS B's routing mesh.
 - **Ice-free detour instead of the naive route.** On CMEMS data the naive route is planned as if ice-free (`routing/README.md`), so it is not drawn. Frames 05, 05b and 06 compare dromos with an ice-free detour via the Panama Canal and the Bering Strait (`src/lib/detour.ts`). The detour is *illustrative*: hand-picked waypoints with great-circle legs (≈11,310 nm), and its time and fuel are *estimated* at the open-water per-nm rates of WS B's naive plan, with canal tolls left out. It is marked "*" with a footnote on screen. The dromos numbers come straight from the route GeoJSON.
-- **Credit and tags:** real data carries the credit "E.U. Copernicus Marine Service Information" and the model id. Synthetic data carries "Synthetic fixture · illustrative, not a result" (`PLAN.md` §5).
+- **`kpi_basis`** (contract in `data/fixtures/README.md`) is normalised by `prepare-data`: `polarroute_ice_resistance` → `ice`, `ice_free_estimate` → `ice_free`, `null` (blocked) → `null`. Unknown values stop the script. Only files without the property fall back to "naive route from cmems/bremen/osisaf/model = ice-free". The detour takes its per-nm rates from the naive route. When that route is blocked (no KPIs), the detour's time and cost show "—"/"not estimated".
+- **All-blocked scenes** (e.g. `nwp_20180917`: no ice-aware route for either class): frames 05/05b say "<class>: only the long way round" with "No safe route through the ice today". Frame 06 says "No safe short way on this day" and "No compliant route" instead of a saving. Nothing renders as zero.
+- **Credit and tags:** the data tag lists one credit per ice input. It uses the grid's own `credit` attribute if it has one, otherwise: Copernicus Marine "E.U. Copernicus Marine Service Information"; OSI SAF "Copyright EUMETSAT (OSI SAF sea-ice concentration)"; AI model "AI ice model (dromos U-Net) on AI4Arctic data: ESA Sentinel-1 SAR + AMSR2". The AI4Arctic/Sentinel-1 wording has not been checked against the dataset licence [speculation]. Synthetic data carries "Synthetic fixture · illustrative, not a result" (`PLAN.md` §5).
 - **Cost assumptions are placeholders:** frame 06 uses bunker price and charter rate placeholders ($600/t, $20,000/day), shown in red as "PLACEHOLDER, source TBD". Set real values and a source in `src/Root.tsx` (`cost`).
 - **Map orientation:** the map uses a polar stereographic projection centred on the corridor (−97.5°), not EPSG:3413's −45°, so the passage reads left to right. Coastlines are Natural Earth 1:50m (public domain, via `world-atlas`).
 - The synthetic fixture routes cross land (no land mask). The CP1 routes use the model's land mask.

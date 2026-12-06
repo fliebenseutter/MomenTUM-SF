@@ -20,8 +20,11 @@ export type Route = {
   blocked: boolean;
   model_version: string;
   synthetic?: boolean;
-  /** "ice_free": time/fuel/CO2 are an ice-free estimate (naive plan), not achievable in the real ice. */
-  kpi_basis: "ice" | "ice_free";
+  /**
+   * "ice": PolarRoute KPIs in the ice. "ice_free": time/fuel/CO2 are an ice-free estimate (naive plan), not
+   * achievable in the real ice. null: no KPIs (blocked route).
+   */
+  kpi_basis: "ice" | "ice_free" | null;
   coords: LonLat[];
 };
 
@@ -35,12 +38,32 @@ export type Grid = {
   sic: number[]; // percent, -1 = land / missing; row-major by lat then lon
   /** Per ship class: 0 normal, 1 elevated risk, 2 blocked (POLARIS), -1 land / no data. */
   risk: Record<ShipClass, number[]>;
+  /** 1 = cell value from the WS A AI model grid (SAR footprint), 0 = background; null without a model grid. */
+  coverage: number[] | null;
+  /** SIC uncertainty in % (model ensemble spread or product uncertainty), -1 = none; null if no input has it. */
+  sic_std: number[] | null;
 };
 
 export type Scene = {
-  source: { routes: string; ice: string };
+  /** <corridor>_<YYYYMMDD>, chosen with DROMOS_SCENE. */
+  scene: string;
+  source: { routes: string; ice: string; background: string | null };
   synthetic: boolean;
-  ice: { source: string; model_version: string; credit: string; note: string };
+  ice: {
+    source: string;
+    model_version: string;
+    /** All credits joined with " · ". */
+    credit: string;
+    /** One credit per ice input (model grid first, then its background). */
+    credits: string[];
+    note: string;
+    background: { source: string; model_version: string } | null;
+    /**
+     * Share of SEA cells taken from the AI model grid; null without a model grid. Not the same as the routing
+     * attribute of this name (ice_model.fuse: share of ALL cells, land included).
+     */
+    model_cell_fraction: number | null;
+  };
   grid: Grid;
   routes: Route[];
   land: LonLat[][];
@@ -52,5 +75,12 @@ export const scene = raw as unknown as Scene;
 
 export const findRoute = (shipClass: ShipClass, variant: Variant): Route | undefined =>
   scene.routes.find((r) => r.ship_class === shipClass && r.variant === variant);
+
+/** Where the ship starts on the map frames: the PC7 dromos route, else any route (all-blocked scenes). */
+export const startPoint = (): LonLat | undefined =>
+  (findRoute("PC7", "ice_aware") ?? findRoute("PC7", "naive") ?? scene.routes[0])?.coords[0];
+
+/** True when the scene has an AI model grid (frame 04 outlines its footprint). */
+export const hasModel = (): boolean => Boolean(scene.grid.coverage?.some((c) => c === 1));
 
 export const sicAt = (g: Grid, i: number, j: number): number => g.sic[i * g.nlon + j] ?? -1;
