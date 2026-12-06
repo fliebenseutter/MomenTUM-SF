@@ -149,6 +149,15 @@ def test_cmems_fixture_matches_format():
     assert g.attrs["source"] == "cmems" and g.land is not None and g.land.any()
 
 
+def test_model_fixture_matches_format():
+    xr = pytest.importorskip("xarray")
+    pytest.importorskip("netCDF4")
+    with xr.open_dataset(FIXTURE.with_name("ice_nwp_20180917_model.nc")) as ds:
+        g = IceGrid.from_dataset(ds.load())
+    assert g.attrs["source"] == "model" and g.coverage is not None and 0 < g.coverage.mean() < 1
+    assert np.all(g.SIC_std[g.coverage == 0] == 100)
+
+
 def test_cmems_like_roundtrip(tmp_path):
     pytest.importorskip("xarray")
     pytest.importorskip("netCDF4")

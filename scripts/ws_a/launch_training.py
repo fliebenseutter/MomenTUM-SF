@@ -9,6 +9,8 @@ when training ends. ``lifetime`` is a backstop. Volumes: ``ai4arctic`` -> /data 
     uv run python scripts/ws_a/launch_training.py launch --run v1 --variants sar_amsr2 --seeds 0 1 2 \
         --member sar:0 --member sar_amsr2_thermal:0 --one-sandbox --cpu 16 --memory 48Gi
     uv run python scripts/ws_a/launch_training.py status --run v1
+    # after training: 3-seed ensemble grid for the Lancaster Sound demo scene (CPU sandbox)
+    uv run python scripts/ws_a/launch_training.py export --run v1 --variant sar_amsr2 --seeds 0 1 2
 """
 
 from __future__ import annotations
@@ -115,6 +117,41 @@ def launch(args) -> int:
     return 0 if all(results) else 1
 
 
+COMMIT = "if [ -x /weights/.chalk-volume/commit ]; then (cd /weights/.chalk-volume && ./commit); fi"
+
+
+def export_cmd(args) -> str:
+    members = " ".join(shlex.quote(f"/weights/{args.run}/{args.variant}/seed{s}") for s in args.seeds)
+    mask = " --mask-land" if args.mask_land else ""
+    out = shlex.quote(f"/weights/{args.run}/grids")
+    return (f"python -u -m dromos.model.infer export --scene {shlex.quote(args.scene)} --members {members} "
+            f"--corridor {shlex.quote(args.corridor)} --out {out}{mask} && {COMMIT}")
+
+
+def export(args) -> int:
+    """Ensemble export of one scene to the shared ice-grid format, on a CPU-only sandbox.
+
+    The grid lands in chalk://ice-weights/<run>/grids/ice_<corridor>_<date>_model.nc.
+    """
+    try:
+        sb = Sandbox(
+            image=image(),
+            name=f"ws-a-export-{args.run}-{uuid.uuid4().hex[:4]}",
+            cpu=args.cpu,
+            memory=args.memory,
+            volumes=[("ai4arctic", "/data"), ("ice-weights", "/weights")],
+            entrypoint=["sh", "-c", f"{UNPACK} && {export_cmd(args)}"],
+            lifetime="1800s",
+            tags={"owner": "fabianfrankwerner", "purpose": "ws-a-export", "run": args.run},
+        ).run()
+    except Exception as exc:
+        print(f"FAILED export: {exc}", file=sys.stderr, flush=True)
+        return 1
+    print(f"started export id={sb.id}. It runs in the background: wait until `chalk sandbox list --all` "
+          f"shows it succeeded, then: chalk volume cp chalk://ice-weights/{args.run}/grids/<file> .", flush=True)
+    return 0
+
+
 def status(args) -> int:
     for sb in Sandbox.list_all():
         info = sb.refresh()
@@ -141,8 +178,17 @@ def main() -> int:
     lp.add_argument("--memory", default="16Gi")  # env quota: 64 GiB total
     sp = sub.add_parser("status")
     sp.add_argument("--run", default="v1")
+    ep = sub.add_parser("export", help="ensemble ice grid for one scene (CPU sandbox)")
+    ep.add_argument("--run", default="v1")
+    ep.add_argument("--variant", default="sar_amsr2")
+    ep.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
+    ep.add_argument("--scene", default="/data/test/20180917T121813_cis_prep.nc")
+    ep.add_argument("--corridor", default="nwp")
+    ep.add_argument("--mask-land", action=argparse.BooleanOptionalAction, default=True)
+    ep.add_argument("--cpu", default="4")
+    ep.add_argument("--memory", default="16Gi")
     args = ap.parse_args()
-    return launch(args) if args.cmd == "launch" else status(args)
+    return {"launch": launch, "status": status, "export": export}[args.cmd](args)
 
 
 if __name__ == "__main__":

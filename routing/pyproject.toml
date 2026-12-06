@@ -1,0 +1,17 @@
+[project]
+name = "dromos-routing"
+version = "0.1.0"
+description = "dromos workstream B: ice grids, POLARIS risk layers and PolarRoute routing"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+  "polar-route==1.2.0",
+  "copernicusmarine>=2.5",
+  "xarray",
+  "netCDF4",
+  "numpy",
+  "pandas",
+  "scipy",
+]
+
+[tool.uv]
+package = false
