@@ -2,7 +2,8 @@ import React from "react";
 import { AbsoluteFill, Easing, interpolate, useCurrentFrame } from "remotion";
 import { baseMap } from "../lib/mapImage";
 import { viewAt, ZOOM } from "../lib/projection";
-import { color, font, H, LOOP, num, W } from "../lib/theme";
+import { alpha, color, font, H, LOOP, num, W, backdrop } from "../lib/theme";
+import { ChalkLogo } from "../lib/ChalkLogo";
 import { Grain, Title, Wordmark } from "../lib/ui";
 
 // Frame 4b: Chalk fan-out. No numbers on screen until real Chalk runs are measured (brief §5).
@@ -73,7 +74,7 @@ export const Tiles: React.FC<{ s: number; z?: number; flash?: (c: number, r: num
           }}
         >
           {/* shadow and outline fade in as opacity, at fixed size */}
-          <div style={{ position: "absolute", inset: 0, boxShadow: "0 10px 24px rgba(0,0,0,0.35)", opacity: s, willChange: "opacity" }} />
+          <div style={{ position: "absolute", inset: 0, boxShadow: "0 10px 24px rgba(0,0,0,0.3)", opacity: s, willChange: "opacity" }} />
           <div
             style={{
               position: "absolute",
@@ -88,13 +89,13 @@ export const Tiles: React.FC<{ s: number; z?: number; flash?: (c: number, r: num
             {s > 0.5 && (
               <div style={{ position: "absolute", left: 8, bottom: 8, display: "flex", alignItems: "center", gap: 6, opacity: (s - 0.5) * 2 }}>
                 <span style={{ ...num, fontSize: 11, color: color.ocean900, background: color.ice300, padding: "1px 5px", borderRadius: 3 }}>GPU</span>
-                <span style={{ width: 54, height: 6, background: "rgba(11,29,46,0.6)", borderRadius: 3, overflow: "hidden" }}>
+                <span style={{ width: 54, height: 6, background: alpha(color.ocean900, 0.6), borderRadius: 3, overflow: "hidden" }}>
                   <span style={{ display: "block", height: "100%", width: "100%", background: color.accent, transformOrigin: "0 50%", transform: `scaleX(${ch.toFixed(4)})`, willChange: "transform" }} />
                 </span>
               </div>
             )}
           </div>
-          <div style={{ position: "absolute", inset: 0, outline: "1px solid rgba(143,179,199,0.35)", opacity: s, willChange: "opacity" }} />
+          <div style={{ position: "absolute", inset: 0, outline: `1px solid ${alpha(color.ice300, 0.35)}`, opacity: s, willChange: "opacity" }} />
         </div>,
       );
     }
@@ -149,9 +150,10 @@ export const ShipColumn: React.FC<{ opacity: number; glow?: number }> = ({ opaci
 
 export const ChalkCaption: React.FC<{ opacity: number }> = ({ opacity }) => (
   <>
-    <Title kicker="Chalk · the engine" title="Every pass → parallel GPU inference → routes for the fleet" opacity={opacity} />
-    <div style={{ position: "absolute", left: 0, right: 0, bottom: 56, textAlign: "center", fontFamily: font.sans, fontWeight: 500, fontSize: 30, color: color.accent, opacity }}>
-      re-plans with every pass
+    <Title title="Every route, computed on Chalk." opacity={opacity} />
+    {/* Chalk large on 04b (storyboard): the logo replaces the old caption line */}
+    <div style={{ position: "absolute", left: 0, right: 0, bottom: 52, display: "flex", justifyContent: "center", opacity }}>
+      <ChalkLogo height={46} fill={color.text} />
     </div>
   </>
 );
@@ -200,7 +202,7 @@ export const Frame04bChalk: React.FC = () => {
   }
 
   return (
-    <AbsoluteFill style={{ background: color.ocean900 }}>
+    <AbsoluteFill style={{ background: backdrop }}>
       <svg width="100%" height="100%" style={{ position: "absolute", inset: 0 }}>{lines}</svg>
       <Tiles
         s={1}

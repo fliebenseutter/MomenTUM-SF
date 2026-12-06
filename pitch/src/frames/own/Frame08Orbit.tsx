@@ -1,6 +1,6 @@
 import React from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
-import { color, font, LOOP, num } from "../../lib/theme";
+import { color, font, LOOP, num, backdrop, typeset } from "../../lib/theme";
 import { Grain, Title, Wordmark } from "../../lib/ui";
 import { Satellite } from "../intro/art";
 
@@ -50,11 +50,11 @@ const ring = (lat: number) =>
 
 const STATION = surface(78.2, -25); // Svalbard (schematic longitude, front side)
 
-const Stat: React.FC<{ k: string; v: string; sub?: string; tone?: string; y: number }> = ({ k, v, sub, tone = color.text, y }) => (
+/** One stat: short eyebrow + one big value. No sub-lines (spec §4): the detail is spoken. */
+const Stat: React.FC<{ k: string; v: string; tone?: string; y: number }> = ({ k, v, tone = color.text, y }) => (
   <div style={{ position: "absolute", left: 1060, top: y, width: 800 }}>
-    <div style={{ ...num, fontSize: 17, letterSpacing: 1.5, color: color.ice500, textTransform: "uppercase" }}>{k}</div>
-    <div style={{ ...num, fontSize: 40, fontWeight: 500, color: tone, marginTop: 4 }}>{v}</div>
-    {sub && <div style={{ fontFamily: font.sans, fontSize: 21, color: color.ice300, marginTop: 4, lineHeight: 1.35 }}>{sub}</div>}
+    <div style={{ ...typeset.eyebrow, fontSize: 18, color: color.ice500 }}>{k}</div>
+    <div style={{ ...typeset.display, fontSize: 52, color: tone, marginTop: 8 }}>{v}</div>
   </div>
 );
 
@@ -90,8 +90,8 @@ export const Frame08Orbit: React.FC = () => {
   const arctic75 = project(surface(75, 35));
 
   return (
-    <AbsoluteFill style={{ background: color.ocean900 }}>
-      <Title kicker="Our own satellites · orbit" title="Polar orbit, not geostationary" />
+    <AbsoluteFill style={{ background: backdrop }}>
+      <Title title="Polar orbit, not geostationary." />
       <svg width={1920} height={1080} style={{ position: "absolute" }}>
         <defs>
           <radialGradient id="earth08" cx="40%" cy="35%" r="75%">
@@ -137,19 +137,15 @@ export const Frame08Orbit: React.FC = () => {
           <text x={geo.x} y={geo.y + 46} textAnchor="middle" fontFamily={font.sans} fontSize={20} fill={color.danger}>
             GEO · 35,786 km
           </text>
-          <text x={geo.x} y={geo.y + 72} textAnchor="middle" fontFamily={font.sans} fontSize={16} fill={color.ice500}>
-            (distance not to scale)
-          </text>
         </g>
       </svg>
 
-      <Stat y={200} k="Orbit" v="600 km · 97.8° · dawn-dusk" sub="Sun-synchronous: same light every pass, solar panels always lit, radar crosses the Arctic every orbit and reaches 87°N." />
-      <Stat y={385} k="Pathfinder · 1 satellite" v="3–5 Arctic looks / day" sub="Imaging chances at 70–75°N (SAR, 20–45° incidence, either side)." />
-      <Stat y={555} k="Constellation · 6 satellites, 3 planes" v="a look every ~1 h (mean)" sub="Mean gap 0.8–1.2 h at 70–75°N, worst gap ≤ 7 h. Downlink at Svalbard on 96% of orbits." tone={color.accent} />
-      <Stat y={760} k="Why not geostationary" v="6° above the horizon at 75°N" sub="68× farther than LEO, pixels smeared 9×, no view above 81°N, and no radar from GEO." tone={color.danger} />
+      <Stat y={260} k="Polar orbit" v="600 km, sun-synchronous" />
+      <Stat y={450} k="6 satellites" v="A look every ~1 h*" tone={color.accent} />
+      <Stat y={640} k="Geostationary, seen at 75°N" v="6° above the horizon" tone={color.danger} />
 
-      <div style={{ position: "absolute", left: 70, bottom: 44, ...num, fontSize: 14, color: color.ice500, letterSpacing: 0.5, lineHeight: 1.35 }}>
-        Schematic, not to scale. Numbers: orbit.py (two-body + J2; checked against Sentinel-1: 175 orbits / 12 days at 693 km)
+      <div style={{ position: "absolute", left: 70, bottom: 44, ...num, fontSize: 15, color: color.ice500 }}>
+        Schematic, not to scale · * our estimate (orbit.py)
       </div>
       <Wordmark />
       <Grain />

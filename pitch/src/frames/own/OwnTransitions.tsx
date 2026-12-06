@@ -1,6 +1,6 @@
 import React from "react";
 import { AbsoluteFill, Easing, Freeze, interpolate, useCurrentFrame } from "remotion";
-import { color, LOOP, TRANS } from "../../lib/theme";
+import { color, LOOP, TRANS, backdrop } from "../../lib/theme";
 import { Frame06Cost, ONCE_06, type CostProps } from "../Frame06Cost";
 import { Frame07Why, ONCE_07 } from "./Frame07Why";
 import { Frame08Orbit } from "./Frame08Orbit";
@@ -33,7 +33,7 @@ const CrossFade: React.FC<{ from: React.ComponentType<any>; fromProps?: object; 
   const f = useCurrentFrame();
   const p = interpolate(f, [0, TRANS - 1], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.inOut(Easing.cubic) });
   return (
-    <AbsoluteFill style={{ background: color.ocean900 }}>
+    <AbsoluteFill style={{ background: backdrop }}>
       <AbsoluteFill style={{ opacity: 1 - p, willChange: "opacity" }}>
         <Still C={from} frame={fromLast} props={fromProps} />
       </AbsoluteFill>

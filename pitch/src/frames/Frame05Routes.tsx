@@ -3,9 +3,9 @@ import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
 import { DETOUR_LABEL, detourKpis } from "../lib/detour";
 import { RouteMap } from "../lib/RouteMap";
 import { findRoute, scene, type Chart, type Route, type ShipClass } from "../lib/scene";
-import { color, font, LOOP, num } from "../lib/theme";
+import { alpha, color, font, LOOP, num, typeset } from "../lib/theme";
 import { DataTag, fmt, Grain, Title, Vignette, Wordmark } from "../lib/ui";
-import { Legend, dateLabel } from "./Frame04Map";
+import { Legend } from "./Frame04Map";
 
 /**
  * `chart` "stale" (hero scenes only): the conventional ship's view, on the week-old, coarse chart it planned on. No
@@ -15,28 +15,26 @@ export type RoutesProps = { shipClass: ShipClass; chart?: Chart };
 
 export const CLASS_LABEL: Record<ShipClass, string> = { PC3: "Polar Class 3", PC7: "Polar Class 7", none: "non-ice-class" };
 
-const days = (h: number | null | undefined) => (h == null ? "—" : `${fmt(h / 24)} days`);
-
-const RouteRow: React.FC<{ swatch: React.ReactNode; name: string; nm: string; time: string; dim?: boolean }> = ({ swatch, name, nm, time, dim }) => (
+const RouteRow: React.FC<{ swatch: React.ReactNode; name: string; nm: string; dim?: boolean }> = ({ swatch, name, nm, dim }) => (
   <div style={{ display: "flex", alignItems: "center", gap: 18, padding: "8px 0", opacity: dim ? 0.85 : 1 }}>
     <svg width={56} height={14}>{swatch}</svg>
-    <span style={{ width: 330, fontSize: 26, fontWeight: 600, whiteSpace: "nowrap" }}>{name}</span>
+    <span style={{ width: 330, ...typeset.label, fontSize: 26, whiteSpace: "nowrap" }}>{name}</span>
     <span style={{ ...num, fontSize: 28, width: 200, textAlign: "right" }}>{nm}</span>
-    <span style={{ ...num, fontSize: 28, width: 160, textAlign: "right", color: color.ice300 }}>{time}</span>
   </div>
 );
 
 const DETOUR_SWATCH = <line x1={2} y1={7} x2={54} y2={7} stroke={color.neutral400} strokeWidth={4} strokeDasharray="10 7" strokeLinecap="round" />;
 
+// One short line (spec §4); the full caveats (open-water speed, no canal fees) are in SPEAKER-SCRIPT.md.
 const heroFootnote = () => {
   const s = scene.stale;
-  return `* Scenario, not a recorded voyage: a ship planning on last week's ${s ? `${fmt(s.coarse_km)} km ` : ""}chart finds no safe passage and goes round via Panama. Days at open-water speed; canal fees not included.`;
+  return `* Scenario: a ship on last week's ${s ? `${fmt(s.coarse_km)} km ` : ""}chart goes round via Panama.`;
 };
 
 /**
  * Route card, under the map: dromos (real route from WS B) against the long way round (lib/detour.ts): the hero's
  * conventional ship (a scenario) or, on other scenes, the ice-free detour (an estimate).
- * Simplified on purpose: distance and days only; the full KPIs stay in the GeoJSON and the demo.
+ * Text-light on purpose (spec §4): distance and one savings figure. Days and fuel are spoken.
  */
 export const RouteCard: React.FC<{ aware?: Route; shipClass: ShipClass; chart?: Chart; opacity?: number; style?: React.CSSProperties }> = ({
   aware,
@@ -58,9 +56,9 @@ export const RouteCard: React.FC<{ aware?: Route; shipClass: ShipClass; chart?: 
         left: 70,
         top: 680,
         padding: "18px 30px 16px",
-        background: "rgba(11,29,46,0.88)",
-        border: `1px solid ${color.ocean500}`,
-        borderRadius: 10,
+        background: alpha(color.ocean900, 0.9),
+        border: `1px solid ${color.line}`,
+        borderRadius: 6,
         fontFamily: font.sans,
         color: color.text,
         opacity,
@@ -70,40 +68,32 @@ export const RouteCard: React.FC<{ aware?: Route; shipClass: ShipClass; chart?: 
       <div style={{ display: "flex", alignItems: "flex-end", gap: 60 }}>
         <div>
           {stale ? (
-            <div style={{ fontSize: 26, fontWeight: 600, color: color.danger, padding: "8px 0" }}>No safe passage on this chart</div>
+            <div style={{ ...typeset.label, fontSize: 26, color: color.danger, padding: "8px 0" }}>No safe passage</div>
           ) : aware ? (
             <RouteRow
               swatch={<line x1={2} y1={7} x2={54} y2={7} stroke={color.accent} strokeWidth={6} strokeLinecap="round" />}
               name="dromos"
               nm={`${fmt(aware.distance_nm)} nm`}
-              time={days(aware.duration_h)}
             />
           ) : (
-            <div style={{ fontSize: 26, fontWeight: 600, color: color.danger, padding: "8px 0" }}>No safe route through the ice today</div>
+            <div style={{ ...typeset.label, fontSize: 26, color: color.danger, padding: "8px 0" }}>No safe route today</div>
           )}
-          <RouteRow
-            swatch={DETOUR_SWATCH}
-            name={`${DETOUR_LABEL}*`}
-            nm={`${hero ? "" : "≈"}${fmt(d.distance_nm)} nm`}
-            time={d.duration_h == null ? "—" : `≈${days(d.duration_h)}`}
-            dim
-          />
+          <RouteRow swatch={DETOUR_SWATCH} name={`${DETOUR_LABEL}*`} nm={`${hero ? "" : "≈"}${fmt(d.distance_nm)} nm`} dim />
         </div>
         {heroPct !== null && shorter !== null ? (
           <div style={{ paddingBottom: 10 }}>
             <div style={{ fontSize: 24, color: color.ice300 }}>up to</div>
-            <div style={{ ...num, fontSize: 64, fontWeight: 500, color: color.accent, lineHeight: 1 }}>{heroPct} % shorter</div>
-            <div style={{ fontSize: 22, color: color.ice300, marginTop: 6 }}>with dromos: {fmt(shorter)} nm less*</div>
+            <div style={{ ...num, fontSize: 64, fontWeight: 500, color: color.accent, lineHeight: 1 }}>{heroPct} % shorter*</div>
           </div>
         ) : shorter !== null && (
           <div style={{ paddingBottom: 10 }}>
-            <div style={{ ...num, fontSize: 64, fontWeight: 500, color: color.accent, lineHeight: 1 }}>{fmt(shorter)} nm</div>
-            <div style={{ fontSize: 24, color: color.ice300, marginTop: 6 }}>shorter with dromos</div>
+            <div style={{ ...num, fontSize: 64, fontWeight: 500, color: color.accent, lineHeight: 1 }}>{fmt(shorter)} nm*</div>
+            <div style={{ fontSize: 24, color: color.ice300, marginTop: 6 }}>shorter</div>
           </div>
         )}
       </div>
       <div style={{ fontSize: 16, color: color.ice500, marginTop: 10, maxWidth: 1040, lineHeight: 1.35 }}>
-        {hero ? heroFootnote() : "* via the Panama Canal and Bering Strait, estimated at open-water speed"}
+        {hero ? heroFootnote() : "* Estimated, via Panama and the Bering Strait."}
       </div>
     </div>
   );
@@ -125,18 +115,15 @@ export const RoutesScene: React.FC<RoutesProps & { frame: number; reveal?: numbe
   const f = frame % LOOP;
   const shipAt = interpolate(f, [0, 150], [0, 1], { extrapolateRight: "clamp" });
   const shipOpacity = interpolate(f, [0, 10, 150, 170], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const date = scene.hero?.date ?? aware?.date ?? findRoute(shipClass, "naive")?.date ?? "";
   const hero = scene.hero !== null;
-  const kicker = stale
-    ? `Northwest Passage · ${CLASS_LABEL[shipClass]} · chart of ${dateLabel(stale.date)} (${stale.lag_days} days old, ${fmt(stale.coarse_km)} km)`
-    : `Northwest Passage · ${CLASS_LABEL[shipClass]} · ${hero ? "today's chart, " : ""}${dateLabel(date)}`;
+  // Headline only (spec §4): corridor, ship class, date and chart age are spoken (frame 04 shows the date).
   const title = stale
-    ? "Last week's chart: no safe passage"
+    ? "Last week's chart: no way through."
     : aware
       ? hero
-        ? "Today's chart: the passage is open"
-        : "The short way, safely"
-      : `${CLASS_LABEL[shipClass]}: only the long way round`;
+        ? "Today's chart: the passage is open."
+        : "The short way, safely."
+      : `${CLASS_LABEL[shipClass]}: only the long way round.`;
   return (
     <AbsoluteFill style={{ background: color.ocean700 }}>
       <RouteMap
@@ -152,10 +139,10 @@ export const RoutesScene: React.FC<RoutesProps & { frame: number; reveal?: numbe
         labels={reveal}
       />
       <Vignette />
-      <Title kicker={kicker} title={title} opacity={cardIn} />
+      <Title title={title} opacity={cardIn} />
       <RouteCard aware={aware} shipClass={shipClass} chart={chart} opacity={cardIn} style={{ transform: `translateY(${(1 - cardIn) * 30}px)` }} />
       <Legend risk={shipClass} opacity={cardIn} />
-      <DataTag text={stale ? `Ice: ${stale.credit}\n${stale.model_version} · routes: PolarRoute + IMO POLARIS` : undefined} />
+      <DataTag text={stale ? `Ice: ${stale.credit}` : undefined} />
     </AbsoluteFill>
   );
 };

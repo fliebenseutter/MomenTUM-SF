@@ -15,9 +15,12 @@ import { createRoot } from "react-dom/client";
 import { AbsoluteFill, Freeze, useCurrentFrame } from "remotion";
 import manifest from "../../player/manifest.json";
 import { clipById } from "../clips";
-import { baseMap, riskHatch } from "../lib/mapImage";
-import { scene } from "../lib/scene";
-import { FPS, H, W } from "../lib/theme";
+import { polarisBitmap, radarBitmaps, seaBitmap, seaFadeBitmap } from "../frames/intro/Frame03bLayers";
+import { logoUrl } from "../lib/ChalkLogo";
+import { baseMap, modelOutline, riskHatch } from "../lib/mapImage";
+import { hasModel, scene } from "../lib/scene";
+import { color, FPS, H, W } from "../lib/theme";
+import { grainBitmap } from "../lib/ui";
 
 type DeckFrame = { id: string; title: string; loop: string; trans?: string; once: boolean };
 
@@ -282,8 +285,8 @@ const Deck: React.FC = () => {
   );
 };
 
-// The map layers are PNG data URLs built on first use (≈0.3 s each at 3840×2160): build and decode them
-// before the deck starts, so no frame waits for them.
+// Static artwork is cached bitmaps built on first use (≈0.3 s each at 3840×2160; lib/bitmap.ts): build and
+// decode all of it before the deck starts, so no frame waits for a bitmap.
 const warmImages = async () => {
   const urls = [baseMap(), ...(["PC7", "none"] as const).flatMap((c) => [riskHatch(c, 1), riskHatch(c, 2)])];
   // Hero scenes: the conventional ship's week-old chart (frame 05b) has its own base map and hatch.
@@ -291,6 +294,8 @@ const warmImages = async () => {
     const c = scene.hero?.ship_class ?? "PC7";
     urls.push(baseMap("stale"), riskHatch(c, 1, "stale"), riskHatch(c, 2, "stale"));
   }
+  if (hasModel()) urls.push(modelOutline());
+  urls.push(grainBitmap(), ...radarBitmaps(), polarisBitmap(), seaBitmap(), seaFadeBitmap(), logoUrl(color.text));
   await Promise.all(
     urls.map((u) => {
       const img = new Image();

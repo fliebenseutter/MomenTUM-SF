@@ -4,7 +4,7 @@
 // `phase` (live deck only): the outgoing loop's frame when → was pressed, so a transition can start mid-loop.
 import React from "react";
 import { AbsoluteFill, Easing, Freeze, interpolate, useCurrentFrame } from "remotion";
-import { color, FPS, H, W } from "../../lib/theme";
+import { color, FPS, H, W, backdrop } from "../../lib/theme";
 import { Grain, Wordmark } from "../../lib/ui";
 import { Frame04Map } from "../Frame04Map";
 import { rng, Satellite } from "./art";
@@ -91,7 +91,7 @@ export const Trans01to02: React.FC<{ phase?: number }> = ({ phase = 0 }) => {
   const t1 = ((frame + phase) % LOOP_01) / LOOP_01;
   const t2 = nextPhase(frame, T_01_02, LOOP_02);
   return (
-    <AbsoluteFill style={{ background: color.ocean900 }}>
+    <AbsoluteFill style={{ background: backdrop }}>
       {u < CUT ? (
         <ShipScene t={t1} wm={false} zoom={zoom} reach={s1 < 1 ? 6000 : 0} />
       ) : (
@@ -142,7 +142,7 @@ export const Trans02to03: React.FC<{ phase?: number }> = ({ phase = 0 }) => {
   const t2 = ((frame + phase) % LOOP_02) / LOOP_02;
   const t3 = nextPhase(frame, T_02_03, LOOP_03);
   return (
-    <AbsoluteFill style={{ background: color.ocean900 }}>
+    <AbsoluteFill style={{ background: backdrop }}>
       <SatelliteScene t={t2} cam={cam} wm={false} text={1 - seg(u, 0, 0.14)} pings={1 - seg(u, 0, 0.06)} sat={{ ...S, opacity: 0 }} />
       {radius > 0 && (
         <AbsoluteFill style={{ clipPath: `circle(${radius.toFixed(1)}px at ${REVEAL[0]}px ${REVEAL[1]}px)` }}>
@@ -182,7 +182,7 @@ export const Trans03to03b: React.FC<{ phase?: number }> = ({ phase = 0 }) => {
   const t3 = ((frame + phase) % LOOP_03) / LOOP_03;
   const t3b = nextPhase(frame, T_03_03B, ONCE_03B); // reaches 0 = frame 0 of the one-shot 03b clip
   return (
-    <AbsoluteFill style={{ background: color.ocean900 }}>
+    <AbsoluteFill style={{ background: backdrop }}>
       {/* not mounted on the first frame: a 3D layer anywhere on the page changes how Chrome draws text */}
       {u > 0 && <LayersScene t={t3b} cam={cam} z={z} sea={seg(u, 0.1, 0.55)} sheets={seg(u, 0.3, 0.6)} wm={false} text={seg(u, 0.8, 1)} />}
       {/* frame 03 squashes onto its waterline and slides up out of view, as the camera tips forward */}
@@ -216,7 +216,7 @@ export const Trans03bto04: React.FC = () => {
   // starts from 03b's held last frame: all layers on, false ice gone, sheets at rest
   const t3b = (ONCE_03B - 1) / ONCE_03B;
   return (
-    <AbsoluteFill style={{ background: color.ocean900 }}>
+    <AbsoluteFill style={{ background: backdrop }}>
       {u < 1 && (
         <LayersScene
           t={t3b}

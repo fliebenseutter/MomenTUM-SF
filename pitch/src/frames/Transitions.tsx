@@ -3,7 +3,7 @@
 import React from "react";
 import { AbsoluteFill, Easing, Img, interpolate, useCurrentFrame } from "remotion";
 import { baseMap, MAP_IMG, modelOutline } from "../lib/mapImage";
-import { color, H, LOOP, TRANS, W } from "../lib/theme";
+import { color, H, LOOP, TRANS, W, backdrop } from "../lib/theme";
 import { DataTag, Grain, Title, Vignette, Wordmark } from "../lib/ui";
 import { ChalkCaption, ShipColumn, Tiles } from "./Frame04bChalk";
 import { Legend, ShipPulse, dateLabel } from "./Frame04Map";
@@ -22,7 +22,7 @@ export const Trans04to04b: React.FC = () => {
   const frame = useCurrentFrame(); // the pulse keeps frame 04's loop phase while it fades
   const start = startPoint() ?? [-66, 74];
   return (
-    <AbsoluteFill style={{ background: color.ocean900 }}>
+    <AbsoluteFill style={{ background: backdrop }}>
       {/* faded-out layers unmount, so the last frame has the same layers as loop 04b frame 0 */}
       {t < 1 && <Img src={baseMap()} style={{ ...MAP_IMG, opacity: 1 - t }} />}
       {t > 0 && <Tiles s={t} />}
@@ -36,7 +36,8 @@ export const Trans04to04b: React.FC = () => {
       {t < 1 && (
         <AbsoluteFill style={{ opacity: 1 - t }}>
           <Vignette />
-          <Title kicker={`Northwest Passage · ${dateLabel(scene.routes[0]?.date ?? "")}`} title="Where the ice is" />
+          {/* gone by mid-way, before 04b's headline fades in (spec §6: never two headlines at once) */}
+          <Title kicker={`Northwest Passage · ${dateLabel(scene.routes[0]?.date ?? "")}`} title="Where the ice is" opacity={Math.max(0, 1 - 2 * t) / Math.max(1e-3, 1 - t)} />
           <Legend model />
           <DataTag />
         </AbsoluteFill>
@@ -55,7 +56,7 @@ export const Trans04bto05: React.FC<RoutesProps> = ({ shipClass }) => {
   const merge = interpolate(t, [0, 0.55], [1, 0], clamp);
   const draw = interpolate(t, [0.45, 1], [0, 1], clamp);
   return (
-    <AbsoluteFill style={{ background: color.ocean900 }}>
+    <AbsoluteFill style={{ background: backdrop }}>
       {/* tiles land on the zoomed route view of frame 05 */}
       <div style={{ position: "absolute", left: 0, top: 0, width: W, height: H, transformOrigin: "0 0", transform: viewCss(1), opacity: 1 - merge }}>
         <Img src={baseMap()} style={MAP_IMG} />
@@ -81,10 +82,11 @@ export const Trans04bto05: React.FC<RoutesProps> = ({ shipClass }) => {
 export const Trans05to05b: React.FC<{ from: RoutesProps; to: RoutesProps }> = ({ from, to }) => {
   const t = useT();
   return (
-    <AbsoluteFill style={{ background: color.ocean900 }}>
-      <RoutesScene {...from} frame={0} />
+    <AbsoluteFill style={{ background: backdrop }}>
+      {/* headline and card hand over at mid-way instead of overlapping (spec §6); maps cross-fade fully */}
+      <RoutesScene {...from} frame={0} cardIn={Math.max(0, 1 - 2 * t)} />
       <AbsoluteFill style={{ opacity: t }}>
-        <RoutesScene {...to} frame={0} />
+        <RoutesScene {...to} frame={0} cardIn={Math.max(0, 2 * t - 1) / Math.max(t, 1e-3)} />
       </AbsoluteFill>
       <Wordmark />
       <Grain />
@@ -96,9 +98,9 @@ export const Trans05to05b: React.FC<{ from: RoutesProps; to: RoutesProps }> = ({
 export const Trans05to06: React.FC<CostProps & { from: RoutesProps }> = ({ from, ...props }) => {
   const t = useT();
   return (
-    <AbsoluteFill style={{ background: color.ocean900 }}>
+    <AbsoluteFill style={{ background: backdrop }}>
       <AbsoluteFill style={{ opacity: 1 - t, transform: `scale(${1 - 0.12 * t})`, filter: `blur(${(t * 6).toFixed(1)}px)` }}>
-        <RoutesScene {...from} frame={0} />
+        <RoutesScene {...from} frame={0} cardIn={Math.max(0, 1 - 2 * t) / Math.max(1 - t, 1e-3)} />
       </AbsoluteFill>
       <AbsoluteFill style={{ transform: `translateY(${(1 - t) * 40}px)` }}>
         <CostScene {...props} grow={0} opacity={t} />

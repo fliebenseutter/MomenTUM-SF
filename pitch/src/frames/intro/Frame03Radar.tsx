@@ -1,6 +1,6 @@
 import React from "react";
 import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
-import { color, font, FPS, H, W } from "../../lib/theme";
+import { color, font, FPS, H, W, backdrop, typeset } from "../../lib/theme";
 import { Grain, Wordmark } from "../../lib/ui";
 import { Satellite, Stars } from "./art";
 
@@ -212,7 +212,7 @@ const EchoMarks: React.FC<{ t: number }> = ({ t }) => {
   );
 };
 
-const label: React.CSSProperties = { position: "absolute", fontFamily: font.sans, fontWeight: 600, fontSize: 26, color: color.text };
+const label: React.CSSProperties = { position: "absolute", ...typeset.label, fontSize: 26, color: color.text };
 const sub: React.CSSProperties = { fontFamily: font.sans, fontWeight: 500, fontSize: 18, color: color.ice300, marginTop: 4 };
 
 /** Thickness band: a bracket from the ice top to the keel. Relative heights only, no numbers. */
@@ -251,7 +251,7 @@ export const RadarLabels: React.FC<{ opacity?: number }> = ({ opacity = 1 }) => 
       Bracket = typical thickness of the ice type. Radar does not measure it; it is inferred from the type.
     </div>
     <div
-      style={{ position: "absolute", left: 820, top: 96, width: 980, fontFamily: font.sans, fontWeight: 600, fontSize: 46, lineHeight: 1.18, color: color.text }}
+      style={{ position: "absolute", left: 820, top: 96, width: 980, ...typeset.display, fontSize: 46, lineHeight: 1.18, color: color.text }}
     >
       Radar sees roughness, not thickness.
     </div>
@@ -260,7 +260,7 @@ export const RadarLabels: React.FC<{ opacity?: number }> = ({ opacity = 1 }) => 
 
 /** Frame 03 picture. `sat` = false hides the satellite (the 02→03 transition draws its own, in flight). */
 export const RadarScene: React.FC<{ t: number; text?: number; sat?: boolean; beam?: number; wm?: boolean }> = ({ t, text = 1, sat = true, beam = 1, wm = true }) => (
-  <AbsoluteFill style={{ background: color.ocean900 }}>
+  <AbsoluteFill style={{ background: backdrop }}>
     <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ position: "absolute", inset: 0, overflow: "visible" }}>
       <Sky t={t} />
       <Section t={t} />

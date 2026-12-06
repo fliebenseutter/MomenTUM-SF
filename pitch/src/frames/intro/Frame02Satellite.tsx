@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 import { AbsoluteFill, Easing, interpolate, useCurrentFrame } from "remotion";
 import { LAND_FILL } from "../../lib/mapImage";
 import { findRoute, scene, type LonLat } from "../../lib/scene";
-import { color, font, FPS, H, num, W } from "../../lib/theme";
+import { color, font, FPS, H, num, W, backdrop, typeset } from "../../lib/theme";
 import { Grain, Wordmark } from "../../lib/ui";
 import { Satellite, Stars } from "./art";
 
@@ -151,8 +151,7 @@ export const SatCaption: React.FC<{ opacity?: number }> = ({ opacity = 1 }) => (
         left: 1080,
         top: 150,
         width: 720,
-        fontFamily: font.sans,
-        fontWeight: 600,
+        ...typeset.display,
         fontSize: 48,
         lineHeight: 1.18,
         color: color.text,
@@ -182,7 +181,7 @@ export const SatelliteScene: React.FC<{
   const S = sat ?? { x: SAT.x, y: SAT.y, scale: 1, opacity: 1 };
   const antenna: [number, number] = [S.x + 26 * S.scale * Math.sin(8 * D2R), S.y + drift + 26 * S.scale * Math.cos(8 * D2R)];
   return (
-    <AbsoluteFill style={{ background: color.ocean900 }}>
+    <AbsoluteFill style={{ background: backdrop }}>
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ position: "absolute", inset: 0 }}>
         <g transform={camTransform({ s: 1 + (cam.s - 1) * 0.08, f: cam.f, to: cam.f })}>
           <Stars t={t} width={W} height={GLOBE.cy - GLOBE.r + 40} />

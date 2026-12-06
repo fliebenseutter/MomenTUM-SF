@@ -3,7 +3,7 @@ import { AbsoluteFill, Img, interpolate, useCurrentFrame } from "remotion";
 import { ICE_BANDS, MAP_IMG, baseMap, modelOutline } from "../lib/mapImage";
 import { project } from "../lib/projection";
 import { hasModel, scene, startPoint, type ShipClass } from "../lib/scene";
-import { color, font, LOOP, num } from "../lib/theme";
+import { alpha, color, font, LOOP, num } from "../lib/theme";
 import { DETOUR_LABEL } from "../lib/detour";
 import { DataTag, Grain, Title, Vignette, Wordmark, wave } from "../lib/ui";
 import { Ship } from "../lib/RouteMap";
@@ -34,7 +34,7 @@ export const Legend: React.FC<{ opacity?: number; risk?: ShipClass; routes?: boo
     </div>
     {model && hasModel() && (
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
-        <span style={{ width: 18, height: 12, border: `2px solid ${color.ice100}`, background: "rgba(242,247,250,0.1)", borderRadius: 2, display: "inline-block", boxSizing: "border-box" }} />
+        <span style={{ width: 18, height: 12, border: `2px solid ${color.ice100}`, background: alpha(color.ice100, 0.1), borderRadius: 2, display: "inline-block", boxSizing: "border-box" }} />
         <span>AI model area (SAR scene) · elsewhere {bgLabel(scene.ice.background?.source)}</span>
       </div>
     )}
@@ -46,8 +46,8 @@ export const Legend: React.FC<{ opacity?: number; risk?: ShipClass; routes?: boo
             <span><span style={{ color: color.neutral400 }}>╍╍</span> {DETOUR_LABEL}</span>
           </>
         )}
-        {risk && <span><span style={{ color: color.danger }}>▨</span> {RISK_LABEL[risk].blocked}</span>}
-        {risk && RISK_LABEL[risk].elevated && <span><span style={{ color: color.danger, opacity: 0.6 }}>▧</span> {RISK_LABEL[risk].elevated}</span>}
+        {risk && <span><span style={{ color: color.dangerInk }}>▨</span> {RISK_LABEL[risk].blocked}</span>}
+        {risk && RISK_LABEL[risk].elevated && <span><span style={{ color: color.dangerInk, opacity: 0.75 }}>▧</span> {RISK_LABEL[risk].elevated}</span>}
       </div>
     )}
   </div>
