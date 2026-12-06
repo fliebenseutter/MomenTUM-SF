@@ -151,8 +151,9 @@ def export(args) -> int:
     except Exception as exc:
         print(f"FAILED export: {exc}", file=sys.stderr, flush=True)
         return 1
-    print(f"started export id={sb.id}. It runs in the background: wait until `chalk sandbox list --all` "
-          f"shows it succeeded, then: chalk volume cp chalk://ice-weights/{args.run}/grids/<file> .", flush=True)
+    print(f"started export id={sb.id}. It runs in the background: wait until "
+          f"`launch_training.py status --run {args.run}` shows it succeeded, then: "
+          f"chalk volume cp chalk://ice-weights/{args.run}/grids/<file> .", flush=True)
     return 0
 
 
@@ -162,7 +163,8 @@ def status(args) -> int:
         name = getattr(info, "name", "") or ""
         if name.startswith((f"ws-a-train-{args.run}-", f"ws-a-export-{args.run}-")):
             print(name, sb.id, getattr(info, "status", info))
-    print("logs: chalk volume cp chalk://ice-weights/<run>/<variant>/seed<k>/train.log -")
+    print("logs: chalk volume cp chalk://ice-weights/<run>/<variant>/seed<k>/train.log -  "
+          "(--one-sandbox stdout: <run>/stdout/<variant>-s<k>.out; export grids: <run>/grids/)")
     return 0
 
 
