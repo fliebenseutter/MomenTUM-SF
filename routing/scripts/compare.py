@@ -49,18 +49,22 @@ def detour(corridor: str = "nwp") -> dict:
     start, end = WAYPOINTS[corridor]
     leg1 = sr.searoute(start, BERING, units="naut")
     c1 = [list(map(float, p)) for p in leg1.geometry["coordinates"]]
+    # searoute snaps to its own network: connect the real start point to its first node explicitly.
+    lead_in = _nm(start, c1[0]) if c1[0] != start else 0.0
+    c1 = [list(start)] + c1 if lead_in else c1
     leg2 = ALASKA_LEG + [end]
     coords = c1 + leg2[1:]
     if any(abs(lon) >= 179.9 for lon, _ in coords):
         raise RuntimeError("detour crosses the antimeridian: check the waypoints")
-    nm = float(leg1.properties["length"]) + sum(_nm(leg2[i], leg2[i + 1]) for i in range(len(leg2) - 1))
+    nm = lead_in + float(leg1.properties["length"]) + sum(_nm(leg2[i], leg2[i + 1]) for i in range(len(leg2) - 1))
     r = type("R", (), {"geometry": {"type": "LineString", "coordinates": coords}})()
     hours = nm / OPEN_WATER_KN
     fuel = hours * FUEL_T_PER_H
     return {"geometry": r.geometry, "distance_nm": round(nm, 1), "duration_h": round(hours, 1),
             "fuel_t": round(fuel, 1), "co2_t": round(fuel * 3.114, 1), "min_rio": None,
             "basis": "searoute to the Bering Strait via the Panama Canal plus hand-placed offshore Alaska waypoints, "
-                     "at the same vessel's open-water speed and fuel rate (no canal fees or waiting)"}
+                     "at the same vessel's open-water speed and fuel rate (no canal fees or waiting; Alaska leg "
+                     "assumed ice-free, not checked against the ice grid)"}
 FUEL_USD_PER_T = 600.0
 DAY_RATE_USD = 25_000.0
 
@@ -82,7 +86,7 @@ def main() -> int:
     for (date, cls), plans in sorted(by_key.items()):
         d, c = plans.get("dromos"), plans.get("conventional")
         row = {"date": date, "ship_class": cls,
-               "dromos": d and {k: d.get(k) for k in ("distance_nm", "duration_h", "fuel_t", "co2_t", "min_rio")},
+               "dromos": d and {k: d.get(k) for k in ("distance_nm", "duration_h", "fuel_t", "co2_t", "min_rio", "blocked", "blocked_nm")},
                "conventional": c and {k: c.get(k) for k in ("distance_nm", "duration_h", "fuel_t", "co2_t", "min_rio")}}
         if not c and any(date in r and cls in r and "conventional" in r for r in no_route):
             # The week-old coarse picture shows no safe passage: the conventional ship diverts around the continent.
@@ -96,6 +100,12 @@ def main() -> int:
                                             and f["properties"].get("variant") == "ice_aware"), None)
         elif not c:
             row["conventional_status"] = "missing"
+        if d and d.get("blocked"):
+            # dromos must be POLARIS-compliant to be a hero: never present a blocked dromos route as the answer.
+            row["dromos_status"] = "dromos route not compliant (blocked) - excluded from savings"
+            row.pop("_detour_geometry", None); row.pop("_dromos_geometry", None)
+            rows.append(row)
+            continue
         if d and c:
             saved = {
                 "distance_nm": round(c["distance_nm"] - d["distance_nm"], 1),
@@ -121,6 +131,8 @@ def main() -> int:
                         {"type": "Feature", "geometry": r.pop("_detour_geometry"), "properties": {"plan": "conventional", **r["conventional"]}},
                     ]}
             (CACHE / f"hero_{args.run}_{r['date']}_{r['ship_class']}.geojson").write_text(json.dumps(hero))
+        r.pop("_detour_geometry", None)  # never leak internal keys into compare_<run>.json
+        r.pop("_dromos_geometry", None)
     out = CACHE / f"compare_{args.run}.json"
     out.write_text(json.dumps({"run": args.run, "assumptions": {
         "fuel_usd_per_t": FUEL_USD_PER_T, "day_rate_usd": DAY_RATE_USD, "co2_per_t_fuel": 3.114,

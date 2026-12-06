@@ -152,7 +152,7 @@ Run r1 predates two later changes: mean-coarsened SIC (#21), and the 20-sample s
 - **dromos:** plans on **fresh satellite-derived ice** (CMEMS today; the WS A SAR model where available), variant `ice_aware`.
 - **Lead KPI:** route length. Time, fuel, CO2 and cost follow (`scripts/compare.py`; assumptions are stated in its output).
 
-**Date choice:** a scan of 13 summer dates (share of Parry Channel blocked for PC7, fresh vs conventional picture) picked 2025-08-20 (0.00 vs 0.41), 2026-08-12 (0.00 vs 0.58), 2025-08-06 (0.03 vs 0.56) and 2024-08-25 (0.00 vs 0.15).
+**Date choice:** a scan of 13 summer dates (share of Parry Channel blocked for PC7, fresh vs conventional picture) picked 2025-08-20 (0.00 vs 0.41), 2026-08-12 (0.00 vs 0.58), 2025-08-06 (0.03 vs 0.56) and 2024-08-25 (0.00 vs 0.15). On 2025-08-06 dromos also found no path, so it is not a hero date.
 
 ### CP3 results: run r2 (Chalk, PC7, Baffin Bay → Beaufort Sea)
 
@@ -160,21 +160,22 @@ On every hero date, the **conventional plan finds no safe passage** through the 
 
 | Date | Conventional (week-old, coarse) | dromos (fresh) | Distance saved |
 |---|---|---|---|
-| **2024-08-25 (hero)** | no passage → **11,442 nm** detour via Panama | **1,167 nm**, 92 h, min RIO 18, no caps | **10,275 nm (90 %)** |
-| 2025-08-20 | no passage → 11,442 nm | 1,316 nm, 504 h, min RIO −10 | 10,126 nm (89 %) |
-| 2026-08-12 | no passage → 11,442 nm | 1,203 nm, 300 h, min RIO −12 (2.4 nm in blocked cells, within the 5 nm tolerance) | 10,240 nm (90 %) |
+| **2024-08-25 (hero)** | no passage → **11,567 nm** detour via Panama | **1,167 nm**, 92 h, min RIO 18, no caps | **10,399 nm (90 %)** |
+| 2025-08-20 | no passage → 11,567 nm | 1,316 nm, 504 h, min RIO −10 | 10,250 nm (89 %) |
+| 2026-08-12 | no passage → 11,567 nm | 1,203 nm, 300 h, min RIO −12 (2.4 nm in blocked cells, within the 5 nm tolerance; label "special consideration") | 10,364 nm (90 %) |
 
 - **Detour:** `searoute` 1.6.2 to the Bering Strait (via the Panama Canal; 10,445 nm), then hand-placed offshore waypoints along northern Alaska to the end point. searoute's own last leg crossed land at the antimeridian, so it is not used.
   - Costed at the same vessel's open-water speed (12.9 kn) and fuel rate (1.14 t/h) from the PolarRoute run.
-  - Canal fees and waiting are not included *[speculation: estimate]*.
+  - Canal fees and waiting are not included, and the Alaska leg is assumed ice-free (not checked against the ice grid) *[speculation: estimate]*.
+  - The line includes the lead-in from the start point to searoute's first network node.
 - **2024-08-25 savings:**
-  - 794 h (≈33 days);
-  - 900 t fuel, 2,802 t CO2;
-  - ≈ USD 540k fuel + 827k charter, at assumed prices of 600 USD/t and 25k USD/day *[speculation: assumptions]*.
+  - 804 h (≈33 days);
+  - 911 t fuel, 2,836 t CO2;
+  - ≈ USD 546k fuel + 837k charter, at assumed prices of 600 USD/t and 25k USD/day *[speculation: assumptions]*.
 - **If the conventional ship waits instead:** it loses about 7 days until the next weekly chart, not 33. Say "up to" in the pitch, or show both.
 - **UI files:** `data/fixtures/hero_nwp_20240825_PC7.geojson` (dromos route + detour line + savings) and `data/fixtures/compare_r2.json` (all dates).
 - **Live API:** `GET /routes?run=r2`.
-- **Pitch line:** *"With last week's chart, the Northwest Passage looks closed: 11,400 nm via Panama. dromos sees it open today: 1,167 nm. 90 % shorter."*
+- **Pitch line:** *"With last week's chart, the Northwest Passage looks closed: 11,600 nm via Panama. dromos sees it open today: 1,167 nm. 90 % shorter."*
 
 ### Why the baseline is defensible (speaker notes; not shown on screen)
 Labels follow AGENTS.md: *verified* = we read the source text ourselves; *reported* = from a source we could not open in full.

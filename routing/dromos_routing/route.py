@@ -206,7 +206,6 @@ def to_feature(routes: dict, ds: xr.Dataset, layers: dict, corridor: str, ship_c
     # Densify for sampling the ice grid along the path.
     dense = np.vstack([np.linspace(coords[i], coords[i + 1], 20, endpoint=False) for i in range(len(coords) - 1)] + [coords[-1:]])
     rio_along = _sample(layers["rio"], ds, dense)
-    blk_along = _sample(layers["blocked"].astype(float), ds, dense) > 0
     dist = float(np.sum(_haversine_nm(coords[:-1, 1], coords[:-1, 0], coords[1:, 1], coords[1:, 0])))
     pr = p["properties"]
     def last(v):  # PolarRoute gives per-point arrays; total = last element. None for missing/empty.
