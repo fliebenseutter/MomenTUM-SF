@@ -24,12 +24,14 @@ Held-out AI4Arctic test set, 20 scenes. Score = mean of SIC R² and weighted SOD
 | `sar_amsr2` seed 0 / 1 / 2 | 0.891 / 0.892 / 0.891 | 0.737 / 0.731 / 0.739 | 0.814 / 0.812 / 0.815 |
 | `sar_amsr2_thermal` seed 0 | 0.884 | 0.770 | 0.827 |
 
-- **Context toggle:** adding AMSR2 gives +6 points, stable across 3 seeds. Thermal adds +1.3, mostly on SOD, from one seed only. The thermal channels are ERA5 `skt`/`t2m`, a stand-in for satellite IST.
+- **Context toggle:** adding AMSR2 gives +6 points, stable across 3 seeds. Thermal adds +1.3, mostly on SOD, from one seed only. The thermal channels are the RTT files' `skt`/`t2m` (ERA5 per the AI4Arctic manual, *reported*), a stand-in for satellite IST.
 - **Caveat:** v1 ran on the earlier trainer, which saved the best-on-test checkpoint. These scores are therefore slightly optimistic (selection on the test set). The current trainer saves the final weights and logs `final` metrics. Re-run (v2) before quoting the numbers externally.
-- **Demo grid** `ice_nwp_20180917_model.nc`: `sar_amsr2` ×3, 107 × 172 cells (73.1–77.4°N, 87.0–69.9°W). 55 % of cells are observed by the scene. Observed SIC averages 10 % (mostly open water in mid-September, with multi-year ice in the north), and the mean ensemble spread is 2.4 %.
+- **Demo grid** `ice_nwp_20180917_model.nc` (`scene_ids` attribute: `20180917T121813_cis_prep.nc`): `sar_amsr2` ×3, 107 × 172 cells (73.1–77.4°N, 87.0–69.9°W: Lancaster Sound into northern Baffin Bay). 55 % of cells are observed by the scene. Observed SIC averages 10 %, and the mean ensemble spread is 2.4 % (*verified* from the file). Most observed cells are predicted ice-free, with POLARIS 8/11 (thick FY / heavy MY) in about 2,000 cells. That those cells lie in the north is *speculation* from a quick look and has not been mapped.
 
 ```bash
 uv run python scripts/ws_a/launch_training.py export --run v1 --variant sar_amsr2 --seeds 0 1 2
+# export returns once the sandbox starts; wait until it shows "succeeded" (a few minutes), then fetch
+chalk sandbox list --all | grep ws-a-export
 chalk volume cp chalk://ice-weights/v1/grids/ice_nwp_20180917_model.nc data/fixtures/
 ```
 

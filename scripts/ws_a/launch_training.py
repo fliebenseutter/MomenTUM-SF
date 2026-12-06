@@ -147,8 +147,8 @@ def export(args) -> int:
     except Exception as exc:
         print(f"FAILED export: {exc}", file=sys.stderr, flush=True)
         return 1
-    print(f"started export id={sb.id}; fetch with: chalk volume cp "
-          f"chalk://ice-weights/{args.run}/grids/<file> .", flush=True)
+    print(f"started export id={sb.id}. It runs in the background: wait until `chalk sandbox list --all` "
+          f"shows it succeeded, then: chalk volume cp chalk://ice-weights/{args.run}/grids/<file> .", flush=True)
     return 0
 
 
