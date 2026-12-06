@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { AbsoluteFill, Img } from "remotion";
-import { DETOUR_ENTRY, DETOUR_EXIT } from "./detour";
+import { ICEFREE_WAYPOINTS } from "./detour";
 import { baseMap, MAP_IMG, riskHatch } from "./mapImage";
 import { densify, project, viewAt, viewCss, viewPoint } from "./projection";
 import type { LonLat, Route, ShipClass } from "./scene";
@@ -44,30 +44,19 @@ export type RouteMapProps = {
   /** Ship class whose POLARIS risk is hatched. */
   shipClass: ShipClass;
   aware?: Route;
-  /** Draw the ice-free detour (leaves the map towards Panama, comes back from the Bering Strait). */
+  /** Draw the ice-free route (southern passage, lib/detour.ts). */
   detour?: boolean;
   /** 0..1: how much of the dromos route is drawn (for transitions). */
   reveal?: number;
   /** 0..1 along the dromos route, or null to hide the ship. */
   shipAt?: number | null;
   shipOpacity?: number;
-  /** Marching-dash offset for the detour, in px. */
+  /** Marching-dash offset for the ice-free route, in px. */
   dashOffset?: number;
   hatch?: number;
   labels?: number;
   /** Map zoom: 0 = frame 04's full view, 1 = zoomed onto the route (frames 04b–05b). */
   zoom?: number;
-};
-
-/** Last point of a screen polyline that is still inside the frame (with a margin), walking from `from`. */
-const edgePoint = (pts: Pt[], fromEnd: boolean, margin = 70): Pt => {
-  const seq = fromEnd ? [...pts].reverse() : pts;
-  let last = seq[0]!;
-  for (const p of seq) {
-    if (p[0] < margin || p[0] > W - margin || p[1] < margin || p[1] > H - margin) break;
-    last = p;
-  }
-  return last;
 };
 
 export const RouteMap: React.FC<RouteMapProps> = ({
@@ -83,13 +72,9 @@ export const RouteMap: React.FC<RouteMapProps> = ({
   zoom = 1,
 }) => {
   const a = useMemo(() => (aware ? polyline(aware.coords) : undefined), [aware]);
-  const exit = useMemo(() => polyline(DETOUR_EXIT), []);
-  const entry = useMemo(() => polyline(DETOUR_ENTRY), []);
+  const free = useMemo(() => polyline(ICEFREE_WAYPOINTS), []);
   const ship = a && shipAt !== null ? a.at(shipAt) : undefined;
   const k = viewAt(zoom).s; // keep strokes a steady width on screen while the map zooms
-  // Detour labels sit in screen space, where each leg leaves / enters the visible frame.
-  const exitLabel = edgePoint(exit.pts.map((p) => viewPoint(zoom, p)), false, 90);
-  const entryLabel = edgePoint(entry.pts.map((p) => viewPoint(zoom, p)), true, 90);
 
   return (
     <AbsoluteFill>
@@ -98,19 +83,19 @@ export const RouteMap: React.FC<RouteMapProps> = ({
         {hatch > 0 && <Img src={riskHatch(shipClass, 1)} style={{ ...MAP_IMG, opacity: 0.35 * hatch }} />}
         {hatch > 0 && <Img src={riskHatch(shipClass, 2)} style={{ ...MAP_IMG, opacity: 0.6 * hatch }} />}
         <svg width={W} height={H} style={{ position: "absolute", inset: 0, overflow: "visible" }}>
-          {detour &&
-            [exit, entry].map((l, i) => (
-              <path
-                key={i}
-                d={l.d}
-                fill="none"
-                stroke={color.neutral400}
-                strokeWidth={4 / k}
-                strokeDasharray={`${14 / k} ${10 / k}`}
-                strokeDashoffset={dashOffset / k}
-                strokeLinecap="round"
-              />
-            ))}
+          {detour && (
+            <path
+              d={free.d}
+              fill="none"
+              stroke={color.neutral400}
+              strokeWidth={4 / k}
+              strokeDasharray={`${14 / k} ${10 / k}`}
+              strokeDashoffset={dashOffset / k}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              opacity={labels}
+            />
+          )}
           {a && (
             <path
               d={a.d}
@@ -126,12 +111,6 @@ export const RouteMap: React.FC<RouteMapProps> = ({
           {ship && <Ship p={ship.p} angle={ship.angle} size={34 / k} opacity={shipOpacity} />}
         </svg>
       </div>
-      {detour && (
-        <AbsoluteFill style={{ opacity: labels, fontFamily: font.sans, fontSize: 20, color: color.ice300 }}>
-          <div style={{ position: "absolute", left: exitLabel[0], top: exitLabel[1] - 46, whiteSpace: "nowrap", transform: "translateX(-100%)" }}>to the Panama Canal ↘</div>
-          <div style={{ position: "absolute", left: entryLabel[0], top: entryLabel[1] + 14, whiteSpace: "nowrap" }}>↖ from the Bering Strait</div>
-        </AbsoluteFill>
-      )}
     </AbsoluteFill>
   );
 };

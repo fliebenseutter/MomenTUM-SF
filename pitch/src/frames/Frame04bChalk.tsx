@@ -51,7 +51,11 @@ export const Tiles: React.FC<{ s: number; z?: number; flash?: (c: number, r: num
   const tiles: React.ReactNode[] = [];
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
+      // Each tile is laid out once at its floating size (s = 1) and moved/scaled with a transform only:
+      // no per-frame layout, radius or shadow changes, so the live deck never re-rasters the map tiles.
+      const ref = tileRect(c, r, 1, 0);
       const t = tileRect(c, r, s, z);
+      const k = t.w / ref.w;
       const fl = flash?.(c, r) ?? 0;
       const ch = chip?.(c, r) ?? 0;
       tiles.push(
@@ -59,28 +63,38 @@ export const Tiles: React.FC<{ s: number; z?: number; flash?: (c: number, r: num
           key={`${c}-${r}`}
           style={{
             position: "absolute",
-            left: t.x,
-            top: t.y,
-            width: t.w,
-            height: t.h,
-            backgroundImage: `url(${url})`,
-            backgroundSize: `${W * t.sc}px ${H * t.sc}px`,
-            backgroundPosition: `${-t.ox * t.sc}px ${-t.oy * t.sc}px`,
-            borderRadius: 6 * s,
-            boxShadow: s > 0 ? `0 ${10 * s}px ${24 * s}px rgba(0,0,0,${0.35 * s})` : undefined,
-            outline: s > 0 ? `1px solid rgba(143,179,199,${0.35 * s})` : undefined,
-            overflow: "hidden",
+            left: ref.x,
+            top: ref.y,
+            width: ref.w,
+            height: ref.h,
+            transformOrigin: "0 0",
+            transform: s === 1 ? undefined : `translate(${(t.x - ref.x).toFixed(2)}px, ${(t.y - ref.y).toFixed(2)}px) scale(${k.toFixed(5)})`,
+            willChange: "transform",
           }}
         >
-          <div style={{ position: "absolute", inset: 0, background: color.ice100, opacity: fl * 0.45 }} />
-          {s > 0.5 && (
-            <div style={{ position: "absolute", left: 8, bottom: 8, display: "flex", alignItems: "center", gap: 6, opacity: (s - 0.5) * 2 }}>
-              <span style={{ ...num, fontSize: 11, color: color.ocean900, background: color.ice300, padding: "1px 5px", borderRadius: 3 }}>GPU</span>
-              <span style={{ width: 54, height: 6, background: "rgba(11,29,46,0.6)", borderRadius: 3, overflow: "hidden" }}>
-                <span style={{ display: "block", height: "100%", width: `${ch * 100}%`, background: color.accent }} />
-              </span>
-            </div>
-          )}
+          {/* shadow and outline fade in as opacity, at fixed size */}
+          <div style={{ position: "absolute", inset: 0, boxShadow: "0 10px 24px rgba(0,0,0,0.35)", opacity: s, willChange: "opacity" }} />
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              backgroundImage: `url(${url})`,
+              backgroundSize: `${W * ref.sc}px ${H * ref.sc}px`,
+              backgroundPosition: `${-ref.ox * ref.sc}px ${-ref.oy * ref.sc}px`,
+              overflow: "hidden",
+            }}
+          >
+            <div style={{ position: "absolute", inset: 0, background: color.ice100, opacity: fl * 0.45, willChange: "opacity" }} />
+            {s > 0.5 && (
+              <div style={{ position: "absolute", left: 8, bottom: 8, display: "flex", alignItems: "center", gap: 6, opacity: (s - 0.5) * 2 }}>
+                <span style={{ ...num, fontSize: 11, color: color.ocean900, background: color.ice300, padding: "1px 5px", borderRadius: 3 }}>GPU</span>
+                <span style={{ width: 54, height: 6, background: "rgba(11,29,46,0.6)", borderRadius: 3, overflow: "hidden" }}>
+                  <span style={{ display: "block", height: "100%", width: "100%", background: color.accent, transformOrigin: "0 50%", transform: `scaleX(${ch.toFixed(4)})`, willChange: "transform" }} />
+                </span>
+              </div>
+            )}
+          </div>
+          <div style={{ position: "absolute", inset: 0, outline: "1px solid rgba(143,179,199,0.35)", opacity: s, willChange: "opacity" }} />
         </div>,
       );
     }

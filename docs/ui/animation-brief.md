@@ -13,7 +13,7 @@ Claim labels: *verified* (checked, with a link), *reported* (from a source we di
 | Text | All text, labels and numbers are rendered by **code** (Remotion overlay), never inside AI clips |
 | Frames | 8: 1 ship · 2 satellite · 3 radar cross-section · 3b context layers · 4 ice map · 4b Chalk fan-out · 5 routes · 6 cost |
 | Connection | One continuous camera move: each transition starts on frame N's rest keyframe and ends on frame N+1's rest keyframe |
-| Playback | Each frame has an **idle loop** (4–8 s, first frame = last frame) and a **transition clip**. A web player waits for the arrow key, finishes the current loop, then plays the transition |
+| Playback | Each frame has an **idle loop** (4–8 s, first frame = last frame) and a **transition clip**. A web player waits for the arrow key, finishes the current loop, then plays the transition. **As built:** the deck plays the scenes live in the browser (no videos), and → starts the transition at once |
 | Style | Flat vector illustration with a soft grain texture. Reference: Instagram account `belltakesocial`. **Unverified:** nobody on the team has confirmed its exact style; watch a few Reels and adjust §3 |
 | Palette | The dromos palette, shared with the app (§2) |
 | Type | IBM Plex Sans (labels), IBM Plex Mono with tabular figures (numbers), lowercase wordmark "dromos" in `ice-300` with "powered by chalk" in small mono `ice-500` below it, no logo mark |
@@ -236,7 +236,7 @@ top-down view, the sheet becomes a flat map of the sea ice.
 
 **Overlay (from route GeoJSON, ship class PC7):** deviation label on the bend "+<Δ distance_nm> nm". KPI card: time `duration_h`, fuel `fuel_t`, CO2 `co2_t`, min RIO `min_rio`, each naive vs dromos with Δ. If the naive route is `blocked: true`, show "naive route: blocked for PC7" instead of its KPIs.
 
-**As built (2026-12-05):** frames 4b, 5 and 5b are zoomed in on the route box (`ZOOM` in `src/lib/projection.ts`). Because no path through the corridor avoids ice on 2025-08-20 (shortest-path search on the CP1 grid, < 15 % ice), the naive route is replaced by an **ice-free detour** via the Panama Canal and the Bering Strait (`src/lib/detour.ts`, illustrative great-circle legs, ≈11,310 nm). Its time and fuel use the open-water per-nm rates of WS B's naive (ice-free) plan. The card shows dromos vs detour distance and days, and how much shorter dromos is.
+**As built (2026-12-05):** frames 4b, 5 and 5b are zoomed in on the route box (`ZOOM` in `src/lib/projection.ts`). The naive route is replaced by an **ice-free route** through the same map that detours south (Peel Sound → Franklin Strait → Queen Maud Gulf → Dease Strait → Coronation Gulf → Amundsen Gulf; `src/lib/detour.ts`, illustrative, ≈1,537 nm). It was found on the CP1 grid over cells < 15 % ice with a margin; it crosses about 13 nm of straits that the coarsened grid masks as land. Its time and fuel use the open-water per-nm rates of WS B's naive (ice-free) plan. The card sits right of the routes and shows dromos vs ice-free distance and days, and how much shorter dromos is (300 nm).
 
 **Transition 5→6 (code):** the map shrinks into the top-left corner and the KPI card grows into the cost chart.
 
@@ -252,7 +252,7 @@ top-down view, the sheet becomes a flat map of the sea ice.
 
 Bunker price and charter rate are **assumptions**: put the value, the source and the date in small text under the chart. Nobody has picked them yet; WS B or C picks and sources them. If the naive route is blocked, compare against the next feasible baseline that WS B provides, and say so.
 
-**As built (2026-12-05):** the baseline is the ice-free detour from frame 5 (estimated, marked "*"), so the frame shows "saved per voyage" = detour total − dromos total and "on a route N nm shorter". The clip plays **once** (bars grow, the saving counts up) and holds.
+**As built (2026-12-05):** the baseline is the ice-free route from frame 5 (estimated, marked "*"), so the frame shows "saved per voyage" = ice-free total − dromos total and "on a route N nm shorter". The clip plays **once** (bars grow, the saving counts up) and holds. **Open:** at open-water rates the ice-free route is cheaper than dromos, so the saving is negative; the comparison needs a decision (see `pitch/README.md`).
 
 **Loop (6 s):** the bars grow from zero, the savings number counts up (tabular figures), holds, then reverses smoothly to zero for a seamless loop. Or hold static after the first play: the player can freeze the last frame.
 

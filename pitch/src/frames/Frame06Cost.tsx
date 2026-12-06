@@ -1,6 +1,6 @@
 import React from "react";
 import { AbsoluteFill, Easing, interpolate, useCurrentFrame } from "remotion";
-import { DETOUR_NM, detourKpis } from "../lib/detour";
+import { ICEFREE_NM, iceFreeKpis } from "../lib/detour";
 import { findRoute, type ShipClass } from "../lib/scene";
 import { color, font, FPS, num } from "../lib/theme";
 import { DataTag, fmt, Grain, Title, Wordmark } from "../lib/ui";
@@ -86,7 +86,7 @@ export const ONCE_06 = 4 * FPS;
 
 export const CostScene: React.FC<CostProps & { grow: number; opacity?: number }> = ({ grow, opacity = 1, ...p }) => {
   const aware = findRoute(p.shipClass, "ice_aware");
-  const cd = voyageCost(detourKpis(p.shipClass), p);
+  const cd = voyageCost(iceFreeKpis(p.shipClass), p);
   const ca = voyageCost(aware, p);
   const max = Math.max(cd?.total ?? 0, ca?.total ?? 0, 1);
   const saved = cd && ca ? cd.total - ca.total : null;
@@ -96,7 +96,7 @@ export const CostScene: React.FC<CostProps & { grow: number; opacity?: number }>
   return (
     <AbsoluteFill style={{ opacity }}>
       <Title kicker={`Voyage cost · ${cls} · Northwest Passage`} title="What the short way saves" />
-      <Bar label="ice-free detour*" tone={color.neutral400} cost={cd} max={max} grow={grow} y={260} />
+      <Bar label="ice-free route*" tone={color.neutral400} cost={cd} max={max} grow={grow} y={260} />
       <Bar label="dromos" tone={color.accent} cost={ca} max={max} grow={grow} y={440} note="no safe route for this ship" />
       <div style={{ position: "absolute", left: 70 + BAR_X - 70, top: 590, display: "flex", gap: 28, fontFamily: font.sans, fontSize: 18, color: color.ice300 }}>
         <span><span style={{ display: "inline-block", width: 18, height: 12, background: color.ice300, marginRight: 8 }} />fuel</span>
@@ -109,12 +109,12 @@ export const CostScene: React.FC<CostProps & { grow: number; opacity?: number }>
         </div>
         {aware?.distance_nm != null && cd && (
           <div style={{ fontFamily: font.sans, fontSize: 26, color: color.ice300, opacity: grow }}>
-            on a route {fmt(DETOUR_NM - aware.distance_nm)} nm shorter
+            on a route {fmt(ICEFREE_NM - aware.distance_nm)} nm shorter
           </div>
         )}
       </div>
       <div style={{ position: "absolute", left: 70 + BAR_X - 70, top: 920, width: 1100, fontFamily: font.sans, fontSize: 17, lineHeight: 1.4, color: color.ice500 }}>
-        * Via the Panama Canal and Bering Strait: estimated at the open-water speed and fuel use of WS B&apos;s ice-free plan; canal tolls not included.
+        * Stays clear of all ice on the map via the southern passage (illustrative); time and fuel estimated at the open-water rates of WS B&apos;s ice-free plan.
       </div>
       <div style={{ position: "absolute", right: 70, bottom: 44, width: 760, textAlign: "right", ...num, fontSize: 15, color: placeholder ? color.danger : color.ice500 }}>
         Assumptions: bunker ${fmt(p.bunkerUsdPerT)}/t · charter ${fmt(p.charterUsdPerDay)}/day ·{" "}

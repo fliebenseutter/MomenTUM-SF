@@ -3,31 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>dromos · pitch player</title>
-  <!-- Plex fonts for the caption overlays. Offline at the venue? The system fallback is used. -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@500;600&display=swap" rel="stylesheet" />
+  <title>dromos · pitch deck</title>
   <link rel="stylesheet" href="player.css" />
 </head>
 <body>
-  <main id="stage" aria-live="polite">
-    <div id="videos"></div>
-    <div id="placeholder" hidden>
-      <div class="ph-id"></div>
-      <div class="ph-title"></div>
-      <div class="ph-file"></div>
-    </div>
-    <div id="overlay">
-      <div id="label" hidden></div>
-      <ul id="steps"></ul>
-      <p id="caption"></p>
-    </div>
-  </main>
-  <footer id="hud">
-    <span id="hud-frame"></span>
-    <span id="hud-state"></span>
-    <span class="keys">→ / space next · ← back · 1–9 jump · F fullscreen · H hide this</span>
-  </footer>
-  <script type="module" src="player.js"></script>
+  <div id="root"></div>
+  <!-- built by `npm run deck` from src/deck/main.tsx -->
+  <script type="module" src="deck.js"></script>
 </body>
 </html>

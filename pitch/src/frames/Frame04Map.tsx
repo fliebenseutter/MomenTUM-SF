@@ -33,7 +33,7 @@ export const Legend: React.FC<{ opacity?: number; risk?: ShipClass; routes?: boo
         {routes && (
           <>
             <span><span style={{ color: color.accent }}>━━</span> dromos</span>
-            <span><span style={{ color: color.neutral400 }}>╍╍</span> ice-free detour</span>
+            <span><span style={{ color: color.neutral400 }}>╍╍</span> ice-free route</span>
           </>
         )}
         {risk && <span><span style={{ color: color.danger }}>▨</span> {RISK_LABEL[risk].blocked}</span>}

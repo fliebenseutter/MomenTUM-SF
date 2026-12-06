@@ -3,6 +3,7 @@
 // EPSG:3413 itself uses -45°, which tilts the NWP diagonally. Pitch graphic only: the app should
 // use a real proj4 definition.
 import { scene, type LonLat } from "./scene";
+import { ICEFREE_WAYPOINTS } from "./detour";
 import { W, H } from "./theme";
 
 const D2R = Math.PI / 180;
@@ -81,8 +82,9 @@ export const GRID_BOX = (() => {
  * p maps to p * s + t.
  */
 export const ZOOM = (() => {
+  // fit the dromos route and the ice-free route (frames 05–05b draw both)
   const a = scene.routes.find((r) => r.variant === "ice_aware") ?? scene.routes[0];
-  const pts = a ? densify(a.coords, 0.25).map(project) : [[W / 2, H / 2] as [number, number]];
+  const pts = [...(a ? densify(a.coords, 0.25) : []), ...densify(ICEFREE_WAYPOINTS, 0.25)].map(project);
   const x0 = Math.min(...pts.map((p) => p[0]));
   const x1 = Math.max(...pts.map((p) => p[0]));
   const y0 = Math.min(...pts.map((p) => p[1]));

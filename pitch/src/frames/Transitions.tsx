@@ -22,18 +22,23 @@ export const Trans04to04b: React.FC = () => {
   const frame = useCurrentFrame(); // the pulse keeps frame 04's loop phase while it fades
   return (
     <AbsoluteFill style={{ background: color.ocean900 }}>
-      <Img src={baseMap()} style={{ ...MAP_IMG, opacity: 1 - t }} />
+      {/* faded-out layers unmount, so the last frame has the same layers as loop 04b frame 0 */}
+      {t < 1 && <Img src={baseMap()} style={{ ...MAP_IMG, opacity: 1 - t }} />}
       {t > 0 && <Tiles s={t} />}
-      <svg width="100%" height="100%" style={{ position: "absolute", inset: 0 }}>
-        <ShipPulse t={frame / LOOP} p={project(findRoute("PC7", "ice_aware")?.coords[0] ?? [-66, 74])} opacity={1 - Math.min(1, t * 3)} />
-        <Ship p={project(findRoute("PC7", "ice_aware")?.coords[0] ?? [-66, 74])} angle={Math.PI} opacity={1 - t * 3} />
-      </svg>
-      <AbsoluteFill style={{ opacity: 1 - t }}>
-        <Vignette />
-        <Title kicker={`Northwest Passage · ${dateLabel(scene.routes[0]?.date ?? "")}`} title="Where the ice is" />
-        <Legend />
-        <DataTag />
-      </AbsoluteFill>
+      {t < 1 / 3 && (
+        <svg width="100%" height="100%" style={{ position: "absolute", inset: 0 }}>
+          <ShipPulse t={frame / LOOP} p={project(findRoute("PC7", "ice_aware")?.coords[0] ?? [-66, 74])} opacity={1 - t * 3} />
+          <Ship p={project(findRoute("PC7", "ice_aware")?.coords[0] ?? [-66, 74])} angle={Math.PI} opacity={1 - t * 3} />
+        </svg>
+      )}
+      {t < 1 && (
+        <AbsoluteFill style={{ opacity: 1 - t }}>
+          <Vignette />
+          <Title kicker={`Northwest Passage · ${dateLabel(scene.routes[0]?.date ?? "")}`} title="Where the ice is" />
+          <Legend />
+          <DataTag />
+        </AbsoluteFill>
+      )}
       <ShipColumn opacity={t} />
       <ChalkCaption opacity={interpolate(t, [0.5, 1], [0, 1], clamp)} />
       <Wordmark />
