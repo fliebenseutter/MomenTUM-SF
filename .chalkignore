@@ -41,3 +41,6 @@ dromos/model
 AGENTS.md
 CLAUDE.md
 CONTRIBUTING.md
+# WS B: separate uv project (PolarRoute stack) and PEP 723 fixture scripts, not feature code
+routing
+scripts/fixtures
