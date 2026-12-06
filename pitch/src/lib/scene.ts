@@ -44,6 +44,8 @@ export type Scene = {
   grid: Grid;
   routes: Route[];
   land: LonLat[][];
+  /** Arctic land rings (Natural Earth 1:110m, >= 30°N) for the orbital view. */
+  globe: LonLat[][];
 };
 
 export const scene = raw as unknown as Scene;
