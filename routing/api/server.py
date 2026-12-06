@@ -51,6 +51,26 @@ def load_run(run: str) -> tuple[list[dict], list[dict]]:
     return features, no_route
 
 
+FILTERS = ("date", "ship_class", "variant", "corridor")
+
+
+def rid_fields(rid: str) -> dict:
+    """route_id = <corridor>-<class>-<variant>-<YYYY-MM-DD>: parse it so no-route records filter on exact fields."""
+    parts = str(rid).split("-", 3)
+    return dict(zip(("corridor", "ship_class", "variant", "date"), parts)) if len(parts) == 4 else {}
+
+
+def routes_response(run: str, q: dict) -> dict:
+    """GeoJSON FeatureCollection for one run, filtered by the optional query fields in FILTERS."""
+    features, no_route = load_run(run)
+
+    def keep(props: dict) -> bool:
+        return all(props.get(k) == q[k] for k in FILTERS if k in q)
+
+    return {"type": "FeatureCollection", "features": [f for f in features if keep(f["properties"])],
+            "properties": {"run": run, "no_route": [r for r in no_route if keep(rid_fields(r.get("route_id", "")))]}}
+
+
 class Handler(BaseHTTPRequestHandler):
     def _send(self, code: int, body: dict) -> None:
         data = json.dumps(body).encode()
@@ -73,20 +93,7 @@ class Handler(BaseHTTPRequestHandler):
             run = q.get("run")
             if not run or not RUN_RE.fullmatch(run):
                 return self._send(400, {"error": "query parameter 'run' is required (letters, digits, - and _), see /runs"})
-            features, no_route = load_run(run)
-
-            def keep(props: dict) -> bool:
-                return all(props.get(k) == q[k] for k in ("date", "ship_class", "variant", "corridor") if k in q)
-
-            features = [f for f in features if keep(f["properties"])]
-            # route_id = <corridor>-<class>-<variant>-<YYYY-MM-DD>: parse it and filter on exact fields
-            def rid_fields(rid: str) -> dict:
-                parts = str(rid).split("-", 3)
-                return dict(zip(("corridor", "ship_class", "variant", "date"), parts)) if len(parts) == 4 else {}
-
-            no_route = [r for r in no_route if keep(rid_fields(r.get("route_id", "")))]
-            return self._send(200, {"type": "FeatureCollection", "features": features,
-                                    "properties": {"run": run, "no_route": no_route}})
+            return self._send(200, routes_response(run, q))
         return self._send(404, {"error": "not found", "endpoints": ["/health", "/runs", "/routes?run="]})
 
     def log_message(self, fmt: str, *args) -> None:  # keep logs short

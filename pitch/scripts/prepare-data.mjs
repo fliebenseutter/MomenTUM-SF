@@ -97,6 +97,14 @@ for (const f of feature(topo, topo.objects.land).features) {
   for (const poly of polys) if (poly[0].some(inBox)) land.push(poly[0].map(([x, y]) => [+x.toFixed(3), +y.toFixed(3)]));
 }
 
+// --- Arctic land for the orbital view (frame 02): Natural Earth 1:110m, north of 30°N
+const topo110 = JSON.parse(readFileSync(path.join(root, "node_modules/world-atlas/land-110m.json"), "utf8"));
+const globe = [];
+for (const f of feature(topo110, topo110.objects.land).features) {
+  const polys = f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates;
+  for (const poly of polys) if (poly[0].some(([, y]) => y >= 30)) globe.push(poly[0].map(([x, y]) => [+x.toFixed(2), +y.toFixed(2)]));
+}
+
 const synthetic = isSynthetic(routesFc) || attr("synthetic") === "true";
 const scene = {
   source: { routes: path.basename(ROUTES), ice: path.basename(ICE) },
@@ -105,6 +113,7 @@ const scene = {
   grid,
   routes,
   land,
+  globe,
 };
 mkdirSync(path.join(root, "src/data"), { recursive: true });
 writeFileSync(path.join(root, "src/data/scene.json"), JSON.stringify(scene));

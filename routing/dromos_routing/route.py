@@ -191,18 +191,22 @@ def to_feature(routes: dict, ds: xr.Dataset, layers: dict, corridor: str, ship_c
     hours = days * 24 if days is not None else None
     # POLARIS Table 1.2 speed caps, applied after routing: in elevated-risk cells a polar-class ship may not
     # exceed its cap, so faster segments get stretched. Route choice itself does not see the caps (gap).
-    # Approximation: one sample at each segment midpoint decides whether the whole segment is capped.
+    # Approximation: each segment is sampled at `samples` points; the elevated-risk share f of the samples is the
+    # capped share of its distance and time (PolarRoute's time assumed uniform along the segment).
     # Fuel is NOT rescaled for capped segments (slower = less fuel per hour, more hours): kept as PolarRoute's value.
-    capped_nm = 0.0
+    capped_nm = None  # None: caps not applied (naive estimate, non-polar class or no per-point times)
     cap = polaris.SPEED_CAP_KN.get(ship_class)
-    tt = pr.get("traveltime")
+    tt = pr.get("traveltime")  # cumulative days at each path point
     if variant == "ice_aware" and cap and isinstance(tt, list) and len(tt) == len(coords) and hours is not None:
+        samples = 20
         seg_nm = _haversine_nm(coords[:-1, 1], coords[:-1, 0], coords[1:, 1], coords[1:, 0])
         seg_h = np.diff(np.asarray(tt, dtype=float)) * 24
-        mid = (coords[:-1] + coords[1:]) / 2
-        elev_mid = _sample(layers["elevated"].astype(float), ds, mid) > 0
-        capped_h = np.where(elev_mid, np.maximum(seg_h, seg_nm / cap), seg_h)
-        capped_nm = float(seg_nm[elev_mid].sum())
+        t = (np.arange(samples) + 0.5) / samples  # sample centres along each segment
+        pts = coords[:-1, None, :] + t[None, :, None] * (coords[1:] - coords[:-1])[:, None, :]
+        elev = _sample(layers["elevated"].astype(float), ds, pts.reshape(-1, 2)).reshape(-1, samples) > 0
+        f = elev.mean(axis=1)
+        capped_h = (1 - f) * seg_h + np.maximum(f * seg_h, f * seg_nm / cap)
+        capped_nm = float((f * seg_nm).sum())
         hours = float(capped_h.sum())
     fuel = last(pr.get("fuel"))
     blocked_route = bool(blk_along.any())
@@ -225,7 +229,7 @@ def to_feature(routes: dict, ds: xr.Dataset, layers: dict, corridor: str, ship_c
             "co2_t": None if (fuel is None or blocked_route) else round(fuel * CO2_PER_T_FUEL, 1),
             "kpi_basis": None if blocked_route else ("ice_free_estimate" if variant == "naive" else "polarroute_ice_resistance"),
             "min_rio": float(np.nanmin(rio_along)) if np.isfinite(rio_along).any() else None,
-            "speed_capped_nm": round(capped_nm, 1),  # distance sailed under POLARIS Table 1.2 speed caps
+            "speed_capped_nm": None if capped_nm is None else round(capped_nm, 1),  # distance sailed under POLARIS Table 1.2 speed caps
             "blocked": blocked_route,
             "model_version": ds.attrs.get("model_version", ""),
             "synthetic": False,

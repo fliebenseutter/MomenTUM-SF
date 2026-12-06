@@ -22,6 +22,7 @@ from datetime import datetime, timezone
 import tarfile
 import tempfile
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
 from chalkcompute import Image, Sandbox, Volume
@@ -119,17 +120,16 @@ def status(args) -> int:
     return 0
 
 
-def _as_dt(v) -> datetime:
-    """finished_at (ISO string) or FileInfo.updated_at (datetime) → aware datetime; epoch if missing."""
-    if isinstance(v, datetime):
-        return v if v.tzinfo else v.replace(tzinfo=timezone.utc)
-    if isinstance(v, str) and v:
-        try:
-            d = datetime.fromisoformat(v)
-            return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
-        except ValueError:
-            pass
-    return datetime(1970, 1, 1, tzinfo=timezone.utc)
+def record_time(rec: dict, updated_at: datetime | None) -> datetime:
+    """When a job record was written: its own `finished_at`, else the volume file's `updated_at`.
+
+    Both become timezone-aware datetimes, so records with and without `finished_at` compare correctly.
+    """
+    try:
+        ts = datetime.fromisoformat(rec["finished_at"])
+    except (KeyError, TypeError, ValueError):
+        ts = updated_at if isinstance(updated_at, datetime) else datetime.min
+    return ts if ts.tzinfo else ts.replace(tzinfo=timezone.utc)
 
 
 def collect(args) -> int:
@@ -144,7 +144,7 @@ def collect(args) -> int:
     vol = Volume(VOLUME)
     records: dict[str, tuple[datetime, dict]] = {}
     seen: set[tuple[str, str]] = set()  # (path, hash): skip identical copies across versions
-    for ver in vol.versions():
+    for ver in vol.versions():  # pages through the server cursor (limit is the page size), so all versions
         try:
             entries = vol.at_version(ver.id).listdir(args.run)
         except Exception:
@@ -160,7 +160,7 @@ def collect(args) -> int:
             seen.add(key)
             raw = snap.read_file(path)
             rec = json.loads(raw if isinstance(raw, str) else raw.decode())
-            ts = _as_dt(rec.get("finished_at")) or _as_dt(getattr(entry, "updated_at", None))
+            ts = record_time(rec, getattr(entry, "updated_at", None))
             rid = Path(path).stem
             if rid not in records or ts > records[rid][0]:
                 records[rid] = (ts, rec)
