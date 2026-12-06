@@ -145,14 +145,16 @@ const sensorTag = (opacity: number): React.CSSProperties => ({
 /**
  * Why satellites (feedback 2026-12-06): the ice data already exists, it's up in orbit, and radar sees through
  * clouds and the polar night. Altitude: Sentinel-1 flies at ≈693 km, so "700 km" (*reported*, ESA mission facts,
- * not re-checked this session). The feedback said "500 km"; that is below Sentinel-1's orbit. Sensor names are generic on purpose.
+ * not re-checked this session). Thermal sensors in polar orbit fly 705 to 814 km (MODIS, Sentinel-3 SLSTR), so 700 km is right to one significant figure for both (feedback round 2: keep 700). Sensor names are generic on purpose.
  */
 export const SatCaption: React.FC<{ opacity?: number }> = ({ opacity = 1 }) => (
   <>
-    <div style={{ ...sensorTag(opacity), left: SAT.x - 110, top: SAT.y + 78 }}>Sensor 1 · SAR</div>
-    <div style={{ ...sensorTag(opacity * 0.9), left: SAT2.x - 60, top: SAT2.y + 44, fontSize: 16 }}>Sensor 2 · Thermal infrared</div>
+    <div style={{ ...sensorTag(opacity), left: SAT.x - 110, top: SAT.y + 78 }}>Sensor 1 - SAR</div>
+    <div style={{ ...sensorTag(opacity * 0.9), left: SAT2.x - 60, top: SAT2.y + 44, fontSize: 16 }}>Sensor 2 - Thermal</div>
     <div style={{ position: "absolute", left: 1080, top: 150, width: 740, opacity }}>
-      <div style={{ ...typeset.display, fontSize: 48, lineHeight: 1.18, color: color.text }}>The ice data already exists, 700{" "}km up.</div>
+      <div style={{ ...typeset.display, fontSize: 48, lineHeight: 1.18, color: color.text }}>The ice data already exists,
+        <br />
+        700{" "}km up.</div>
       <div style={{ ...typeset.label, fontSize: 30, lineHeight: 1.3, color: color.ice300, marginTop: 18 }}>Day and night. Through clouds.</div>
     </div>
   </>
@@ -175,6 +177,7 @@ export const SatelliteScene: React.FC<{
   const dot = camPoint(cam, SHIP_DOT);
   const S = sat ?? { x: SAT.x, y: SAT.y, scale: 1, opacity: 1 };
   const antenna: [number, number] = [S.x + 26 * S.scale * Math.sin(8 * D2R), S.y + drift + 26 * S.scale * Math.cos(8 * D2R)];
+  const antenna2: [number, number] = [SAT2.x + 26 * SAT2.scale * Math.sin(8 * D2R), SAT2.y - drift * 0.5 + 26 * SAT2.scale * Math.cos(8 * D2R)];
   return (
     <AbsoluteFill style={{ background: backdrop }}>
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ position: "absolute", inset: 0 }}>
@@ -191,6 +194,10 @@ export const SatelliteScene: React.FC<{
         </g>
         <g opacity={pings}>
           <Pings t={t} from={antenna} to={dot} />
+        </g>
+        {/* sensor 2 pings the same ship point with the same animation (feedback round 2) */}
+        <g opacity={pings * text}>
+          <Pings t={t} from={antenna2} to={dot} />
         </g>
         <g opacity={S.opacity ?? 1}>
           <Satellite x={S.x} y={S.y + drift} scale={S.scale} glint={0.5 + 0.5 * Math.sin(2 * Math.PI * t)} />

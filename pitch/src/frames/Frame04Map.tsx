@@ -3,7 +3,7 @@ import { AbsoluteFill, Img, interpolate, useCurrentFrame } from "remotion";
 import { ICE_BANDS, MAP_IMG, baseMap, modelOutline } from "../lib/mapImage";
 import { project } from "../lib/projection";
 import { findRoute, hasModel, scene, startPoint, type LonLat, type ShipClass } from "../lib/scene";
-import { alpha, color, font, LOOP, num, typeset } from "../lib/theme";
+import { alpha, color, font, LOOP, num } from "../lib/theme";
 import { DETOUR_LABEL } from "../lib/detour";
 import { DataTag, Grain, Title, Vignette, Wordmark, wave } from "../lib/ui";
 import { Ship } from "../lib/RouteMap";
@@ -35,7 +35,7 @@ export const Legend: React.FC<{ opacity?: number; risk?: ShipClass; routes?: boo
     {model && hasModel() && (
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
         <span style={{ width: 18, height: 12, border: `2px solid ${color.ice100}`, background: alpha(color.ice100, 0.1), borderRadius: 2, display: "inline-block", boxSizing: "border-box" }} />
-        <span>AI model area (SAR scene) · elsewhere {bgLabel(scene.ice.background?.source)}</span>
+        <span>AI model area (SAR scene), elsewhere {bgLabel(scene.ice.background?.source)}</span>
       </div>
     )}
     {(risk || routes) && (
@@ -93,48 +93,33 @@ export const endPoint = (): LonLat | undefined => {
 
 export const MAP_TITLE = "Get this ship across.";
 
-/** Finish flag at the destination, with a short label (screen space, frame 04's view). */
+/**
+ * Destination harbour (feedback round 2: the flag must stand on land, at a port on the coast). Tuktoyaktuk, NWT,
+ * 69.44 N, 133.03 W: the nearest harbour to where the hero route leaves the ice in the Beaufort Sea (*reported*,
+ * coordinates from public gazetteers). The route itself still ends at sea; the flag marks the port it heads for.
+ */
+export const HARBOUR: LonLat = [-133.03, 69.44];
+
+/** Finish flag on the harbour (screen space, frame 04's view). No label: the flag says it. */
 export const Destination: React.FC<{ opacity?: number }> = ({ opacity = 1 }) => {
-  const end = endPoint();
-  if (!end) return null;
-  const [x, y] = project(end);
-  const left = x < 260;
+  const [x, y] = project(HARBOUR);
   return (
-    <>
-      <svg width="100%" height="100%" style={{ position: "absolute", inset: 0, opacity }}>
-        <circle cx={x} cy={y} r={9} fill={color.ocean900} stroke={color.ice100} strokeWidth={2.5} />
-        <line x1={x} y1={y} x2={x} y2={y - 56} stroke={color.ice100} strokeWidth={3} strokeLinecap="round" />
-        {/* chequered finish flag */}
-        <g transform={`translate(${x},${y - 56})`}>
-          <rect x={0} y={0} width={36} height={24} fill={color.ice100} />
-          {[0, 1, 2].map((c) => [0, 1].map((r) => ((c + r) % 2 === 0 ? <rect key={`${c}${r}`} x={c * 12} y={r * 12} width={12} height={12} fill={color.ocean900} /> : null)))}
-        </g>
-      </svg>
-      <div
-        style={{
-          position: "absolute",
-          left: left ? x + 50 : x - 14,
-          top: y + 18,
-          transform: left ? undefined : "translateX(-100%)",
-          ...typeset.label,
-          fontSize: 24,
-          color: color.ice100,
-          whiteSpace: "nowrap",
-          opacity,
-        }}
-      >
-        Destination
-      </div>
-    </>
+    <svg width="100%" height="100%" style={{ position: "absolute", inset: 0, opacity }}>
+      <circle cx={x} cy={y} r={9} fill={color.ocean900} stroke={color.ice100} strokeWidth={2.5} />
+      <line x1={x} y1={y} x2={x} y2={y - 56} stroke={color.ice100} strokeWidth={3} strokeLinecap="round" />
+      {/* chequered finish flag */}
+      <g transform={`translate(${x},${y - 56})`}>
+        <rect x={0} y={0} width={36} height={24} fill={color.ice100} />
+        {[0, 1, 2].map((c) => [0, 1].map((r) => ((c + r) % 2 === 0 ? <rect key={`${c}${r}`} x={c * 12} y={r * 12} width={12} height={12} fill={color.ocean900} /> : null)))}
+      </g>
+    </svg>
   );
 };
-
 export const Frame04Map: React.FC = () => {
   const frame = useCurrentFrame();
   const t = frame / LOOP;
   const start = startPoint() ?? [-66, 74];
   const [sx, sy] = project(start);
-  const date = scene.routes[0]?.date ?? "";
 
   return (
     <AbsoluteFill style={{ background: color.ocean700 }}>
@@ -145,7 +130,7 @@ export const Frame04Map: React.FC = () => {
       </svg>
       <Vignette />
       <Destination />
-      <Title kicker={`Northwest Passage · ${dateLabel(date)}`} title={MAP_TITLE} />
+      <Title title={MAP_TITLE} />
       <Wordmark />
       <Legend model />
       <DataTag />

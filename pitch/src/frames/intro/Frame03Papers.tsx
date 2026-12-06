@@ -20,7 +20,9 @@ import { Satellite } from "./art";
 
 export type PapersVariant = "a" | "b" | "c" | "d";
 export const PAPER_VARIANTS: PapersVariant[] = ["a", "b", "c", "d"];
-export const ONCE_03P = Math.round(4.5 * FPS);
+/** The build (pages, arrows, chips, model) takes 4.5 s; the clip then runs on (model animating) and finally holds. */
+export const BUILD_03P = Math.round(4.5 * FPS);
+export const ONCE_03P = 45 * FPS;
 
 type Icon = "grid" | "net" | "wave" | "thermo" | "shield";
 type Paper = { venue: string; year: string; title: string; authors: string; role: string; icon: Icon };
@@ -41,7 +43,7 @@ const easeOut = Easing.out(Easing.cubic);
 const PaperPage: React.FC<{ p: Paper }> = ({ p }) => (
   <div style={{ width: PAGE.w, height: PAGE.h, background: color.ice100, borderRadius: 3, padding: "16px 16px", boxSizing: "border-box", overflow: "hidden" }}>
     <div style={{ ...num, fontSize: 10, letterSpacing: 1, textTransform: "uppercase", color: color.ocean500 }}>
-      {p.venue} · {p.year}
+      {p.venue}, {p.year}
     </div>
     <div style={{ height: 1, background: color.ice300, margin: "8px 0 10px" }} />
     <div style={{ fontFamily: font.sans, fontWeight: 500, fontSize: 17, lineHeight: 1.2, color: color.ocean900, letterSpacing: "-0.01em" }}>{p.title}</div>
@@ -115,31 +117,104 @@ const Chip: React.FC<{ x: number; y: number; icon: Icon; label: string; k: numbe
   </div>
 );
 
-/** The fusion model: one lime ring (the frame's lime focal point), its name, and "trained on Chalk". */
-const Blob: React.FC<{ x: number; y: number; r: number; k: number }> = ({ x, y, r, k }) => (
+// ------------------------------------------------------------------------------------- the model at work
+// Feedback round 2: the circle shows the algorithm working instead of text. An ASCII field fills the circle: raw
+// input (flickering 0/1 noise) below a lime scan line, the fused ice field (a stable character ramp) above it. The
+// scan sweeps top to bottom every SCAN frames, forever, so the frame never looks frozen. Illustrative, no data.
+
+const RAMP = " .:-=+*#%@";
+const SCAN = Math.round(2.6 * FPS);
+const hash = (a: number, b: number, c: number) => {
+  const s = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453;
+  return s - Math.floor(s);
+};
+
+/** Three aligned text layers (noise, fused field, scan band): one colour each, spaces where a layer is empty. */
+const asciiLayers = (r: number, f: number) => {
+  const fs = r > 140 ? 13 : 12;
+  const cw = fs * 0.6; // monospace advance
+  const lh = fs * 1.12;
+  const cols = Math.floor((2 * r) / cw);
+  const rows = Math.floor((2 * r) / lh);
+  const scanY = ((f % SCAN) / SCAN) * 2.3 - 1.15; // -1.15 … 1.15, a little past both edges
+  const tick = Math.floor(f / 3); // noise changes every 3 frames
+  const drift = f / (8 * FPS);
+  const out = { noise: [] as string[], field: [] as string[], scan: [] as string[], fs, lh };
+  for (let i = 0; i < rows; i++) {
+    let n = "", fd = "", sc = "";
+    const py = (i + 0.5) * lh - r;
+    const y = py / r;
+    for (let j = 0; j < cols; j++) {
+      const px = (j + 0.5) * cw - r;
+      const x = px / r;
+      if (Math.hypot(px, py) > r - 14) {
+        n += " "; fd += " "; sc += " ";
+        continue;
+      }
+      if (Math.abs(y - scanY) < 0.06) {
+        n += " "; fd += " "; sc += hash(i, j, tick) > 0.5 ? "#" : "=";
+      } else if (y < scanY) {
+        const v = 0.5 + 0.3 * Math.sin(2.1 * x + 1.3 * y + 0.6 + drift * 6.28) + 0.22 * Math.sin(4.7 * x - 3.1 * y + 1.7);
+        n += " "; sc += " "; fd += RAMP[Math.max(0, Math.min(RAMP.length - 1, Math.floor(v * RAMP.length)))];
+      } else {
+        fd += " "; sc += " "; n += hash(i, j, tick) > 0.55 ? (hash(j, i, tick) > 0.5 ? "1" : "0") : " ";
+      }
+    }
+    out.noise.push(n); out.field.push(fd); out.scan.push(sc);
+  }
+  return out;
+};
+
+/** The fusion model: one lime ring (the frame's lime focal point) filled with the ASCII model at work. */
+const Blob: React.FC<{ x: number; y: number; r: number; k: number; f: number }> = ({ x, y, r, k, f }) => {
+  const L = asciiLayers(r, f);
+  const pre = (lines: string[], fill: string, o = 1): React.ReactNode => (
+    <pre style={{ position: "absolute", left: 0, top: (2 * r - lines.length * L.lh) / 2, width: 2 * r, margin: 0, textAlign: "center", fontFamily: font.mono, fontSize: L.fs, lineHeight: `${L.lh}px`, color: fill, opacity: o }}>
+      {lines.join("\n")}
+    </pre>
+  );
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: x - r,
+        top: y - r,
+        width: 2 * r,
+        height: 2 * r,
+        borderRadius: "50%",
+        background: color.ocean900,
+        border: `3px solid ${color.accent}`,
+        boxSizing: "border-box",
+        overflow: "hidden",
+        opacity: k,
+        transform: `scale(${(0.85 + 0.15 * k).toFixed(3)})`,
+      }}
+    >
+      <div style={{ position: "absolute", left: -3, top: -3, width: 2 * r, height: 2 * r }}>
+        {pre(L.noise, color.ice500, 0.7)}
+        {pre(L.field, color.ice300)}
+        {pre(L.scan, color.accent)}
+      </div>
+    </div>
+  );
+};
+
+/** The model's name, outside the circle (feedback round 2): "dromos fusion model", small "trained on Chalk". */
+const BlobLabel: React.FC<{ x: number; y: number; r: number; k: number; side: "below" | "right" }> = ({ x, y, r, k, side }) => (
   <div
     style={{
       position: "absolute",
-      left: x - r,
-      top: y - r,
-      width: 2 * r,
-      height: 2 * r,
-      borderRadius: "50%",
-      background: color.ocean700,
-      border: `3px solid ${color.accent}`,
-      boxSizing: "border-box",
+      ...(side === "below" ? { left: x - 300, width: 600, top: y + r + 18, alignItems: "center" } : { left: x + r + 28, top: y - 44, alignItems: "flex-start" }),
       display: "flex",
       flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "center",
       opacity: k,
-      transform: `scale(${(0.85 + 0.15 * k).toFixed(3)})`,
     }}
   >
-    <div style={{ ...typeset.label, fontSize: r > 140 ? 40 : 34, color: color.text, letterSpacing: "-0.04em" }}>dromos</div>
-    <div style={{ ...typeset.label, fontSize: r > 140 ? 26 : 22, color: color.ice300, marginTop: 4 }}>fusion model</div>
-    <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 16 }}>
-      <span style={{ ...typeset.eyebrow, fontSize: 13, color: color.ice500 }}>trained on</span>
+    <div style={{ ...typeset.label, fontSize: 34, color: color.text, letterSpacing: "-0.03em", whiteSpace: "nowrap" }}>
+      <span style={{ color: color.accent }}>dromos</span> fusion model
+    </div>
+    <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 8 }}>
+      <span style={{ ...typeset.eyebrow, fontSize: 14, color: color.ice500 }}>trained on</span>
       <ChalkLogo height={20} fill={color.text} />
     </div>
   </div>
@@ -155,6 +230,8 @@ type Layout = {
   /** Optional fixed chip position: the arrow runs card → chip → model, so chips don't bunch up near the model. */
   via?: { at: (c: Card, i: number) => Pt; axis: "h" | "v" };
   sats?: boolean;
+  /** Where the model's name sits: under the circle, or to its right where chips are below it (d). */
+  label?: "below" | "right";
 };
 
 const toward = (b: { x: number; y: number; r: number }, a: Pt): Pt => {
@@ -162,13 +239,24 @@ const toward = (b: { x: number; y: number; r: number }, a: Pt): Pt => {
   return [b.x + ((a[0] - b.x) / d) * (b.r + 6), b.y + ((a[1] - b.y) / d) * (b.r + 6)];
 };
 
+const BLOB_A = { x: 960, y: 790, r: 150 };
+
 const LAYOUTS: Record<PapersVariant, Layout> = {
   // a: the five first pages in a row, arrows curve down into the model
   a: {
     cards: PAPERS.map((_, i) => ({ cx: 260 + i * 350, cy: 190 + (PAGE.h * 0.85) / 2, s: 0.85, rot: 0 })),
-    blob: { x: 960, y: 815, r: 150 },
+    blob: BLOB_A,
     from: (c) => [c.cx, c.cy + (PAGE.h * c.s) / 2 + 4],
     bend: (a, b) => [[a[0], a[1] + 150], [b[0] + (a[0] - b[0]) * 0.35, b[1] - 170]],
+    // feedback round 2: each chip sits half-way between its page and the model's edge (was crammed near the model)
+    via: {
+      at: (c) => {
+        const a: Pt = [c.cx, c.cy + (PAGE.h * c.s) / 2 + 4];
+        const e = toward(BLOB_A, a);
+        return [a[0] + (e[0] - a[0]) * 0.5, a[1] + (e[1] - a[1]) * 0.5];
+      },
+      axis: "v",
+    },
   },
   // b: pages fanned like a hand of cards on the left, arrows sweep right
   b: {
@@ -199,6 +287,7 @@ const LAYOUTS: Record<PapersVariant, Layout> = {
     bend: (a, b) => [[a[0], a[1] - 60], [b[0] + (a[0] - b[0]) * 0.3, b[1] + 120]],
     via: { at: (c) => [c.cx, 650], axis: "v" },
     sats: true,
+    label: "right",
   },
 };
 
@@ -232,7 +321,7 @@ export const PapersScene: React.FC<{ variant: PapersVariant; f: number }> = ({ v
   });
   const satPos = [
     { x: 560, y: 230, s: 0.55, label: "SAR" },
-    { x: 1300, y: 260, s: 0.4, label: "Thermal IR" }, // below the demo timers' corner
+    { x: 1300, y: 260, s: 0.4, label: "Thermal" }, // below the demo timers' corner
   ];
   return (
     <AbsoluteFill style={{ background: backdrop }}>
@@ -287,7 +376,8 @@ export const PapersScene: React.FC<{ variant: PapersVariant; f: number }> = ({ v
       {arrows.map((r, i) => (
         <Chip key={i} x={r.mid[0]} y={r.mid[1]} icon={PAPERS[i]!.icon} label={PAPERS[i]!.role} k={interpolate(f, [62 + i * 6, 74 + i * 6], [0, 1], { ...clamp, easing: easeOut })} />
       ))}
-      <Blob x={L.blob.x} y={L.blob.y} r={L.blob.r} k={blobIn} />
+      <Blob x={L.blob.x} y={L.blob.y} r={L.blob.r} k={blobIn} f={f} />
+      <BlobLabel x={L.blob.x} y={L.blob.y} r={L.blob.r} k={blobIn} side={L.label ?? "below"} />
       <Title title="Five papers. One fusion model." />
       <Wordmark />
     </AbsoluteFill>

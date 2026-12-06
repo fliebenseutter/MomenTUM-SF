@@ -6,7 +6,7 @@ import { baseMap, MAP_IMG, modelOutline } from "../lib/mapImage";
 import { color, H, LOOP, TRANS, W, backdrop } from "../lib/theme";
 import { DataTag, Grain, Title, Vignette, Wordmark } from "../lib/ui";
 import { ChalkCaption, ShipColumn, Tiles } from "./Frame04bChalk";
-import { Destination, Legend, MAP_TITLE, ShipPulse, dateLabel } from "./Frame04Map";
+import { Destination, Legend, MAP_TITLE, ShipPulse } from "./Frame04Map";
 import { Ship } from "../lib/RouteMap";
 import { project, viewCss } from "../lib/projection";
 import { hasModel, scene, startPoint } from "../lib/scene";
@@ -38,7 +38,7 @@ export const Trans04to04b: React.FC = () => {
           <Vignette />
           {/* gone by mid-way, before 04b's headline fades in (spec §6: never two headlines at once) */}
           <Destination opacity={Math.max(0, 1 - 3 * t) / Math.max(1e-3, 1 - t)} />
-          <Title kicker={`Northwest Passage · ${dateLabel(scene.routes[0]?.date ?? "")}`} title={MAP_TITLE} opacity={Math.max(0, 1 - 2 * t) / Math.max(1e-3, 1 - t)} />
+          <Title title={MAP_TITLE} opacity={Math.max(0, 1 - 2 * t) / Math.max(1e-3, 1 - t)} />
           <Legend model />
           <DataTag />
         </AbsoluteFill>

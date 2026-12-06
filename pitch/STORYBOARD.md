@@ -25,7 +25,29 @@ Signed off by rhat27 on 2026-12-06. This file says what the audience sees and wh
 | Demo | What does the working example prove? | 04 → 05 → live API call → 06, all on the real hero route |
 | Chalk | What real job does it do? | 04b (train on H100 → route fan-out → route API), 06 ("computed on Chalk"), live API call |
 
-## Feedback round 2026-12-06 (current deck order)
+## Feedback round 2 (current deck order)
+
+Order in `player/manifest.json`. No centre dots on screen anywhere (dash, comma or "|" instead).
+
+| # | Frame | What you see | Click |
+|---|---|---|---|
+| 1 | **00 Title** | The ship scene with the big dromos \| Chalk lockup. No headline, no number | → |
+| 2 | **01 Ship** | "The Northwest Passage." and **+44 %**: more ships entering the passage, 2013 to 2019 (Arctic Council data via Belfer Center, *reported*; no published goods value exists) | → camera rises to orbit |
+| 3 | **02 Satellites** | "The ice data already exists, / 700 km up." "Day and night. Through clouds." Sensor 1 - SAR and Sensor 2 - Thermal both ping the ship | → |
+| 4 | **03 Papers** | Five first pages → icon chips half-way down each arrow → the circle, filled with an ASCII "model at work" animation; label under it: "dromos fusion model, trained on Chalk". Layouts a–d (`?papers=`, **V**) | → |
+| 5 | **03c Context** | "More context, better ice maps." Test score: SAR 0.744 → + microwave 0.809 → + thermal (ERA5) 0.828 (*verified*, `docs/ws_a_model.md` run v2; thermal is one seed) | → |
+| 6 | **04 Live demo** | "Get this ship across." Finish flag on land at Tuktoyaktuk harbour. Flashing **Start live demo** button (or **S**) | → |
+| 7 | **04b Chalk** | Satellite data → GPU tiles → a drawn ship. 5 ice models trained in parallel, 4 h+ of training done in 50 min, H100 80 GB (*verified*). **The Chalk clock stops when the lines reach the ship** | → |
+| 8 | **05 Result** | Split frame: top, framed map with the ship sailing the route; bottom, bars to scale (weekly chart via Panama 11,567 nm* vs dromos 1,167 nm). Opens with the Chalk clock's "done" animation | → |
+| 9 | **06 Savings** | Big card: 10,399 nm saved, up to 90 % shorter*. Small cards: $1.38M* fuel and charter, 2,836 t CO₂* not emitted | → |
+| 10 | **Team** | Black-and-white photos; Fabian Frank Werner (TUM, M.Sc. Information Systems), Ferdinand Lieben-Seutter (TUM, B.Sc. Aerospace Engineering), Rupert Hatschek (TUM, B.Sc. Mechanical Engineering) | → |
+| 11 | **Final** | dromos, "The short way, safely.", repo link (full code and the fusion model computed on Chalk), "Built on Chalk at MomenTUM SF", ship behind a veil | → backups |
+| 12–15 | **Backups** | 08 polar orbit not GEO, 09 ice data pays, market (TAM $1.8B Marketintelo, SAM $965M HTF MI, SOM ≈$19M* our estimate), competitors. 07 is removed | |
+
+**Demo clocks are staged, not measured.** Two large clocks top right (frames keep x ≥ 1130 px, y 100–215 px free); no on-screen disclaimer since round 2, so the presenter must not call them a measurement. They hide after the final frame. **R** resets them.
+
+## Feedback round 2026-12-06 (superseded by round 2)
+
 
 This round replaces the frame table below; the table further down is kept for its history. Order in `player/manifest.json`:
 

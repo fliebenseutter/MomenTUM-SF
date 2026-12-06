@@ -1,5 +1,6 @@
 import React from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
+import { ChalkLogo } from "../../lib/ChalkLogo";
 import { NWP_GOODS } from "../../lib/story";
 import { color, FPS, H, num, typeset, W, backdrop } from "../../lib/theme";
 import { Grain, Title, Wordmark } from "../../lib/ui";
@@ -48,7 +49,7 @@ const Sky: React.FC = () => (
 );
 
 /** The ship in profile, bow to the right. Dark hull, one signal-orange stripe (the only accent). */
-const Ship: React.FC<{ t: number }> = ({ t }) => {
+export const CargoShip: React.FC<{ t: number }> = ({ t }) => {
   const bobY = Math.sin(2 * Math.PI * t * 3) * 3;
   const roll = Math.sin(2 * Math.PI * t * 3 + 0.8) * 0.35;
   const wave = 0.5 + 0.5 * Math.sin(2 * Math.PI * t * 6);
@@ -154,7 +155,7 @@ export const ShipScene: React.FC<{ t: number; wm?: boolean; zoom?: string; reach
         <Channel />
         <FloeLayer {...MID} t={t} width={W + reach} x0={-reach} bob={1.2} />
         <Exhaust t={t} />
-        <Ship t={t} />
+        <CargoShip t={t} />
         <FloeLayer {...NEAR} t={t} width={W + reach} x0={-reach} bob={2.5} />
       </g>
     </svg>
@@ -162,6 +163,48 @@ export const ShipScene: React.FC<{ t: number; wm?: boolean; zoom?: string; reach
     {wm && <Wordmark />}
   </AbsoluteFill>
 );
+
+// Ship phase shared by loop 00 and the 00 → 01 transition: shifted so the transition ends exactly where loop 01 begins.
+const T_00_01_ = Math.round(1.5 * FPS);
+const phase00 = (frame: number) => (((frame - T_00_01_ + 1) % LOOP_01) + LOOP_01) % LOOP_01 / LOOP_01;
+
+/** The big partner lockup of frame 00, centred in the sky above the ship (same parts as the Wordmark, ×3.5). */
+export const BigLockup: React.FC<{ opacity?: number; top?: number }> = ({ opacity = 1, top = 210 }) => (
+  <div style={{ position: "absolute", left: 0, right: 0, top, display: "flex", justifyContent: "center", alignItems: "center", gap: 56, opacity }}>
+    <div style={{ ...typeset.label, fontSize: 128, letterSpacing: "-0.04em", color: color.text, lineHeight: 1, marginTop: -24 }}>dromos</div>
+    <div style={{ width: 2, height: 110, background: color.ice500 }} />
+    <ChalkLogo height={92} fill={color.text} />
+  </div>
+);
+
+/**
+ * Frame 00 (feedback round 2): the opening frame. Same ship scene as 01, no headline, no number, just the big
+ * dromos | Chalk lockup. The small top-right wordmark is left out here because the lockup is the wordmark.
+ */
+export const Frame00Title: React.FC = () => {
+  const frame = useCurrentFrame();
+  return (
+    <AbsoluteFill>
+      <ShipScene t={phase00(frame)} text={0} wm={false} />
+      <BigLockup />
+      <Grain />
+    </AbsoluteFill>
+  );
+};
+
+/** 00 → 01: the ship keeps sailing (phase00 lands the transition's last frame on loop 01's frame 0), the lockup hands over to 01's headline and number (never both at full). */
+export const T_00_01 = T_00_01_;
+export const Trans00to01: React.FC = () => {
+  const frame = useCurrentFrame();
+  const u = Math.min(1, frame / (T_00_01 - 1));
+  return (
+    <AbsoluteFill>
+      <ShipScene t={phase00(frame)} text={Math.max(0, 2 * u - 1)} wm={u > 0.5} />
+      {u < 0.5 && <BigLockup opacity={1 - 2 * u} top={210 - 40 * u} />}
+      <Grain />
+    </AbsoluteFill>
+  );
+};
 
 export const Frame01Ship: React.FC = () => {
   const frame = useCurrentFrame();

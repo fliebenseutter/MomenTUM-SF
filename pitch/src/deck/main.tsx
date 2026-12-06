@@ -7,8 +7,8 @@
 // player, so there is no blank frame at a loop wrap or a hand-off (the cause of the flicker with <video>).
 //
 // Keys: → / space / click = next (starts the transition at once, from wherever the loop is; → again during a
-// transition jumps to its end) · ← back · 1–12 jump (two digits: 1 then 2 = slide 12) · Home / End · F fullscreen · H hide the help line.
-// URL: ?frame=<1–12> starts there · ?perf=1 runs every transition and reports frame times · ?clip=<id> loops one clip.
+// transition jumps to its end), ← back, 1–14 jump (two digits: 1 then 2 = slide 12), Home / End, F fullscreen, H hide the help line.
+// URL: ?frame=<1–14> starts there, ?perf=1 runs every transition and reports frame times, ?clip=<id> loops one clip.
 import { Player, type PlayerRef } from "@remotion/player";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -17,6 +17,7 @@ import manifest from "../../player/manifest.json";
 import { clipById, PAPERS_DEFAULT } from "../clips";
 import { PAPER_VARIANTS } from "../frames/intro/Frame03Papers";
 import { DEMO_TIMERS } from "../lib/story";
+import { CHALK_ARRIVE } from "../frames/Frame04bChalk";
 import { polarisBitmap, radarBitmaps, seaBitmap, seaFadeBitmap } from "../frames/intro/Frame03bLayers";
 import { logoUrl } from "../lib/ChalkLogo";
 import { baseMap, modelOutline, riskHatch } from "../lib/mapImage";
@@ -39,7 +40,7 @@ const FRAMES_BASE: DeckFrame[] = manifest.frames.map((f: { id: string; title: st
 
 // Frame 03 (papers) comes in layouts a–d (feedback: choose one). ?papers=<v> picks one at load, V cycles live.
 const PAPERS = PAPER_VARIANTS as readonly string[];
-const PAPER_IDS = new Set(["loop-03p", "trans-02-03p", "trans-03p-04"]);
+const PAPER_IDS = new Set(["loop-03p", "trans-02-03p", "trans-03p-03c"]);
 let papers = PAPERS.includes(new URLSearchParams(location.search).get("papers") ?? "") ? new URLSearchParams(location.search).get("papers")! : PAPERS_DEFAULT;
 const withPapers = (id: string | undefined) => (id && PAPER_IDS.has(id) ? `${id}-${papers}` : id);
 let FRAMES: DeckFrame[] = [];
@@ -48,7 +49,9 @@ const applyPapers = () => {
 };
 applyPapers();
 const DEMO_START = FRAMES.findIndex((f) => f.demo === "start");
+const DEMO_STOP = FRAMES.findIndex((f) => f.demo === "chalk-stop");
 const DEMO_DONE = FRAMES.findIndex((f) => f.demo === "chalk-done");
+const DEMO_END = FRAMES.findIndex((f) => f.demo === "end");
 
 /** Transitions that take the outgoing loop's frame as `phase` and continue it exactly (no cross-fade needed). */
 const PHASE_AWARE = new Set(["trans-01-02", "trans-02-03", "trans-03-03b"]);
@@ -152,14 +155,23 @@ const clock = (ms: number) => {
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${(s % 60).toFixed(1).padStart(4, "0")}`;
 };
 
+type Demo = { start: number | null; chalkEnd: number | null; doneAt: number | null };
+const NO_DEMO: Demo = { start: null, chalkEnd: null, doneAt: null };
+const DONE_MS = 1800; // length of the "Chalk done" animation on entering frame 05
+
 /**
  * Live-demo overlay, top right under the lockup (HTML over the player, sized in container units of #stage so it
- * scales with the slide). Frame 04 shows the start button; once started, two small clocks: Chalk (stops on frame 05)
- * and the laptop (runs to the end of the deck). Re-renders with the deck on every player frame.
+ * scales with the slide). Frame 04 shows the start button; once started, two clocks side by side, large enough for
+ * the back row (feedback round 2): Chalk (stops on 04b when the routes reach the ship) and the laptop (runs to the
+ * last main frame). Frame 05 opens with a short "done" animation on the Chalk clock. Frames keep this corner free
+ * (x ≥ 1300 px, y 100–215 px on the 1920 × 1080 slide). Re-renders with the deck on every player frame.
  */
-const DemoOverlay: React.FC<{ demo: { start: number | null; chalkEnd: number | null }; showButton: boolean; onStart: () => void }> = ({ demo, showButton, onStart }) => {
-  const box: React.CSSProperties = { position: "absolute", right: "3.65cqw", top: "5.6cqw", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "0.45cqw", fontFamily: font.mono, zIndex: 10 };
-  if (showButton)
+const DemoOverlay: React.FC<{ demo: Demo; showButton: boolean; show: boolean; onStart: () => void }> = ({ demo, showButton, show, onStart }) => {
+  const box: React.CSSProperties = { position: "absolute", right: "3.65cqw", top: "5.6cqw", display: "flex", gap: "0.8cqw", fontFamily: font.mono, zIndex: 10 };
+  const now = performance.now();
+  if (showButton) {
+    const pulse = 0.5 + 0.5 * Math.sin(now / 260);
+    const sweep = ((now / 1600) % 1) * 160 - 30; // shine sweeping across the button, in %
     return (
       <div style={box}>
         <button
@@ -167,31 +179,90 @@ const DemoOverlay: React.FC<{ demo: { start: number | null; chalkEnd: number | n
             e.stopPropagation();
             onStart();
           }}
-          style={{ fontFamily: font.mono, fontSize: "0.85cqw", letterSpacing: "0.1em", textTransform: "uppercase", color: color.badge, background: color.accent, border: "none", borderRadius: "1.05cqw", padding: "0.6cqw 1.2cqw", cursor: "pointer" }}
+          style={{
+            position: "relative",
+            overflow: "hidden",
+            fontFamily: font.sans,
+            fontWeight: 800,
+            fontSize: "1.3cqw",
+            letterSpacing: "0.06em",
+            textTransform: "uppercase",
+            color: color.badge,
+            background: `linear-gradient(100deg, ${color.accent} ${sweep - 12}%, ${color.ice100} ${sweep}%, ${color.accent} ${sweep + 12}%)`,
+            border: "none",
+            borderRadius: "2cqw",
+            padding: "0.95cqw 2cqw",
+            cursor: "pointer",
+            transform: `scale(${(1 + 0.045 * pulse).toFixed(4)})`,
+            boxShadow: `0 0 ${(0.6 + 1.6 * pulse).toFixed(2)}cqw ${alpha(color.accent, 0.35 + 0.4 * pulse)}, 0 0 0 ${(0.2 + 0.5 * pulse).toFixed(2)}cqw ${alpha(color.accent, 0.25 * (1 - pulse))}`,
+          }}
         >
           ▶ Start live demo
         </button>
       </div>
     );
-  if (!demo.start) return null;
-  const now = performance.now();
-  const row = (label: string, ms: number, done: boolean) => (
-    <div style={{ display: "flex", alignItems: "center", gap: "0.8cqw", background: alpha(color.ocean900, 0.88), border: `1px solid ${color.line}`, borderRadius: "0.32cqw", padding: "0.35cqw 0.7cqw" }}>
-      <span style={{ width: "0.5cqw", height: "0.5cqw", borderRadius: "50%", background: done ? color.text : color.ice500, opacity: done ? 1 : 0.4 + 0.6 * Math.abs(Math.sin(now / 400)) }} />
-      <span style={{ fontSize: "0.72cqw", letterSpacing: "0.1em", textTransform: "uppercase", color: color.ice300 }}>{label}</span>
-      <span style={{ fontSize: "0.95cqw", fontVariantNumeric: "tabular-nums", color: done ? color.text : color.ice300, minWidth: "4.4cqw", textAlign: "right" }}>{clock(ms)}</span>
-      <span style={{ fontSize: "0.72cqw", letterSpacing: "0.08em", textTransform: "uppercase", color: done ? color.text : color.ice500, minWidth: "4.6cqw" }}>{done ? "✓ done" : "running…"}</span>
-    </div>
-  );
+  }
+  if (!demo.start || !show) return null;
+  // done animation: 0 → 1 over DONE_MS after entering frame 05
+  const d = demo.doneAt === null ? null : Math.min(1, (now - demo.doneAt) / DONE_MS);
+  const card = (label: string, ms: number, done: boolean, celebrate: number | null) => {
+    const pop = celebrate === null ? 0 : Math.sin(Math.PI * Math.min(1, celebrate * 1.6)); // 0 → 1 → 0
+    const ring = celebrate === null ? 1 : celebrate;
+    return (
+      <div
+        style={{
+          position: "relative",
+          display: "flex",
+          flexDirection: "column",
+          gap: "0.25cqw",
+          minWidth: "13.6cqw",
+          background: alpha(color.ocean900, 0.92),
+          border: `${done ? 2 : 1}px solid ${done ? color.text : color.line}`,
+          borderRadius: "0.45cqw",
+          padding: "0.55cqw 0.9cqw 0.6cqw",
+          transform: `scale(${(1 + 0.04 * pop).toFixed(4)})`,
+          transformOrigin: "100% 0",
+          boxShadow: pop > 0 ? `0 0 ${(2.4 * pop).toFixed(2)}cqw ${alpha(color.ice100, 0.55 * pop)}` : undefined,
+        }}
+      >
+        {ring < 1 && (
+          <span style={{ position: "absolute", inset: 0, borderRadius: "0.45cqw", border: `2px solid ${color.ice100}`, transform: `scale(${(1 + 0.18 * ring).toFixed(3)})`, opacity: 1 - ring }} />
+        )}
+        <span style={{ display: "flex", alignItems: "center", gap: "0.45cqw", fontSize: "0.95cqw", letterSpacing: "0.08em", textTransform: "uppercase", color: color.ice300, whiteSpace: "nowrap" }}>
+          <span style={{ width: "0.6cqw", height: "0.6cqw", borderRadius: "50%", background: done ? color.text : color.ice500, opacity: done ? 1 : 0.4 + 0.6 * Math.abs(Math.sin(now / 400)) }} />
+          {label}
+        </span>
+        <span style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "0.8cqw" }}>
+          <span style={{ fontSize: "2.5cqw", fontWeight: 500, lineHeight: 1, fontVariantNumeric: "tabular-nums", color: done ? color.text : color.ice300 }}>{clock(ms)}</span>
+          <span
+            style={{
+              fontFamily: font.sans,
+              fontWeight: 800,
+              fontSize: "1cqw",
+              letterSpacing: "0.06em",
+              textTransform: "uppercase",
+              color: done ? color.badge : color.ice500,
+              background: done ? color.text : "transparent",
+              borderRadius: "0.3cqw",
+              padding: done ? "0.15cqw 0.45cqw" : 0,
+              transform: celebrate !== null ? `scale(${(1 + 0.12 * pop).toFixed(3)})` : undefined,
+              transformOrigin: "100% 50%",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {done ? "✓ done" : "running"}
+          </span>
+        </span>
+      </div>
+    );
+  };
   return (
     <div style={box}>
-      {row(DEMO_TIMERS.chalk, (demo.chalkEnd ?? now) - demo.start, demo.chalkEnd !== null)}
-      {row(DEMO_TIMERS.local, now - demo.start, false)}
-      <span style={{ fontSize: "0.6cqw", letterSpacing: "0.08em", textTransform: "uppercase", color: color.ice500 }}>{DEMO_TIMERS.note}</span>
+      {card(DEMO_TIMERS.chalk, (demo.chalkEnd ?? now) - demo.start, demo.chalkEnd !== null, d !== null && d < 1 ? d : null)}
+      {card(DEMO_TIMERS.local, now - demo.start, false, null)}
     </div>
   );
 };
-
 const q = new URLSearchParams(location.search);
 const startIdx = Math.max(0, Math.min(FRAMES.length - 1, (Number(q.get("frame")) || 1) - 1));
 
@@ -203,12 +274,19 @@ const Deck: React.FC = () => {
   const [g, setG] = useState(0);
   const [hud, setHud] = useState(true);
   const [papersV, setPapersV] = useState(papers);
-  // Live-demo timers (lib/story.ts DEMO_TIMERS): started on frame 04, the Chalk clock stops on entering 05.
-  const [demo, setDemo] = useState<{ start: number | null; chalkEnd: number | null }>({ start: null, chalkEnd: null });
-  const startDemo = useCallback(() => setDemo((d) => (d.start ? d : { start: performance.now(), chalkEnd: null })), []);
+  // Live-demo timers (lib/story.ts DEMO_TIMERS): started on frame 04; the Chalk clock stops on 04b when the route
+  // lines reach the ship (loop frame CHALK_ARRIVE), or when the presenter leaves 04b before that; 05 plays "done".
+  const [demo, setDemo] = useState<Demo>(NO_DEMO);
+  const startDemo = useCallback(() => setDemo((d) => (d.start ? d : { ...NO_DEMO, start: performance.now() })), []);
   useEffect(() => {
-    if (demo.start && !demo.chalkEnd && DEMO_DONE >= 0 && seg.idx >= DEMO_DONE) setDemo((d) => ({ ...d, chalkEnd: performance.now() }));
-  }, [seg.idx, demo.start, demo.chalkEnd]);
+    if (!demo.start || demo.chalkEnd || DEMO_STOP < 0) return;
+    const arrived = seg.idx === DEMO_STOP && seg.kind === "loop" && g - seg.start >= CHALK_ARRIVE;
+    const left = seg.idx > DEMO_STOP || (seg.idx === DEMO_STOP && seg.kind === "trans");
+    if (arrived || left) setDemo((d) => ({ ...d, chalkEnd: performance.now() }));
+  }, [g, seg, demo.start, demo.chalkEnd]);
+  useEffect(() => {
+    if (demo.chalkEnd && demo.doneAt === null && seg.idx === DEMO_DONE && seg.kind === "loop") setDemo((d) => ({ ...d, doneAt: performance.now() }));
+  }, [seg, demo.chalkEnd, demo.doneAt]);
 
   const now = () => player.current?.getCurrentFrame() ?? 0;
   const cutTo = useCallback((idx: number) => setSeg({ kind: "loop", idx, start: now() }), []);
@@ -269,7 +347,7 @@ const Deck: React.FC = () => {
       else if (k.toLowerCase() === "f") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
       else if (k.toLowerCase() === "h") setHud((v) => !v);
       else if (k.toLowerCase() === "s") startDemo();
-      else if (k.toLowerCase() === "r") setDemo({ start: null, chalkEnd: null });
+      else if (k.toLowerCase() === "r") setDemo(NO_DEMO);
       else if (k.toLowerCase() === "v") {
         papers = PAPERS[(PAPERS.indexOf(papers) + 1) % PAPERS.length]!;
         applyPapers();
@@ -348,16 +426,16 @@ const Deck: React.FC = () => {
           moveToBeginningWhenEnded={false}
           style={{ width: "100%", height: "100%" }}
         />
-        <DemoOverlay demo={demo} showButton={seg.idx === DEMO_START && !demo.start} onStart={startDemo} />
+        <DemoOverlay demo={demo} showButton={seg.idx === DEMO_START && !demo.start} show={DEMO_END < 0 || seg.idx <= DEMO_END} onStart={startDemo} />
       </main>
       {hud && (
         <footer id="hud">
           <span>
-            {seg.idx + 1}/{FRAMES.length} · {f.id} {f.title}
-            {f.loop.startsWith("loop-03p") ? ` · layout ${papersV}` : ""}
+            {seg.idx + 1}/{FRAMES.length} | {f.id} {f.title}
+            {f.loop.startsWith("loop-03p") ? ` | layout ${papersV}` : ""}
           </span>
           <span id="hud-state">{state}</span>
-          <span className="keys">→ / space next · ← back · 1–{FRAMES.length} jump · S start demo · R reset demo · V papers layout · F fullscreen · H hide</span>
+          <span className="keys">→ / space next | ← back | 1–{FRAMES.length} jump | S start demo | R reset demo | V papers layout | F fullscreen | H hide</span>
         </footer>
       )}
     </>

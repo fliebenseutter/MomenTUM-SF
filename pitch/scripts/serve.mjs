@@ -18,7 +18,14 @@ createServer((req, res) => {
   try {
     stat = statSync(file);
   } catch {
-    return res.writeHead(404).end("not found");
+    // Remotion's staticFile("team/x.jpg") resolves to /team/x.jpg in the deck: serve it from public/, as Studio does
+    try {
+      file = path.join(root, "public", url);
+      if (!file.startsWith(path.join(root, "public"))) return res.writeHead(403).end();
+      stat = statSync(file);
+    } catch {
+      return res.writeHead(404).end("not found");
+    }
   }
   // a folder without its trailing slash (e.g. /player): redirect instead of crashing on a directory read
   if (stat.isDirectory()) return res.writeHead(302, { Location: `${url}/` }).end();

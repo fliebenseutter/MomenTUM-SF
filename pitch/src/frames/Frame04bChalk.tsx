@@ -3,16 +3,16 @@ import { AbsoluteFill, Easing, interpolate, useCurrentFrame } from "remotion";
 import { baseMap } from "../lib/mapImage";
 import { viewAt, ZOOM } from "../lib/projection";
 import { alpha, color, H, LOOP, num, typeset, W, backdrop } from "../lib/theme";
-import { ChalkLogo } from "../lib/ChalkLogo";
+import { CargoShip } from "./intro/Frame01Ship";
 import { CHALK_STATS } from "../lib/story";
 import { Grain, Title, Wordmark } from "../lib/ui";
 
 // Frame 4b: how we use Chalk (feedback 2026-12-06). Satellite data (left) fans out over GPU tiles and comes back
-// as one decision for one ship (right). Numbers under it are real runs (lib/story.ts CHALK_STATS, *verified*).
+// as one decision for one ship (right, drawn). Numbers under it are real runs (lib/story.ts CHALK_STATS, *verified*).
 const COLS = 6;
 const ROWS = 4;
-const SHIPS = ["your ship"] as const;
-const SHIP_X = 1640;
+const SHIPS = [0] as const;
+const SHIP_X = 1700; // ship centre (the route lines end under its hull)
 const GRID_C: [number, number] = [880, 520]; // grid centre when split
 const shipY = (_i: number) => GRID_C[1];
 const CARD = { x: 90, y: GRID_C[1] - 60, w: 170, h: 120 };
@@ -136,47 +136,45 @@ const PassCard: React.FC<{ x: number; opacity: number }> = ({ x, opacity }) => (
   </div>
 );
 
-/** One ship (feedback: no ship-class column). Kept as `ShipColumn` so the transitions don't change. */
-export const ShipColumn: React.FC<{ opacity: number; glow?: number }> = ({ opacity, glow = 0 }) => (
-  <>
-    {SHIPS.map((name, i) => (
-      <div key={name} style={{ position: "absolute", left: SHIP_X, top: shipY(i) - 50, opacity, display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-        <svg width={100} height={100}>
-          <circle cx={50} cy={50} r={46} fill={color.ocean900} stroke={glow > 0 ? color.accent : color.ice500} strokeWidth={2 + glow * 2} />
-          <path d="M74,50 L34,66 L40,50 L34,34 Z" fill={color.ocean900} stroke={color.ice100} strokeWidth={2} />
-          <path d="M64,50 L40,50" stroke={color.accent} strokeWidth={4} strokeLinecap="round" />
-        </svg>
-        <span style={{ ...typeset.label, fontSize: 24, color: color.ice300 }}>{name}</span>
-      </div>
-    ))}
-  </>
+/**
+ * One ship, drawn (feedback round 2: a real ship, not a navigation icon, and no "your ship" label). The same cargo
+ * ship as frame 01, scaled down; the route lines end under its hull. `glow` (0–1) rings it when the routes arrive.
+ */
+const SHIP_S = 0.34;
+export const ShipColumn: React.FC<{ opacity: number; glow?: number; t?: number }> = ({ opacity, glow = 0, t = 0 }) => (
+  <svg width={W} height={H} style={{ position: "absolute", inset: 0, opacity, overflow: "visible" }}>
+    {glow > 0 && <ellipse cx={SHIP_X} cy={GRID_C[1] + 42} rx={142 + 18 * glow} ry={26 + 6 * glow} fill="none" stroke={color.accent} strokeWidth={2.5} opacity={glow * 0.9} />}
+    <ellipse cx={SHIP_X} cy={GRID_C[1] + 44} rx={150} ry={10} fill={color.ocean900} opacity={0.5} />
+    <g transform={`translate(${SHIP_X - 676 * SHIP_S},${GRID_C[1] - 590 * SHIP_S}) scale(${SHIP_S})`}>
+      <CargoShip t={t} />
+    </g>
+  </svg>
 );
 
-/** Headline, plus the "dashboard" row: Chalk logo and three real numbers from our runs. */
+/** Headline, plus the "dashboard" row: three real numbers from our runs (the Chalk logo is already top right). */
 export const ChalkCaption: React.FC<{ opacity: number }> = ({ opacity }) => (
   <>
     <Title title="Chalk turns satellite data into routes." opacity={opacity} />
     <div style={{ position: "absolute", left: 70, right: 70, top: 880, display: "flex", alignItems: "flex-end", gap: 64, opacity }}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 12, paddingBottom: 6 }}>
-        <span style={{ ...typeset.eyebrow, fontSize: 16, color: color.ice500 }}>on</span>
-        <ChalkLogo height={40} fill={color.text} />
-      </div>
-      {CHALK_STATS.map((s) => (
-        <div key={s.k} style={{ borderLeft: `1px solid ${color.line}`, paddingLeft: 28 }}>
+      {CHALK_STATS.map((s, i) => (
+        <div key={s.k} style={{ borderLeft: i ? `1px solid ${color.line}` : undefined, paddingLeft: i ? 28 : 0 }}>
           <div style={{ ...num, fontSize: 56, fontWeight: 500, lineHeight: 1, color: color.text, letterSpacing: "-0.02em" }}>{s.v}</div>
-          <div style={{ ...typeset.label, fontSize: 22, color: color.ice300, marginTop: 10, whiteSpace: "nowrap" }}>{s.k}</div>
+          <div style={{ ...typeset.label, fontSize: 24, color: color.ice300, marginTop: 10, whiteSpace: "nowrap" }}>{s.k}</div>
         </div>
       ))}
     </div>
   </>
 );
 
+/** Loop frame at which the route lines reach the ship: the live demo's Chalk clock stops here (deck/main.tsx). */
+export const CHALK_ARRIVE = 152;
 export const Frame04bChalk: React.FC = () => {
   const f = useCurrentFrame() % LOOP;
   const cardX = interpolate(f, [0, 28], [-CARD.w - 40, CARD.x], { ...clamp, easing: ease });
   const fade = interpolate(f, [160, LOOP - 1], [1, 0], clamp); // everything transient returns to frame-0 state
   const fanOut = interpolate(f, [28, 60], [0, 1], { ...clamp, easing: ease });
-  const converge = interpolate(f, [118, 152], [0, 1], { ...clamp, easing: ease });
+  const converge = interpolate(f, [118, CHALK_ARRIVE], [0, 1], { ...clamp, easing: ease });
+  const arrived = interpolate(f, [CHALK_ARRIVE - 4, CHALK_ARRIVE + 6], [0, 1], clamp);
 
   const lines: React.ReactNode[] = [];
   for (let r = 0; r < ROWS; r++) {
@@ -223,7 +221,7 @@ export const Frame04bChalk: React.FC = () => {
         flash={(c, r) => interpolate(f, [100 + c * 2, 108 + c * 2, 122 + c * 2], [0, 1, 0], clamp)}
       />
       <PassCard x={cardX} opacity={fade} />
-      <ShipColumn opacity={1} glow={converge * fade} />
+      <ShipColumn opacity={1} glow={arrived * fade} t={f / LOOP} />
       <ChalkCaption opacity={1} />
       <Wordmark />
       <Grain />
