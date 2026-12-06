@@ -1,6 +1,6 @@
 import React from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
-import { color, font, FPS, H, W } from "../../lib/theme";
+import { color, FPS, H, W } from "../../lib/theme";
 import { Grain, Wordmark } from "../../lib/ui";
 import { FloeLayer, makeFloes } from "./art";
 
@@ -122,7 +122,7 @@ const Channel: React.FC = () => <path d="M0,700 L340,706 L340,740 L0,760 Z" fill
  * Frame 01 picture. `zoom` scales the world about the ship (the 01→02 pull-back): `x0`/`x1` widen the floe
  * fields to match. `wm` = false leaves the wordmark to the transition, which keeps it fixed on screen.
  */
-export const ShipScene: React.FC<{ t: number; text?: number; wm?: boolean; zoom?: string; reach?: number }> = ({ t, text = 1, wm = true, zoom, reach = 0 }) => (
+export const ShipScene: React.FC<{ t: number; wm?: boolean; zoom?: string; reach?: number }> = ({ t, wm = true, zoom, reach = 0 }) => (
   <AbsoluteFill style={{ background: color.ocean900 }}>
     <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ position: "absolute", inset: 0, overflow: "visible" }}>
       <g transform={zoom}>
@@ -135,24 +135,6 @@ export const ShipScene: React.FC<{ t: number; text?: number; wm?: boolean; zoom?
         <FloeLayer {...NEAR} t={t} width={W + reach} x0={-reach} bob={2.5} />
       </g>
     </svg>
-    <div
-      style={{
-        position: "absolute",
-        left: 1160,
-        top: 190,
-        width: 720,
-        fontFamily: font.sans,
-        fontWeight: 600,
-        fontSize: 54,
-        lineHeight: 1.15,
-        color: color.text,
-        opacity: text,
-      }}
-    >
-      Arctic routes are short.
-      <br />
-      Ice makes them dangerous.
-    </div>
     {wm && <Wordmark />}
   </AbsoluteFill>
 );

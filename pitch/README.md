@@ -11,8 +11,10 @@ Remotion project and clip player for the pitch opener described in [`docs/ui/ani
 | `src/frames/own/` | Frames **07** why our own satellites, **08** orbit (polar SSO vs GEO), **09** business case and outlook. Pitch roadmap, after the demo. Numbers from `docs/research/fliebenseutter/2026-12-05-own-satellite/` (`orbit.py`, `economics.py`, `summary.md`) |
 | `src/lib/` | Theme tokens (brief §2), polar projection, cached map bitmap, route map, shared UI |
 | `scripts/prepare-data.mjs` | Reads the ice grid (`.nc`, NetCDF4 via `h5wasm`) and route GeoJSON from the fixtures, computes POLARIS risk per cell and ship class, and writes `src/data/scene.json` (git-ignored) |
-| `scripts/render.mjs` | Renders clips to `clips/*.mp4` and rest keyframes to `keyframes/rest_*.png` |
-| `player/` | Arrow-key player: loops each frame until →, finishes the loop, plays the transition, starts the next loop. Frames marked `once` in `manifest.json` (03b, 06, 07, 09) play a single time and hold their last frame. Loops are double-buffered (two `<video>` copies), so there is no blink at the wrap. `manifest.json` lists the 12 frames |
+| `scripts/render.mjs` | Renders clips to `clips/*.mp4` and rest keyframes to `keyframes/rest_*.png` (video export; the deck doesn't need it) |
+| `src/clips.ts` | One table of all 24 clips (id, component, duration, props), used by Remotion (`src/Root.tsx`) and by the live deck |
+| `src/deck/`, `scripts/build-deck.mjs` | The live deck: the same React scenes played in the browser with `@remotion/player`, bundled by esbuild to `player/deck.js` (git-ignored). No videos |
+| `player/` | Deck page. `manifest.json` lists the 12 frames; frames marked `once` (03b, 06, 07, 09) play a single time and hold their last frame |
 
 Frames 01–03b are code-built too (`src/frames/intro/`), so the whole deck renders from this project. How they connect:
 - **One camera move.** Each transition starts on the previous loop's frame 0 and ends on the next loop's frame 0. All eight hand-off frames (01→02 … 03b→04) match the loops they join pixel for pixel (checked on PNG stills).
@@ -20,7 +22,17 @@ Frames 01–03b are code-built too (`src/frames/intro/`), so the whole deck rend
 - **Seamless loops.** Every loop moves in whole cycles, so its last frame steps into frame 0 like any other frame.
 - **One-shot frames.** 03b adds its context layers once (6.5 s) and holds the full stack; 03b→04 starts from that held picture. 06 grows its bars and counts up the saving once (4 s) and holds.
 
-Higgsfield AI clips (brief §4) are optional. To use one, drop it into `clips/` under the same name and it replaces the code-built clip. Until a clip exists, the player shows a placeholder card, so you can rehearse the deck right away.
+**Live deck.** The deck plays the scenes live, not as videos: one always-running timeline, each clip mounted in its own layer.
+- **→ starts the transition at once.** You don't wait for the loop to end. The intro transitions (01→02→03→03b) pick up the loop at the frame where you pressed; the others cross-fade from the current loop frame over 10 frames. → during a transition jumps to the next loop.
+- **No blink at the loop wrap**, because nothing reloads: the loop's frame counter wraps.
+- **Preloading.** The next transition and loop are drawn once at opacity 0.002 while the current loop runs, so their first frame doesn't stall.
+- **Only transform and opacity animate.** Blur, masks, patterns, shadows and tile layout are static or cross-faded, and frozen pictures are memoized, so the browser doesn't re-render or re-raster a scene per frame. Keep to this when adding frames.
+- **Smoothness is measured, not judged by eye.** `/player/?perf=1` runs every loop and transition and prints the frame times (target: no frame over 25 ms); `/player/?clip=loop-08` loops one clip on its own. On an Intel Iris Xe laptop GPU (headless Chrome, 2026-12-06):
+  - every loop played on its own runs without slow frames (loop 03: 1 in 12 s);
+  - in the full run, each loop has a few slow frames (up to about 4) in its first seconds, while the next clip loads;
+  - transitions: 0–2 slow frames each, except 01→02, whose first play has 6–10, up to about 230 ms.
+
+Higgsfield AI clips (brief §4) are no longer wired in: the deck plays the code-built scenes only.
 
 ## Commands
 
@@ -31,7 +43,8 @@ npm install
 npm run studio          # Remotion Studio: preview and tweak frames live
 npm run render          # all code-built clips -> clips/
 npm run still           # rest keyframes -> keyframes/ (frame 4's still is the end frame for the AI 3b->4 transition)
-npm run player          # http://localhost:4173/player/
+npm run player          # builds the deck, serves http://localhost:4173/player/
+npm run deck            # rebuild player/deck.js only
 npm run typecheck
 ```
 
@@ -41,7 +54,7 @@ Rendering needs a Chromium. Set `REMOTION_BROWSER` to use an installed Chrome in
 $env:REMOTION_BROWSER = "C:\Program Files\Google\Chrome\Application\chrome.exe"; npm run render
 ```
 
-Player keys: → / space / click = next (or the next caption step), ← = back (cut), 1–9 = jump (frames 07–09 sit at positions 10–12: reach them with →), F = fullscreen, H = hide the status bar. Add `?frame=5` to the URL to start at a given frame.
+Deck keys: → / space / Enter / PageDown = next, ← / PageUp = back (cut), 1–9 = jump (frames 07–09 sit at positions 10–12: reach them with → or `?frame=10`), Home = first frame, F = fullscreen, H = hide the status bar. URL: `?frame=5` starts at a frame, `?clip=<id>` loops one clip, `?perf=1` runs the frame-time test.
 
 ## Data and honesty
 

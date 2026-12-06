@@ -13,7 +13,7 @@ Claim labels: *verified* (checked, with a link), *reported* (from a source we di
 | Text | All text, labels and numbers are rendered by **code** (Remotion overlay), never inside AI clips |
 | Frames | 8: 1 ship · 2 satellite · 3 radar cross-section · 3b context layers · 4 ice map · 4b Chalk fan-out · 5 routes · 6 cost |
 | Connection | One continuous camera move: each transition starts on frame N's rest keyframe and ends on frame N+1's rest keyframe |
-| Playback | Each frame has an **idle loop** (4–8 s, first frame = last frame) and a **transition clip**. A web player waits for the arrow key, finishes the current loop, then plays the transition |
+| Playback | Each frame has an **idle loop** (4–8 s, first frame = last frame) and a **transition clip**. A web player waits for the arrow key, finishes the current loop, then plays the transition. **As built (2026-12-06):** the deck plays the scenes live in the browser (no videos), and → starts the transition at once |
 | Style | Flat vector illustration with a soft grain texture. Reference: Instagram account `belltakesocial`. **Unverified:** nobody on the team has confirmed its exact style; watch a few Reels and adjust §3 |
 | Palette | The dromos palette, shared with the app (§2) |
 | Type | IBM Plex Sans (labels), IBM Plex Mono with tabular figures (numbers), lowercase wordmark "dromos" in `ice-300` with "powered by chalk" in small mono `ice-500` below it, no logo mark |

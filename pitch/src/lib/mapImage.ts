@@ -1,6 +1,8 @@
 import type React from "react";
-// Draws the static map layers once per browser tab and caches them as data URLs,
-// so frames and tiles reuse one bitmap instead of redrawing 13k ice cells every frame.
+// Draws the static map layers once per browser tab and caches them as blob: URLs, so frames and tiles reuse
+// one bitmap instead of redrawing 13k ice cells every frame. Blob URLs, not data URLs: a 3840×2160 PNG is a
+// ~2 MB data-URL string, and the browser re-parses it for every element that uses it (24 map tiles = ~48 MB
+// of CSS on one frame in the live deck).
 import { project } from "./projection";
 import { scene, sicAt, type ShipClass } from "./scene";
 import { color, W, H } from "./theme";
@@ -58,7 +60,10 @@ const draw = (key: string, paint: (ctx: CanvasRenderingContext2D) => void): stri
   const ctx = canvas.getContext("2d")!;
   ctx.scale(MAP_RES, MAP_RES);
   paint(ctx);
-  const url = canvas.toDataURL("image/png");
+  const data = atob(canvas.toDataURL("image/png").split(",")[1]!);
+  const bytes = new Uint8Array(data.length);
+  for (let i = 0; i < data.length; i++) bytes[i] = data.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([bytes], { type: "image/png" }));
   cache.set(key, url);
   return url;
 };

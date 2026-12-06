@@ -23,19 +23,24 @@ export const Trans04to04b: React.FC = () => {
   const start = startPoint() ?? [-66, 74];
   return (
     <AbsoluteFill style={{ background: color.ocean900 }}>
-      <Img src={baseMap()} style={{ ...MAP_IMG, opacity: 1 - t }} />
+      {/* faded-out layers unmount, so the last frame has the same layers as loop 04b frame 0 */}
+      {t < 1 && <Img src={baseMap()} style={{ ...MAP_IMG, opacity: 1 - t }} />}
       {t > 0 && <Tiles s={t} />}
-      {hasModel() && <Img src={modelOutline()} style={{ ...MAP_IMG, opacity: 1 - t }} />}
-      <svg width="100%" height="100%" style={{ position: "absolute", inset: 0 }}>
-        <ShipPulse t={frame / LOOP} p={project(start)} opacity={1 - Math.min(1, t * 3)} />
-        <Ship p={project(start)} angle={Math.PI} opacity={1 - t * 3} />
-      </svg>
-      <AbsoluteFill style={{ opacity: 1 - t }}>
-        <Vignette />
-        <Title kicker={`Northwest Passage · ${dateLabel(scene.routes[0]?.date ?? "")}`} title="Where the ice is" />
-        <Legend model />
-        <DataTag />
-      </AbsoluteFill>
+      {t < 1 && hasModel() && <Img src={modelOutline()} style={{ ...MAP_IMG, opacity: 1 - t }} />}
+      {t < 1 / 3 && (
+        <svg width="100%" height="100%" style={{ position: "absolute", inset: 0 }}>
+          <ShipPulse t={frame / LOOP} p={project(start)} opacity={1 - t * 3} />
+          <Ship p={project(start)} angle={Math.PI} opacity={1 - t * 3} />
+        </svg>
+      )}
+      {t < 1 && (
+        <AbsoluteFill style={{ opacity: 1 - t }}>
+          <Vignette />
+          <Title kicker={`Northwest Passage · ${dateLabel(scene.routes[0]?.date ?? "")}`} title="Where the ice is" />
+          <Legend model />
+          <DataTag />
+        </AbsoluteFill>
+      )}
       <ShipColumn opacity={t} />
       <ChalkCaption opacity={interpolate(t, [0.5, 1], [0, 1], clamp)} />
       <Wordmark />
