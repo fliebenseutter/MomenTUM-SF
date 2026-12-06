@@ -31,7 +31,7 @@ Held-out AI4Arctic test set, 20 scenes. Score = mean of SIC R² and weighted SOD
 ```bash
 uv run python scripts/ws_a/launch_training.py export --run v1 --variant sar_amsr2 --seeds 0 1 2
 # export returns once the sandbox starts; wait until it shows "succeeded" (a few minutes), then fetch
-chalk sandbox list --all | grep ws-a-export
+uv run python scripts/ws_a/launch_training.py status --run v1   # lists ws-a-train-v1-* and ws-a-export-v1-*
 chalk volume cp chalk://ice-weights/v1/grids/ice_nwp_20180917_model.nc data/fixtures/
 ```
 

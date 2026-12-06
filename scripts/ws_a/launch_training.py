@@ -117,7 +117,11 @@ def launch(args) -> int:
     return 0 if all(results) else 1
 
 
-COMMIT = "if [ -x /weights/.chalk-volume/commit ]; then (cd /weights/.chalk-volume && ./commit); fi"
+# Always say what happened to the volume commit: a silent skip hid a non-persisting grid before.
+COMMIT = ("if [ ! -x /weights/.chalk-volume/commit ]; then "
+          "echo 'volume commit: no commit hook at /weights/.chalk-volume/commit, grid may not persist'; "
+          "elif (cd /weights/.chalk-volume && ./commit); then echo 'volume commit: committed'; "
+          "else echo 'volume commit: FAILED' >&2; exit 1; fi")
 
 
 def export_cmd(args) -> str:
@@ -156,7 +160,7 @@ def status(args) -> int:
     for sb in Sandbox.list_all():
         info = sb.refresh()
         name = getattr(info, "name", "") or ""
-        if name.startswith(f"ws-a-train-{args.run}-"):
+        if name.startswith((f"ws-a-train-{args.run}-", f"ws-a-export-{args.run}-")):
             print(name, sb.id, getattr(info, "status", info))
     print("logs: chalk volume cp chalk://ice-weights/<run>/<variant>/seed<k>/train.log -")
     return 0
