@@ -1,0 +1,33 @@
+:root {
+  /* Chalk brand tokens: keep in step with src/lib/theme.ts */
+  --green-900: #173029;
+  --ice-500: #7ba392;
+  --accent: #bade61;
+  --text: #ffffff;
+  --sans: "Inter", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #06261f; color: var(--text); font-family: var(--sans); overflow: hidden; }
+
+/* 16:9 stage, letterboxed to fit any screen; the Player scales the 1920×1080 scene into it. */
+#stage {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(100vw, calc(100vh * 16 / 9));
+  height: min(100vh, calc(100vw * 9 / 16));
+  background: var(--green-900);
+  overflow: hidden;
+  cursor: pointer;
+  container-type: size; /* the demo overlay sizes itself in cqw, so it scales with the slide */
+}
+
+#hud {
+  position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 1.5em; align-items: baseline;
+  padding: 6px 12px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ice-500);
+  background: linear-gradient(transparent, rgba(6, 38, 31, 0.7)); pointer-events: none;
+}
+#hud-state { color: var(--accent); }
+#hud .keys { margin-left: auto; }
