@@ -44,9 +44,9 @@ The **demo deployment** (first mainline `chalk apply`) is owned by Ferdinand, wi
 - NetCDF, one file per corridor and date: `ice_<corridor>_<YYYYMMDD>_<source>.nc`, where `source` ∈ `model`, `cmems`, `bremen`.
 - Coordinates `lat`, `long` (WGS84 degrees, MeshiPhi naming; regular grid ≤ 5 km in the corridor) and `time`.
 - Variables:
-  - `SIC`: float 0–1;
-  - `SOD`: int code using the WMO stage → POLARIS ice type mapping, with a lookup table in `docs/`;
-  - `SIC_std`: float, the ensemble spread;
+  - `SIC`: float, percent 0–100 (PolarRoute/MeshiPhi convention, e.g. `max_ice_conc: 80`);
+  - `SOD`: int, POLARIS ice-type index 0–11 (row order of Circ.1519 Table 1.3; lookup in `data/fixtures/README.md`);
+  - `SIC_std`: float, ensemble spread in percent;
   - `thickness`: m, optional, derived from SOD or CMEMS.
 - Global attributes: `source`, `model_version`, `scene_ids`, `created_utc`, `synthetic` (true/false).
 

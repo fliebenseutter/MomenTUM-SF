@@ -1,0 +1,104 @@
+# Fixtures (SYNTHETIC)
+
+Small development files so the UI (WS C) and routing (WS B) can start before real ice data exists. **Everything here is invented.** Each file is flagged `synthetic`. Never present these as real ice or real savings.
+
+Regenerate with `uv run scripts/fixtures/make_synthetic.py`. Its dependencies are declared inline, so the shared `pyproject.toml` is untouched.
+
+| File | Format | For |
+|---|---|---|
+| `ice_nwp_20240915_synthetic.nc` | Ice grid in the shared format (PLAN.md §3) | WS A/B/C: the shape of a real ice grid |
+| `ice_nwp_20240915_synthetic_sic.csv` | `lat,long,SIC` (SIC in %) | MeshiPhi `scalar_csv` loader (PolarRoute input) |
+| `routes_nwp_20240915_synthetic.geojson` | Route FeatureCollection (PLAN.md §3) | WS C: map and KPI panel. **`duration_h`, `fuel_t` and `co2_t` are `null` when `blocked` is true**, so the UI must handle null KPIs. A PC7 route with `min_rio` < −10 is "special consideration" under POLARIS: label it as such, not as normal |
+| `currents_zero_nwp.csv` | `lat,long,uC,vC`, all zero | PolarRoute requires current fields |
+
+## Ice grid format (as built here)
+
+- Coordinates `time`, `lat`, `long`. WGS84 degrees, 0.25° grid, NWP box 67–78°N, 135–60°W.
+- `SIC`: sea-ice concentration in **percent, 0–100**. PolarRoute/MeshiPhi use percent (e.g. vessel `max_ice_conc: 80`), so the shared format should use percent rather than 0–1.
+- `SOD`: stage of development as a **POLARIS ice-type index 0–11**, the row order of Circ.1519 Table 1.3 (table below).
+- `SIC_std`: ensemble spread in %.
+- `thickness`: metres, derived from SOD via the nominal values below.
+- Global attributes: `source`, `model_version`, `scene_ids`, `created_utc`, `synthetic`, `corridor`, `crs`. NetCDF attributes cannot be booleans, so `synthetic` is the string `"true"`/`"false"` there; GeoJSON uses a real boolean.
+
+| SOD | POLARIS ice type (Table 1.3 row) | Nominal thickness used here (m) |
+|---|---|---|
+| 0 | Ice free | 0 |
+| 1 | New ice | 0.05 |
+| 2 | Grey ice | 0.15 |
+| 3 | Grey-white ice | 0.25 |
+| 4 | Thin first-year ice, 1st stage | 0.4 |
+| 5 | Thin first-year ice, 2nd stage | 0.6 |
+| 6 | Medium first-year ice, < 1 m | 0.9 |
+| 7 | Medium first-year ice | 1.2 |
+| 8 | Thick first-year ice | 1.6 |
+| 9 | Second-year ice | 2.0 |
+| 10 | Light multi-year ice | 2.5 |
+| 11 | Heavy multi-year ice | 3.5 |
+
+Nominal thicknesses are rough midpoints for the fixture only [speculation]. WS A maps the 6 AI4Arctic SOD classes onto these rows.
+
+## PolarRoute smoke test (verified 2026-12-05, polar-route 1.2.0 / meshiphi 2.3.1, Windows, Python 3.12)
+
+Install in a separate venv, not the shared project env:
+
+```bash
+uv venv .venv-pr --python 3.12
+uv pip install --python .venv-pr polar-route
+```
+
+Run the three CLI steps with the configs below:
+
+```bash
+create_mesh env.json -o mesh.json            # ~4 s
+add_vehicle vessel.json mesh.json -o vessel_mesh.json
+optimise_routes route.json vessel_mesh.json waypoints.csv -o routes.json   # ~25 s
+```
+
+Result on the synthetic grid: Baffin Bay (74.0, −66.0) → Beaufort (71.0, −128.0), 34 points, 3.3 days, 117.7 t fuel (SDA vessel model). The route stays at or below 74°N, around the synthetic heavy ice.
+
+Lessons learned:
+- The region must divide evenly by `cell_width`/`cell_height`; for 67–78°N use `cell_height: 1`.
+- The key is `value_fill_types`, with an s.
+- The route planner **requires current fields `uC`/`vC`**. Use a zero-current `vector_csv` (`lat,long,uC,vC`) if none are available.
+- **No land mask yet:** add GEBCO (or a land shapefile) for real runs.
+
+`env.json`:
+
+```json
+{"region": {"lat_min": 67, "lat_max": 78, "long_min": -135, "long_max": -60,
+  "start_time": "2024-09-14", "end_time": "2024-09-16", "cell_width": 5, "cell_height": 1},
+ "data_sources": [
+  {"loader": "scalar_csv", "params": {"files": ["data/fixtures/ice_nwp_20240915_synthetic_sic.csv"],
+    "data_name": "SIC", "value_fill_types": "parent", "aggregate_type": "MEAN",
+    "splitting_conditions": [{"SIC": {"threshold": 35, "upper_bound": 0.9, "lower_bound": 0.1}},
+                             {"SIC": {"threshold": 80, "upper_bound": 0.9, "lower_bound": 0.1}}]}},
+  {"loader": "thickness", "params": {"data_name": "thickness", "value_fill_types": "parent", "aggregate_type": "MEAN"}},
+  {"loader": "density", "params": {"data_name": "density", "value_fill_types": "parent", "aggregate_type": "MEAN"}},
+  {"loader": "vector_csv", "params": {"files": ["data/fixtures/currents_zero_nwp.csv"], "data_name": "uC,vC",
+    "value_fill_types": "parent", "aggregate_type": "MEAN"}}
+ ],
+ "splitting": {"split_depth": 4, "minimum_datapoints": 5}}
+```
+
+`vessel.json` (BAS example vessel; POLARIS classes come later as extra layers):
+
+```json
+{"vessel_type": "SDA", "max_speed": 26.5, "unit": "km/hr", "beam": 24.0, "hull_type": "slender",
+ "force_limit": 96634.5, "max_ice_conc": 80, "min_depth": 10}
+```
+
+`route.json`:
+
+```json
+{"objective_function": "traveltime", "path_variables": ["fuel", "traveltime"], "vector_names": ["uC", "vC"]}
+```
+
+`waypoints.csv`:
+
+```
+Name,Lat,Long,Source,Destination
+Baffin,74.0,-66.0,X,
+Beaufort,71.0,-128.0,,X
+```
+
+`routes.json` output: top-level keys `config`, `cellboxes`, `neighbour_graph`, `meshiphi_version`, `waypoints`, `paths`. `paths` is a GeoJSON FeatureCollection whose properties hold per-point `traveltime` (days) and `fuel` (t) arrays; take the last element for totals.
