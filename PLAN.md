@@ -21,7 +21,7 @@ Agreed in the grill-me session on 2026-12-05. Research basis: [`docs/research/fl
 | Model | Multi-task U-Net (MMSeaIce recipe): concentration (SIC) + stage of development (SOD) + per-pixel uncertainty (small ensemble on Chalk GPUs) |
 | Thermal fusion | **de Loe approach:** IST and a cloud mask as extra input channels, on a subset of training scenes. **Fallback:** uncertainty-gated thermal rule (see §6) |
 | Router | **PolarRoute first** (BAS, MIT). Our own A* only as a fallback |
-| Cost model | IMO **POLARIS** (MSC.1/Circ.1519, Tables 1.1–1.2). **PC1–PC7:** block cells with RIO < −10; in −10 ≤ RIO < 0 (elevated risk) cap speed (PC3–PC5 = 5 kn, below PC5 incl. PC7 = 3 kn). **Non-ice-class (and below PC7):** block any cell with RIO < 0 ("special consideration", avoid in voyage planning). Time and fuel follow from speed. Ship classes: **PC3, PC7, non-ice-class** |
+| Cost model | IMO **POLARIS** (MSC.1/Circ.1519, Tables 1.1–1.2 limits, Table 1.3 standard risk values; decayed Table 1.4 only with on-board confirmation, so not used). **PC1–PC7:** block cells with RIO < −10; in −10 ≤ RIO < 0 (elevated risk, "should be avoided" in planning) add a cost penalty and cap speed (PC3–PC5 = 5 kn, below PC5 incl. PC7 = 3 kn; verified against Circ.1519 Table 1.2). **Non-ice-class (and below PC7):** block any cell with RIO < 0 ("special consideration", avoid in voyage planning). Time and fuel follow from speed. Ship classes: **PC3, PC7, non-ice-class** |
 | Live Chalk moment | **"New pass" button:** a new SAR scene arrives → Chalk inference → ice features update → route re-plans |
 | Other Chalk proof | A pitch slide with a short clip or animated pipeline (GPU ensemble training, parallel scene fan-out, fleet route batch) plus static metrics/screenshots from real runs |
 | Scene choice | Whatever looks best, archive (AI4Arctic) or recent (Sentinel-1 via Planetary Computer) |
@@ -97,4 +97,4 @@ Merge to `main` every 30–90 minutes (AGENTS.md flow). Agree the sleep shifts a
 
 ## 7. Technical gaps (say them, don't hide them)
 
-Polar night now (historical demo date) · no free Arctic AIS for validation · no summer satellite thickness (SOD as proxy) · training labels only Canada/Greenland (NSR uses Copernicus/Bremen) · weak new-ice/thin-ice classes · short training budget · thermal contrast vanishes in summer · Arctic vs Suez fuel savings are small and scenario-dependent per recent studies · POLARIS standard vs decayed risk-value table (choose by season) · simplified fuel model.
+Polar night now (historical demo date) · no free Arctic AIS for validation · no summer satellite thickness (SOD as proxy) · training labels only Canada/Greenland (NSR uses Copernicus/Bremen) · weak new-ice/thin-ice classes · short training budget · thermal contrast vanishes in summer · Arctic vs Suez fuel savings are small and scenario-dependent per recent studies · decayed-ice risk values (Table 1.4) not used without on-board confirmation · simplified fuel model.
