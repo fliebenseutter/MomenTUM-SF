@@ -51,9 +51,18 @@ export const Title: React.FC<{ kicker: string; title: string; opacity?: number }
   </div>
 );
 
-/** Honesty tag (PLAN.md §5): shown whenever the data is a synthetic fixture or an assumption. */
+/**
+ * Honesty tag (PLAN.md §5). Synthetic fixtures get a loud "illustrative" tag; real data gets its
+ * source credit (Copernicus Marine requires "E.U. Copernicus Marine Service Information").
+ */
 export const DataTag: React.FC<{ text?: string; opacity?: number }> = ({ text, opacity = 1 }) => {
-  const label = text ?? (scene.synthetic ? "Synthetic fixture · illustrative, not a result" : `Data: ${scene.source.routes}`);
+  const credit = scene.ice.credit || scene.ice.source;
+  const label =
+    text ??
+    (scene.synthetic
+      ? "Synthetic fixture · illustrative, not a result"
+      : `Ice: ${credit}
+${scene.ice.model_version} · routes: PolarRoute + IMO POLARIS`);
   return (
     <div
       style={{
@@ -61,11 +70,14 @@ export const DataTag: React.FC<{ text?: string; opacity?: number }> = ({ text, o
         left: 70,
         bottom: 44,
         ...num,
-        fontSize: 16,
         color: scene.synthetic ? color.ocean900 : color.ice300,
         background: scene.synthetic ? color.ice300 : "transparent",
         padding: "6px 12px",
         borderRadius: 4,
+        maxWidth: 760,
+        whiteSpace: "pre-line",
+        lineHeight: 1.35,
+        fontSize: scene.synthetic ? 16 : 14,
         letterSpacing: 0.5,
         opacity,
       }}

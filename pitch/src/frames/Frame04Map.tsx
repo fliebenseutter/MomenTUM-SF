@@ -2,7 +2,7 @@ import React from "react";
 import { AbsoluteFill, Img, interpolate, useCurrentFrame } from "remotion";
 import { ICE_BANDS, baseMap } from "../lib/mapImage";
 import { project } from "../lib/projection";
-import { findRoute, scene } from "../lib/scene";
+import { findRoute, scene, type ShipClass } from "../lib/scene";
 import { color, font, LOOP, num } from "../lib/theme";
 import { DataTag, Grain, Title, Vignette, Wordmark, wave } from "../lib/ui";
 import { Ship } from "../lib/RouteMap";
@@ -10,7 +10,14 @@ import { Ship } from "../lib/RouteMap";
 export const dateLabel = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
-export const Legend: React.FC<{ opacity?: number; blocked?: boolean; routes?: boolean }> = ({ opacity = 1, blocked, routes }) => (
+const RISK_LABEL: Record<ShipClass, { blocked: string; elevated?: string }> = {
+  PC3: { blocked: "blocked for PC3 (RIO < −10)", elevated: "elevated risk (−10 ≤ RIO < 0)" },
+  PC7: { blocked: "blocked for PC7 (RIO < −10)", elevated: "elevated risk (−10 ≤ RIO < 0)" },
+  none: { blocked: "blocked for non-ice-class (RIO < 0)" },
+};
+
+/** Map legend. `risk` adds the POLARIS hatch keys for that ship class. */
+export const Legend: React.FC<{ opacity?: number; risk?: ShipClass; routes?: boolean }> = ({ opacity = 1, risk, routes }) => (
   <div style={{ position: "absolute", right: 70, bottom: 44, opacity, fontFamily: font.sans, color: color.ice300, fontSize: 17 }}>
     <div style={{ ...num, fontSize: 14, letterSpacing: 1.5, color: color.ice500, marginBottom: 8 }}>ICE CONCENTRATION</div>
     <div style={{ display: "flex", gap: 14 }}>
@@ -21,7 +28,7 @@ export const Legend: React.FC<{ opacity?: number; blocked?: boolean; routes?: bo
         </div>
       ))}
     </div>
-    {(blocked || routes) && (
+    {(risk || routes) && (
       <div style={{ display: "flex", gap: 18, marginTop: 10 }}>
         {routes && (
           <>
@@ -29,7 +36,8 @@ export const Legend: React.FC<{ opacity?: number; blocked?: boolean; routes?: bo
             <span><span style={{ color: color.neutral400 }}>╍╍</span> naive</span>
           </>
         )}
-        {blocked && <span><span style={{ color: color.danger }}>▨</span> blocked (fixture: SIC ≥ 90 %)</span>}
+        {risk && <span><span style={{ color: color.danger }}>▨</span> {RISK_LABEL[risk].blocked}</span>}
+        {risk && RISK_LABEL[risk].elevated && <span><span style={{ color: color.danger, opacity: 0.6 }}>▧</span> {RISK_LABEL[risk].elevated}</span>}
       </div>
     )}
   </div>
@@ -72,7 +80,7 @@ export const Frame04Map: React.FC = () => {
         <Ship p={[sx, sy]} angle={Math.PI} />
       </svg>
       <Vignette />
-      <Title kicker={`Northwest Passage · ${dateLabel(date)}`} title="The ice, seen from orbit" />
+      <Title kicker={`Northwest Passage · ${dateLabel(date)}`} title="Where the ice is" />
       <Wordmark />
       <Legend />
       <DataTag />
