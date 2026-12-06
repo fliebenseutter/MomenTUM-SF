@@ -141,3 +141,30 @@ uv run python scripts/ws_b/launch_routes.py collect --run r1     # → data/cach
 Run r1 predates two later changes: mean-coarsened SIC (#21), and the 20-sample segment capping, which replaced a single midpoint sample. A rerun may shift the Time and Capped columns (*speculation*: not rerun yet). In r1, naive and non-polar routes show `speed_capped_nm: 0`; new runs give null there.
 
 **Story gap for CP3:** ice-aware times (470–581 h) look worse than naive ones (90 h), because the naive estimate ignores ice. CP3 should re-cost each naive path through the real ice (the same speed model), so that the comparison is like for like. The ice-aware times come from the BAS research-vessel model in thick multi-year ice (≈2–3 kn average; *speculation*: an artefact of that vessel model, not checked against real transit speeds).
+
+## CP3: conventional plan vs dromos (pitch hero comparison)
+
+**Story:** the same ship and the same router. The only difference is the ice information.
+- **Conventional:** plans on a **7-day-old, coarse (≈25 km block-max) ice picture** and stays cautious: elevated-risk cells are treated as no-go. This is `dromos_routing/baseline.py`, route variant `conventional`.
+- **dromos:** plans on **fresh satellite-derived ice** (CMEMS today; the WS A SAR model where available), variant `ice_aware`.
+- **Lead KPI:** route length. Time, fuel, CO2 and cost follow (`scripts/compare.py`; cost assumptions are labelled in its output).
+
+**Date choice:** a scan of 13 summer dates (share of Parry Channel blocked for PC7, fresh vs conventional picture) picked 2025-08-20 (0.00 vs 0.41), 2026-08-12 (0.00 vs 0.58), 2025-08-06 (0.03 vs 0.56) and 2024-08-25 (0.00 vs 0.15).
+
+### Why the baseline is defensible (speaker notes; not shown on screen)
+Today's practice, as sourced:
+- **Weekly, coarse charts:**
+  - Canadian Ice Service regional Arctic ice charts are **weekly**, "valid on Mondays", built from imagery "collected over a few days" ([CIS chart descriptions](https://www.canada.ca/en/environment-climate-change/services/ice-forecasts-observations/latest-conditions/products-guides/chart-descriptions.html), agency).
+  - The US NIC publishes ice type/thickness only in its weekly analysis ([USNIC analyst procedures](https://usicecenter.gov/Resources/AnalystProcedures), agency).
+- **Bandwidth:**
+  - A full-resolution SAR scene is "> 50 MB" over shared Iridium links, where 1 MB takes about an hour at 2.4 kbps (Fleming, BAS/Polar View, ESA presentation, about 2012, [PDF](https://business.esa.int/sites/business/files/Fleming%20-%20ESA%20-%20IAP%20-%20Copenhangen%20-%20Low%20Bandwidth%20Solutions.pdf)). Dated: Starlink and Certus are faster now.
+  - ESA IcySea: ships "often have low bandwidth connections, which prohibits the use of huge space data files" ([ESA InCubed](https://incubed.esa.int/portfolio/esa-incubed-icysea/), agency).
+- **Manual, conservative routing:**
+  - Captains plan by hand from charts and icebreaker advice ("Better stay away from the ridged ice"; "I'd follow a big and strong ship").
+  - "none of the participants used these [SAR] images" ([Lehtola, Montewka & Salokannel, J. Navigation 2020, doi:10.1017/S0373463319000651](https://www.cambridge.org/core/product/170A6F251146BA86B9E30A05F9DF64E3/core-reader), peer-reviewed).
+- **Cost of rough information:** a Polarstern navigating officer said that before SAR they "relied on rough, imprecise estimates of ice coverage", which "often led to longer journey times, increased fuel burn" ([Copernicus success story](https://sentinels.copernicus.eu/web/success-stories/-/how-satellite-data-enable-greener-polar-exploration), agency).
+- **Upside:** satellite ice maps "can reduce travel time by up to 34 %" in complex ice ([Schmitz et al., Annals of Glaciology 2024, doi:10.1017/aog.2024.28](https://www.cambridge.org/core/product/85B8EA351E10E6B500F40BA4B7224F70/core-reader), peer-reviewed, simulated upper bound).
+
+**Caveats to know if asked:**
+- The exact "7 days, 25 km, avoid elevated risk" parameters are our modelling choice, inspired by the weekly-chart cadence. They are not a measured fleet average.
+- We found no source that measures how old charts are when they reach the bridge.

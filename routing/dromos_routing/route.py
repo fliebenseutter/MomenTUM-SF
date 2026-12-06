@@ -24,6 +24,11 @@ import xarray as xr
 
 from . import polaris
 
+# ice_aware = dromos on fresh satellite ice; conventional = same router on a week-old coarse grid, cautious
+# (baseline.py); naive = planned ice-free.
+ICE_VARIANTS = ("ice_aware", "conventional")
+BLOCKED_TOLERANCE_NM = 5.0  # smoothing artifacts at ice edges; real violations are tens to hundreds of nm
+
 CO2_PER_T_FUEL = 3.114  # t CO2 per t HFO [unverified]
 NM_PER_KM = 1 / 1.852
 
@@ -97,14 +102,17 @@ def build_inputs(ds: xr.Dataset, ship_class: str, variant: str, workdir: Path, c
     land = ds["land"].values.astype(bool)
     rio = polaris.rio(np.where(land, np.nan, sic), sod, ship_class)
     blk = polaris.blocked(rio, ship_class)
+    if variant == "conventional":
+        # Conventional planning on a week-old coarse chart: also avoid elevated-risk cells (cautious practice).
+        blk = blk | polaris.elevated(rio, ship_class)
 
     elev_risk = polaris.elevated(rio, ship_class)
     has_thickness = "thickness" in ds  # optional in PLAN.md §3; without it fall back to MeshiPhi's climatology
     thick = np.nan_to_num(ds["thickness"].values[0]) if has_thickness else np.zeros_like(sic)
 
-    use_sic = sic if variant == "ice_aware" else np.zeros_like(sic)
-    use_thick = thick if variant == "ice_aware" else np.zeros_like(sic)
-    inaccessible = land | (blk if variant == "ice_aware" else False)
+    use_sic = sic if variant in ICE_VARIANTS else np.zeros_like(sic)
+    use_thick = thick if variant in ICE_VARIANTS else np.zeros_like(sic)
+    inaccessible = land | (blk if variant in ICE_VARIANTS else False)
     elev = np.where(inaccessible, 100.0, -1000.0)
 
     g = xr.Dataset({"SIC": (("lat", "long"), np.nan_to_num(use_sic) * 100), "elevation": (("lat", "long"), elev),
@@ -206,7 +214,7 @@ def to_feature(routes: dict, ds: xr.Dataset, layers: dict, corridor: str, ship_c
     capped_nm = None  # None: caps not applied (naive estimate, non-polar class or no per-point times)
     cap = polaris.SPEED_CAP_KN.get(ship_class)
     tt = pr.get("traveltime")  # cumulative days at each path point
-    if variant == "ice_aware" and cap and isinstance(tt, list) and len(tt) == len(coords) and hours is not None:
+    if variant in ICE_VARIANTS and cap and isinstance(tt, list) and len(tt) == len(coords) and hours is not None:
         samples = 20
         seg_nm = _haversine_nm(coords[:-1, 1], coords[:-1, 0], coords[1:, 1], coords[1:, 0])
         seg_h = np.diff(np.asarray(tt, dtype=float)) * 24
@@ -218,7 +226,14 @@ def to_feature(routes: dict, ds: xr.Dataset, layers: dict, corridor: str, ship_c
         capped_nm = float((f * seg_nm).sum())
         hours = float(capped_h.sum())
     fuel = last(pr.get("fuel"))
-    blocked_route = bool(blk_along.any())
+    # Blocked distance along the path (per segment, 40 samples). PolarRoute's path smoothing can clip the
+    # edge of a blocked area by a few cells, so the route counts as blocked only above a small tolerance.
+    seg_nm_all = _haversine_nm(coords[:-1, 1], coords[:-1, 0], coords[1:, 1], coords[1:, 0])
+    blocked_nm = 0.0
+    for i in range(len(coords) - 1):
+        pts = np.linspace(coords[i], coords[i + 1], 40, endpoint=False)
+        blocked_nm += float(seg_nm_all[i] * (_sample(layers["blocked"].astype(float), ds, pts) > 0).mean())
+    blocked_route = blocked_nm > BLOCKED_TOLERANCE_NM
     date = str(np.datetime_as_string(ds.time.values[0], unit="D"))
     return {
         "type": "Feature",
@@ -229,6 +244,8 @@ def to_feature(routes: dict, ds: xr.Dataset, layers: dict, corridor: str, ship_c
             "date": date,
             "ship_class": ship_class,
             "variant": variant,
+            # dromos = fresh satellite ice; conventional = week-old coarse chart, cautious (baseline.py)
+            "plan": "conventional" if variant == "conventional" else ("naive" if variant == "naive" else "dromos"),
             "ice_source": ds.attrs.get("source", "unknown"),
             "distance_nm": round(dist, 1),
             # Contract (data/fixtures/README.md): KPIs are null when the route is blocked.
@@ -238,6 +255,7 @@ def to_feature(routes: dict, ds: xr.Dataset, layers: dict, corridor: str, ship_c
             "co2_t": None if (fuel is None or blocked_route) else round(fuel * CO2_PER_T_FUEL, 1),
             "kpi_basis": None if blocked_route else ("ice_free_estimate" if variant == "naive" else "polarroute_ice_resistance"),
             "min_rio": float(np.nanmin(rio_along)) if np.isfinite(rio_along).any() else None,
+            "blocked_nm": round(blocked_nm, 1),  # distance in POLARIS-blocked cells; blocked if > 5 nm
             "speed_capped_nm": None if capped_nm is None else round(capped_nm, 1),  # distance sailed under POLARIS Table 1.2 speed caps
             "blocked": blocked_route,
             "model_version": ds.attrs.get("model_version", ""),
