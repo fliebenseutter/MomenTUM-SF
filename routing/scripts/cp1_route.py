@@ -16,7 +16,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from dromos_routing import ice_cmems, route  # noqa: E402
+import xarray as xr  # noqa: E402
+
+from dromos_routing import ice_cmems, ice_model, route  # noqa: E402
 
 # Baffin Bay (east entrance) → Beaufort Sea (west exit), snapped to the nearest sea cell.
 WAYPOINTS = {"nwp": ((73.5, -68.0), (71.0, -130.0))}
@@ -28,9 +30,19 @@ def main() -> None:
     ap.add_argument("--corridor", default="nwp")
     ap.add_argument("--classes", nargs="+", default=["PC7"])
     ap.add_argument("--variants", nargs="+", default=["ice_aware", "naive"])
+    ap.add_argument("--background", type=Path,
+                    help="shared-format ice grid to use instead of the CMEMS forecast (e.g. a reanalysis "
+                         "grid for 2018-2021 dates, which the forecast product does not cover)")
+    ap.add_argument("--model-grid", type=Path,
+                    help="WS A model grid (ice_<corridor>_<date>_model.nc); fused over the background "
+                         "where its coverage == 1")
     args = ap.parse_args()
 
-    ds = ice_cmems.ice_grid(args.date, args.corridor)
+    ds = xr.open_dataset(args.background) if args.background else ice_cmems.ice_grid(args.date, args.corridor)
+    if args.model_grid:
+        ds = ice_model.fuse(ds, xr.open_dataset(args.model_grid))
+        print(f"model grid fused: {ds.attrs['model_cell_fraction']:.1%} of cells from the SAR model")
+    tag = ds.attrs.get("source", "cmems")
     start, end = (route.nearest_sea(ds, *wp) for wp in WAYPOINTS[args.corridor])
     print(f"waypoints (snapped to sea): {start} -> {end}")
     import numpy as np
@@ -48,7 +60,7 @@ def main() -> None:
     for cls in args.classes:
         for variant in args.variants:
             t0 = time.time()
-            work = ice_cmems.CACHE / "polarroute" / f"{args.corridor}_{args.date}_{cls}_{variant}"
+            work = ice_cmems.CACHE / "polarroute" / f"{args.corridor}_{args.date}_{tag}_{cls}_{variant}"
             layers = route.build_inputs(ds, cls, variant, work)
             try:
                 out = route.run_polarroute(work, start, end)
@@ -63,7 +75,7 @@ def main() -> None:
             print(f"{cls:>4}/{variant:<9} {p['distance_nm']:>7} nm  {p['duration_h']} h  fuel {p['fuel_t']} t  "
                   f"min RIO {p['min_rio']}  blocked={p['blocked']}  ({time.time() - t0:.0f}s)")
 
-    out = ice_cmems.CACHE / f"routes_{args.corridor}_{args.date.replace('-', '')}_cmems.geojson"
+    out = ice_cmems.CACHE / f"routes_{args.corridor}_{args.date.replace('-', '')}_{tag}.geojson"
     out.write_text(json.dumps({"type": "FeatureCollection", "features": features}, indent=1))
     print(f"wrote {out}")
 
