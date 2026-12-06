@@ -41,8 +41,8 @@
 
 | File | What it is |
 |---|---|
-| `ice_fresh_cmems_coarse.nc` | Ice the dromos plan used (CMEMS, 2024-08-25), 2×2-coarsened for size |
-| `ice_conventional_coarse.nc` | Ice the conventional plan used (CMEMS 2024-08-18, 25 km block-max), 2×2-coarsened |
+| `fixtures/ice_fresh_cmems_coarse.nc` | Ice the dromos plan used (CMEMS, 2024-08-25), 2×2-coarsened for size |
+| `fixtures/ice_conventional_coarse.nc` | Ice the conventional plan used (CMEMS 2024-08-18, 25 km block-max), 2×2-coarsened |
 | `hero.geojson` | dromos route + detour line + savings |
 | `compare.json` | All hero dates of run r2, with the assumptions |
 | `map_nwp.png`, `map_detour.png` | The charts above |

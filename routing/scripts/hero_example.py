@@ -3,8 +3,8 @@
   uv run --with matplotlib python scripts/hero_example.py --date 2024-08-25 --ship-class PC7 --run r2
 
 Writes docs/hero/<date>/:
-  ice_fresh_cmems_coarse.nc      ice the dromos plan used (CMEMS, voyage date), 2x2-coarsened for size
-  ice_conventional_coarse.nc     ice the conventional plan used (7-day-old, 25 km block-max), 2x2-coarsened
+  fixtures/ice_fresh_cmems_coarse.nc   ice the dromos plan used (CMEMS, voyage date), 2x2-coarsened for size
+  fixtures/ice_conventional_coarse.nc  ice the conventional plan used (7-day-old, 25 km block-max), 2x2-coarsened
   hero.geojson                   dromos route + conventional detour + savings (from compare.py)
   compare.json                   all comparison rows of the run, incl. assumptions
   map_nwp.png                    chart: both ice pictures with the dromos route
@@ -72,8 +72,9 @@ def main() -> int:
 
     fresh = ice_cmems.ice_grid(args.date)
     conv = baseline.baseline_grid(args.date)
-    coarse_copy(fresh, out / "ice_fresh_cmems_coarse.nc")
-    coarse_copy(conv, out / "ice_conventional_coarse.nc")
+    (out / "fixtures").mkdir(exist_ok=True)  # .nc is git-ignored except under fixtures/
+    coarse_copy(fresh, out / "fixtures" / "ice_fresh_cmems_coarse.nc")
+    coarse_copy(conv, out / "fixtures" / "ice_conventional_coarse.nc")
     hero_src = ice_cmems.CACHE / f"hero_{args.run}_{args.date}_{args.ship_class}.geojson"
     shutil.copy(hero_src, out / "hero.geojson")
     shutil.copy(ice_cmems.CACHE / f"compare_{args.run}.json", out / "compare.json")
@@ -109,7 +110,9 @@ def main() -> int:
     fig.savefig(out / "map_detour.png", dpi=110)
     plt.close(fig)
 
-    for p in sorted(out.iterdir()):
+    for p in sorted(out.rglob("*")):
+        if p.is_dir():
+            continue
         print(f"{p.relative_to(REPO)}: {p.stat().st_size / 1024:.0f} KB")
     return 0
 
