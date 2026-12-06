@@ -115,7 +115,7 @@ uv run python scripts/ws_b/launch_routes.py collect --run r1     # → data/cach
 - Deploy as the Chalk ScalingGroup `dromos-route-api` with `uv run python scripts/ws_b/deploy_route_api.py deploy`. It mounts `dromos-routes` (read access only by convention; the mount is not enforced read-only); redeploy after new runs, because a mount shows the volume version from replica start.
 - Local: `python routing/api/server.py --root <folder with run/*.json> --port 8765`.
 
-**Live:** `dromos-route-api` at https://crtcc97c7d38-dromos-route-api.mdwje5.svls.customers.gcp.chalk.ai (`/health`, `/runs`, `/routes?run=r1&date=2025-08-20`). Deployed 2026-12-06 by fliebenseutter, the demo deployment owner.
+**Live:** `dromos-route-api` at https://crtcc97c7d38-dromos-route-api.mdwje5.svls.customers.gcp.chalk.ai (`/health`, `/runs`, `/routes?run=r1&date=2025-08-20`). Deployed 2026-12-06 by fliebenseutter, the demo deployment owner. That build predates `properties.failed`: it returns `no_route` only, and puts crashed jobs there too, until the API is redeployed.
 
 **Volume gotcha (verified):** each sandbox commits a version based on the snapshot it mounted at start, so concurrent jobs overwrite each other in `main` (last commit wins). Every record survives in its own version.
 - `collect` therefore merges across all versions.
