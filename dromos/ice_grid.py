@@ -23,7 +23,7 @@ from typing import Any, Mapping
 
 import numpy as np
 
-SOURCES = ("model", "cmems", "bremen")
+SOURCES = ("model", "cmems", "bremen", "osisaf")
 VARIABLES = ("SIC", "SOD", "SIC_std", "thickness")
 REQUIRED_VARIABLES = ("SIC", "SOD", "SIC_std")
 REQUIRED_ATTRS = ("source", "model_version", "scene_ids", "created_utc", "synthetic")
