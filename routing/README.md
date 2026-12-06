@@ -55,7 +55,7 @@ uv run python scripts/cp1_route.py --date 2018-09-17 --background ../data/cache/
 
 - POLARIS speed caps (Table 1.2) are not yet applied. PolarRoute's own ice-resistance speed model (Colbourne, BAS research-vessel example) sets the speed for all classes.
 - One vessel model for all classes.
-- PolarRoute currently gets MeshiPhi's built-in climatological `thickness`/`density` layers, not the CMEMS thickness, so speed and fuel ignore the real thickness. Feed the CMEMS thickness in CP2.
+- PolarRoute currently gets MeshiPhi's built-in climatological `thickness`/`density` layers, not the CMEMS thickness, so speed and fuel ignore the real thickness. Feed the CMEMS thickness in CP2 (done: see CP2 below).
 - `ice_grid()` caches by date only: delete `data/cache/ice_*` after changing the conversion code.
 - The real fixtures in `data/fixtures/` were copied from `data/cache/` and coarsened by hand (no script yet).
 - Route KPIs follow the contract in `data/fixtures/README.md`: `null` when blocked, with `kpi_basis` on each route.
@@ -87,3 +87,60 @@ These numbers were computed before the mesh input averaged SIC over each 2×2 bl
 Samples for the UI (real data, CMEMS-derived): `data/fixtures/routes_nwp_20250820_cmems.geojson` and `data/fixtures/ice_nwp_20250820_cmems_coarse.nc` (2×2-coarsened grid). The PC7 ice-aware route took ≈13 min to compute because the mesh is ice-heavy.
 
 **2025-08-20** gives the clearest contrast: PC7 can take Parry Channel, while the non-ice-class ship is pushed south or blocked. **2026-12-05** is the "closed today" view for non-ice-class ships.
+
+## CP2: Chalk fan-out and route API
+
+**Model changes**
+- PolarRoute now gets the grid's real ice `thickness` (CMEMS, or the WS A model grid) through `scalar_csv` instead of MeshiPhi's climatology table.
+  - Land and NaN cells count as 0 m in the 2×2 mean coarsening (SIC is treated the same way), so thickness in coastal cells is biased low.
+- POLARIS Table 1.2 speed caps are applied per route segment in elevated-risk cells for polar classes. The new property `speed_capped_nm` gives the distance sailed under a cap.
+  - **Gap:** route *choice* does not see the caps yet. They only stretch the time. Each segment is sampled at 20 points, and the elevated-risk share of those samples sets how much of the segment is capped (approximation). Fuel is not rescaled for capped segments. `speed_capped_nm` is null when caps do not apply (naive variant, non-polar class).
+
+**Chalk fan-out** (`scripts/ws_b/launch_routes.py`, root env):
+- One CPU sandbox per (date, ship class, variant) runs `routing/scripts/route_job.py`. The image is `python:3.12-slim` + `libexpat1` + the PolarRoute stack.
+- Each job writes one JSON record to the Chalk Volume **`dromos-routes`** under `/<run>/` and commits the volume.
+- The environment quota is 16 CPU cores shared with WS A training. `--wait-minutes N` queues jobs and retries on quota errors.
+
+```bash
+uv run python scripts/ws_b/launch_routes.py launch --run r1 --dates 2025-08-20 2026-12-05 --wait-minutes 30
+uv run python scripts/ws_b/launch_routes.py status --run r1
+uv run python scripts/ws_b/launch_routes.py collect --run r1     # → data/cache/routes_r1.geojson
+```
+
+- Verified: smoke job `smoke2` ran in 85.8 s on Chalk with the same result as locally (PC7 naive, 1164.6 nm, 90.2 h).
+- The image builds in ≈50 s on the first launch and is cached afterwards.
+
+**Route API** (`routing/api/server.py`, standard library only):
+- Endpoints: `GET /health`, `GET /runs`, `GET /routes?run=r1[&date=][&ship_class=][&variant=]`. The last returns the shared GeoJSON plus `properties.no_route` (no compliant path) and `properties.failed` (job crashed, route unknown). CORS is open.
+- Deploy as the Chalk ScalingGroup `dromos-route-api` with `uv run python scripts/ws_b/deploy_route_api.py deploy`. It mounts `dromos-routes` (read access only by convention; the mount is not enforced read-only); redeploy after new runs, because a mount shows the volume version from replica start.
+- Local: `python routing/api/server.py --root <folder with run/*.json> --port 8765`.
+
+**Live:** `dromos-route-api` at https://crtcc97c7d38-dromos-route-api.mdwje5.svls.customers.gcp.chalk.ai (`/health`, `/runs`, `/routes?run=r1&date=2025-08-20`). Deployed 2026-12-06 by fliebenseutter, the demo deployment owner. That build predates `properties.failed`: it returns `no_route` only, and puts crashed jobs there too, until the API is redeployed.
+
+**Volume gotcha (verified):** each sandbox commits a version based on the snapshot it mounted at start, so concurrent jobs overwrite each other in `main` (last commit wins). Every record survives in its own version.
+- `collect` therefore merges across all versions.
+- `collect --publish` writes the merged set back to `main` in one commit, so the API sees everything.
+- Run r1 lost 3 of 12 records this way; they were rerun.
+
+## CP2 results: run r1 (12 jobs on Chalk, 72–641 s each)
+
+*Verified* 2026-12-06 against the live API (`/routes?run=r1`): 9 routes and 3 no-path records, values as below (rounded).
+
+| Route | Distance | Time | Fuel | Min RIO | Blocked | Capped |
+|---|---|---|---|---|---|---|
+| 2025-08-20 PC3 ice-aware | 1373 nm | 470.5 h | 746 t | −2 | no | 21 nm |
+| 2025-08-20 PC7 ice-aware | 1320 nm | 553.1 h | 868 t | −10 | no | 209 nm |
+| 2025-08-20 PC3 / PC7 naive | 1165 nm | 90.2 h* | 103 t* | 22 / −10 | no | 0 (naive: not applied) |
+| 2025-08-20 non-ice-class naive | 1165 nm | – | – | **−42** | **yes** | – |
+| 2025-08-20 non-ice-class ice-aware | **no path** | | | | | |
+| 2026-12-05 PC3 ice-aware | 1183 nm | 581.3 h | 944 t | 10 | no | 0 |
+| 2026-12-05 PC3 naive | 1165 nm | 90.2 h* | 103 t* | 10 | no | 0 (naive: not applied) |
+| 2026-12-05 PC7 / non-ice-class naive | 1165 nm | – | – | **−30 / −70** | **yes** | – |
+| 2026-12-05 PC7 ice-aware | **no path** (closed today for PC7) | | | | | |
+| 2026-12-05 non-ice-class ice-aware | **no path** (start waypoint itself inaccessible) | | | | | |
+
+\* `kpi_basis: ice_free_estimate`.
+
+Run r1 predates two later changes: mean-coarsened SIC (#21), and the 20-sample segment capping, which replaced a single midpoint sample. A rerun may shift the Time and Capped columns (*speculation*: not rerun yet). In r1, naive and non-polar routes show `speed_capped_nm: 0`; new runs give null there.
+
+**Story gap for CP3:** ice-aware times (470–581 h) look worse than naive ones (90 h), because the naive estimate ignores ice. CP3 should re-cost each naive path through the real ice (the same speed model), so that the comparison is like for like. The ice-aware times come from the BAS research-vessel model in thick multi-year ice (≈2–3 kn average; *speculation*: an artefact of that vessel model, not checked against real transit speeds).
