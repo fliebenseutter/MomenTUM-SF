@@ -13,6 +13,7 @@ Speed: PolarRoute's ice-resistance model on the grid's real thickness, then POLA
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -35,6 +36,11 @@ ROUTE_CFG = {"objective_function": "traveltime", "path_variables": ["fuel", "tra
 
 def _bin(name: str) -> str:
     return str(Path(sys.executable).parent / name)
+
+
+def _child_env() -> dict[str, str]:
+    """Environment for PolarRoute subprocesses: UTF-8 mode, so its stdout/stderr are UTF-8 on every OS."""
+    return {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
 
 
 def _haversine_nm(lat1, lon1, lat2, lon2):
@@ -158,9 +164,12 @@ def run_polarroute(workdir: Path, start: tuple[float, float], end: tuple[float, 
         [_bin("add_vehicle"), "vessel.json", "mesh.json", "-o", "vessel_mesh.json"],
         [_bin("optimise_routes"), "route.json", "vessel_mesh.json", "waypoints.csv", "-o", "routes.json"],
     ):
-        res = subprocess.run(cmd, cwd=workdir, capture_output=True, text=True)
+        # PolarRoute logs non-ASCII characters. Force UTF-8 in the child and decode leniently, so reading
+        # its output cannot crash on Windows (cp1252 default) and the error path still reports stderr.
+        res = subprocess.run(cmd, cwd=workdir, capture_output=True, encoding="utf-8",
+                             errors="replace", env=_child_env())
         if res.returncode != 0:
-            raise RuntimeError(f"{Path(cmd[0]).name} failed:\n{res.stderr[-1500:]}")
+            raise RuntimeError(f"{Path(cmd[0]).name} failed:\n{(res.stderr or '')[-1500:]}")
     return json.loads((workdir / "routes.json").read_text())
 
 
