@@ -18,11 +18,15 @@ idea
 .git
 
 # --- Team additions (keep the chalk init section above) ---
+# Order matters: later `!` rules re-include files. A file cannot be re-included
+# if a parent directory is excluded, so data rules use `dir/*`, not `dir/`.
 
 # Credentials and local environment
 .env
 .env.*
 !.env.example
+.envrc
+.direnv/
 *.pem
 *.key
 credentials*.json
@@ -30,25 +34,66 @@ service-account*.json
 secrets.*
 *.secret
 .chalk.yml
-.mcp.json
 .netrc
+# Holds secrets when written by `chalk mcp configure-claude --claude-scope project`; use user scope instead
+.mcp.json
 
-# Virtual environments, caches, tooling
+# AI coding agents: shared config is committed, personal state is not
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+.aider*
+!.aider.conf.yml
+
+# Python, uv and test tooling (uv.lock and .python-version stay committed)
 .venv/
+build/
+*.py[cod]
+.tox/
+.nox/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
-.ipynb_checkpoints/
+.pytype/
+.cache/
 .coverage
+.coverage.*
+coverage.xml
 htmlcov/
-.DS_Store
-Thumbs.db
-.claude/settings.local.json
+.ipynb_checkpoints/
 
-# Downloaded satellite data and rasters (keep small fixtures)
-data/*
-!data/fixtures/
-!data/README.md
+# Frontend tooling (demo UI)
+node_modules/
+.next/
+.vite/
+.parcel-cache/
+
+# Editors: share selected VS Code files only; ignore JetBrains per-user state
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
+*.vsix
+.idea/
+*.swp
+*~
+
+# OS files
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# Downloaded satellite and AIS data, rasters, archives (link to data instead)
+/data/*
+!/data/fixtures/
+!/data/README.md
 *.tif
 *.tiff
 *.jp2
@@ -61,19 +106,36 @@ data/*
 *.grib
 *.grib2
 *.parquet
-!**/fixtures/**
+*.feather
+*.arrow
+*.gpkg
+*.zip
+*.zst
+*.7z
+*.tar
+*.gz
+aisdk-*.csv
+AIS_*.csv
 
-# Model weights and checkpoints
+# Model weights, checkpoints, serialized arrays
 *.pt
 *.pth
 *.ckpt
 *.safetensors
 *.onnx
 *.bin
+*.npy
+*.npz
+*.pkl
+*.pickle
+*.joblib
 checkpoints/
 /weights/
 wandb/
 mlruns/
+
+# Small fixtures (< 1 MB) are always allowed
+!**/fixtures/**
 
 # Generated artifacts
 outputs/

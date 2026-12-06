@@ -1,15 +1,14 @@
-# Team rules for coding agents (MomenTUM SF hackathon)
+# Claude Code instructions
 
-These rules apply to every coding agent in this repo (Claude Code, Codex, Cursor, Devin). They take precedence over the Chalk guide below. Context and decisions: `docs/PROJECT.md`. Git workflow: `CONTRIBUTING.md`.
+@AGENTS.md
 
-- **Phase:** research and idea selection (see the decision log in `docs/PROJECT.md`). Do not pick a project, model, framework or architecture, and do not add app code or dependencies, unless the decision log records that choice.
-- **Ownership:** work only on the task you were given. Each task has one owner and a completion check. Do not edit another person's research file (`docs/research/A|B|C.md`) or another person's branch unless they ask you to.
-- **Branches:** never commit to `main`. Use `research/<github-user>/<topic>` or `feat/<github-user>/<task>`. Keep PRs small. Never force-push shared branches, rewrite history, or discard someone else's changes. If more than one agent runs on one machine, give each its own `git worktree` and branch.
-- **Shared files:** coordinate before changing `pyproject.toml`, `uv.lock`, `chalk.yaml`, shared schemas or feature definitions. Say what changed in the PR.
-- **Verification:** run the relevant checks before you report a task as done. Report what you ran and the result, including failures. If you could not verify something, say so.
-- **Evidence vs. speculation:** mark each claim as *verified* (with a link, command output or file), *reported* (from a source you did not check), or *speculation*. Do not state dataset access, licences, GPU capacity or Chalk APIs as facts unless you checked them. For Chalk APIs, check the official docs (links below) and do not guess.
-- **Secrets and data:** never commit credentials, tokens, `.env` files, `~/.chalk.yml` contents, `.mcp.json` files that hold secrets, downloaded satellite data, model weights or checkpoints. `.gitignore` covers the common cases. Small fixtures go in `data/fixtures/` or `tests/fixtures/`.
-- **Chalk deployments:** deploy only to your own branch: `chalk apply --branch <github-user>-<topic>`. Only the demo deployment owner (listed in `docs/PROJECT.md`) runs `chalk apply` without `--branch`. Never delete or change other people's Chalk branches or deployments.
+## Claude Code specifics
+
+- Shared settings live in `.claude/settings.json`: permissions, the `guard.py` hook and `acceptEdits` mode. Put personal overrides in `.claude/settings.local.json` (git-ignored).
+- The `guard.py` hook blocks commits on `main`, pushes to `main`, force-pushes, `--admin` merges, `chalk apply` without `--branch`, and staged secrets or large data. If it blocks you, fix the cause. Never work around it.
+- Land PRs with `/land-pr`. It runs the `pr-reviewer` subagent (`.claude/agents/pr-reviewer.md`) and then auto-merges, following `AGENTS.md`.
+- Use `claude -w <task>` for parallel sessions. Worktrees go to `.claude/worktrees/` (git-ignored).
+- Personal notes go in `CLAUDE.local.md` (git-ignored). Be aware that its presence does not change the import above.
 
 ---
 
