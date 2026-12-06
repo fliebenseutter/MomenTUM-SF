@@ -48,7 +48,10 @@ def main() -> None:
     ap.add_argument("--waypoints", nargs=2, type=latlon, metavar="LAT,LON",
                     help="start and end instead of the corridor default (still snapped to sea)")
     ap.add_argument("--bbox", nargs=4, type=float, metavar=("LAT0", "LAT1", "LON0", "LON1"),
-                    help="crop the ice grid before routing (smaller mesh, faster); default: whole grid")
+                    help="crop the ice grid before routing (smaller mesh, faster); default: whole grid. The 2x2 "
+                         "mesh-input blocks then align to the cropped grid, so compare runs with the same bbox. "
+                         "The output file name ignores --bbox/--waypoints: a leg run overwrites a full run "
+                         "of the same date and source")
     args = ap.parse_args()
 
     ds = xr.open_dataset(args.background) if args.background else ice_cmems.ice_grid(args.date, args.corridor)
@@ -59,6 +62,8 @@ def main() -> None:
         ds = ds.sel(lat=slice(lat0, lat1), long=slice(lon0, lon1))
         if ds.lat.size < 4 or ds.long.size < 4:
             raise SystemExit(f"--bbox {args.bbox} leaves too few grid cells ({ds.lat.size}x{ds.long.size})")
+        if "model_coverage" in ds:  # keep the attribute in step with the cropped grid
+            ds.attrs["model_cell_fraction"] = float(ds["model_coverage"].mean())
     if args.model_grid:
         print(f"model grid fused: {float(ds['model_coverage'].mean()):.1%} of routing-grid cells from the SAR model")
     tag = ds.attrs.get("source", "cmems")
