@@ -55,8 +55,10 @@ def main() -> None:
             # Checked on the 2x2 max-coarsened input of build_inputs (MeshiPhi may coarsen further).
             if not route.in_mesh_input(ds, la, lo):
                 print(f"WARNING {cls}: {name} waypoint lies in the trimmed edge, outside the mesh input")
-            elif route.blocked_in_mesh(b, ds, la, lo):
-                print(f"WARNING {cls}: {name} waypoint is in a POLARIS-blocked cell of the mesh input")
+            elif "ice_aware" in args.variants and route.blocked_in_mesh(b, ds, la, lo):
+                # Only the ice_aware plan makes blocked cells inaccessible; naive ignores them.
+                print(f"WARNING {cls}: {name} waypoint is in a POLARIS-blocked cell of the mesh input "
+                      "(ice_aware plan)")
 
     features = []
     for cls in args.classes:
