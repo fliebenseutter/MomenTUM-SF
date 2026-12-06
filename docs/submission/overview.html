@@ -3,98 +3,57 @@
 <head>
 <meta charset="utf-8">
 <title>dromos system overview</title>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="brand.css">
 <style>
-  /* System overview for the submission. Theme tokens from pitch/src/lib/theme.ts. 1920×1080. */
-  :root { --o9:#0B1D2E; --o7:#14324A; --o5:#25557A; --i1:#F2F7FA; --i3:#C9DCE6; --i5:#8FB3C7; --acc:#FFB020; --dan:#E5484D; --n4:#7A8A99; }
-  html, body { margin:0; background:var(--o9); }
-  body { width:1920px; height:1080px; position:relative; overflow:hidden; font-family:"IBM Plex Sans","Segoe UI",sans-serif; color:var(--i3); }
-  .num { font-family:"IBM Plex Mono",monospace; font-variant-numeric:tabular-nums; }
-  .brand { position:absolute; top:46px; right:64px; display:flex; align-items:center; gap:20px; }
-  .brand .d { font-weight:600; font-size:34px; letter-spacing:-.5px; color:var(--i3); }
-  .brand .bar { width:1.5px; height:30px; background:var(--i5); opacity:.6; }
-  h1 { position:absolute; left:64px; top:36px; margin:0; font-weight:600; font-size:44px; color:var(--i1); letter-spacing:-.5px; }
-  .sub { position:absolute; left:64px; top:96px; font-size:22px; color:var(--i5); }
-  .col-title { font-size:15px; letter-spacing:2px; text-transform:uppercase; color:var(--n4); margin:0 0 14px; font-family:"IBM Plex Mono",monospace; }
-  .card { background:var(--o7); border:1.5px solid #2B4A66; border-radius:14px; padding:16px 18px; margin-bottom:14px; }
-  .card h3 { margin:0 0 4px; font-size:21px; font-weight:600; color:var(--i1); }
-  .card p { margin:0; font-size:16px; color:var(--i5); line-height:1.35; }
-  .tag { display:inline-block; font-family:"IBM Plex Mono",monospace; font-size:13px; padding:2px 8px; border-radius:6px; background:#0F2A40; color:var(--i3); margin-top:8px; margin-right:6px; }
-  .acc { color:var(--acc); }
-  #inputs { position:absolute; left:64px; top:170px; width:360px; }
-  #chalk { position:absolute; left:500px; top:150px; width:960px; height:690px; border:2px solid var(--i5); border-radius:22px; background:rgba(20,50,74,.35); }
-  #chalk .head { position:absolute; left:26px; top:-22px; background:var(--o9); padding:0 12px; display:flex; align-items:center; gap:12px; font-size:18px; color:var(--i3); }
-  #outputs { position:absolute; left:1536px; top:170px; width:320px; }
-  .stage { position:absolute; width:282px; }
-  .stage .card { margin:0; height:100%; box-sizing:border-box; }
-  .arrow { position:absolute; height:4px; background:var(--acc); }
-  .arrow::after { content:""; position:absolute; right:-2px; top:-8px; border-left:16px solid var(--acc); border-top:10px solid transparent; border-bottom:10px solid transparent; }
-  .varrow { position:absolute; width:4px; background:var(--acc); }
-  .varrow::after { content:""; position:absolute; bottom:-2px; left:-8px; border-top:16px solid var(--acc); border-left:10px solid transparent; border-right:10px solid transparent; }
-  #result { position:absolute; left:64px; right:64px; bottom:40px; height:150px; border-radius:18px; background:var(--o7); display:flex; align-items:center; padding:0 40px; gap:56px; }
-  #result .big { font-size:64px; line-height:1; }
-  #result .lab { font-size:17px; color:var(--i5); margin-top:6px; }
-  .foot { position:absolute; left:64px; bottom:12px; font-size:13px; color:var(--n4); }
+  .row { position:absolute; left:70px; right:70px; top:330px; display:flex; align-items:stretch; }
+  .node { width:236px; height:220px; box-sizing:border-box; padding:26px 22px; display:flex; flex-direction:column; justify-content:space-between; }
+  .node .t { font-size:28px; color:var(--text); line-height:1.15; }
+  .node .k { font-size:13px; color:var(--ice500); }
+  .gap { flex:1; display:flex; align-items:center; justify-content:center; }
+  .gap i { display:block; width:100%; height:2px; background:var(--line); position:relative; margin:0 10px; }
+  .gap i::after { content:""; position:absolute; right:-1px; top:-6px; border-left:10px solid var(--ice500); border-top:7px solid transparent; border-bottom:7px solid transparent; }
+  .chalk-frame { position:absolute; top:285px; height:310px; border:1px solid var(--ice500); border-radius:6px; }
+  .chalk-tag { position:absolute; top:272px; display:flex; align-items:center; gap:12px; padding:0 14px; background:var(--ocean900); }
+  .figs { position:absolute; left:70px; right:70px; top:720px; display:flex; gap:120px; }
+  .fig .v { font-size:104px; line-height:1; letter-spacing:-0.02em; color:var(--text); }
+  .fig .l { margin-top:14px; font-size:22px; color:var(--ice300); }
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute"><defs><symbol id="chalk" viewBox="0 0 91 21"><path fill="currentColor" d="M7.21596 20.9596C2.81536 20.9596 0 17.3059 0 13.1743C0 9.04284 2.72383 5.38909 7.09698 5.38909C10.6006 5.38909 13.2348 7.30566 13.8041 10.8386H10.5109C10.1521 8.92202 8.92385 7.81455 7.15739 7.81455C4.73193 7.81455 3.44506 10.0606 3.44506 13.1743C3.44506 16.2881 4.82162 18.5342 7.30749 18.5342C9.04467 18.5342 10.3022 17.3663 10.6317 15.4497H13.956C13.3867 18.9826 10.7233 20.9596 7.21962 20.9596H7.21596ZM16.8885 20.6594V0H20.0626V8.62364H20.1231C20.7509 6.52768 22.3087 5.38909 24.4944 5.38909C27.7875 5.38909 29.4057 7.63516 29.4057 10.9283V20.6594H26.1418V11.8857C26.1418 9.10141 25.1534 7.84384 23.1471 7.84384C21.1408 7.84384 20.1523 9.2204 20.1523 11.677V20.6594H16.8885ZM37.6394 20.9596C34.5257 20.9596 32.34 19.0138 32.34 16.2881C32.34 13.2036 35.0346 12.0669 38.3588 11.7063L42.1627 11.3164V10.8679C42.1627 8.86161 41.0241 7.81272 39.1386 7.81272C37.2532 7.81272 36.2354 8.7408 36.1439 10.4176H32.88C32.999 7.51251 35.3348 5.38726 39.1972 5.38726C43.0596 5.38726 45.4247 7.42281 45.4247 11.4665V20.6594H42.2798V17.7251H42.1901C41.5623 19.7917 39.8837 20.9596 37.6394 20.9596ZM38.4778 18.5342C40.8136 18.5342 42.1608 16.9471 42.1608 14.1024V13.5935L38.897 13.9523C36.92 14.161 35.7833 14.8804 35.7833 16.3174C35.7833 17.7543 37.0408 18.5323 38.4778 18.5323V18.5342ZM49.2889 0H52.5528V20.6594H49.2889V0ZM59.8273 12.8449V20.6594H56.5635V0H59.8273V11.8582L65.9944 5.6893H70.0362L63.4792 12.2774L70.3364 20.6612H66.2342L59.8273 12.8467V12.8449ZM90.2984 5.6893H75.3265V20.6612H90.2984V5.6893Z"/></symbol></defs></svg>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="chalk" viewBox="0 0 91 21"><path fill="#FFFFFF" d="M7.21596 20.9596C2.81536 20.9596 0 17.3059 0 13.1743C0 9.04284 2.72383 5.38909 7.09698 5.38909C10.6006 5.38909 13.2348 7.30566 13.8041 10.8386H10.5109C10.1521 8.92202 8.92385 7.81455 7.15739 7.81455C4.73193 7.81455 3.44506 10.0606 3.44506 13.1743C3.44506 16.2881 4.82162 18.5342 7.30749 18.5342C9.04467 18.5342 10.3022 17.3663 10.6317 15.4497H13.956C13.3867 18.9826 10.7233 20.9596 7.21962 20.9596H7.21596ZM16.8885 20.6594V0H20.0626V8.62364H20.1231C20.7509 6.52768 22.3087 5.38909 24.4944 5.38909C27.7875 5.38909 29.4057 7.63516 29.4057 10.9283V20.6594H26.1418V11.8857C26.1418 9.10141 25.1534 7.84384 23.1471 7.84384C21.1408 7.84384 20.1523 9.2204 20.1523 11.677V20.6594H16.8885ZM37.6394 20.9596C34.5257 20.9596 32.34 19.0138 32.34 16.2881C32.34 13.2036 35.0346 12.0669 38.3588 11.7063L42.1627 11.3164V10.8679C42.1627 8.86161 41.0241 7.81272 39.1386 7.81272C37.2532 7.81272 36.2354 8.7408 36.1439 10.4176H32.88C32.999 7.51251 35.3348 5.38726 39.1972 5.38726C43.0596 5.38726 45.4247 7.42281 45.4247 11.4665V20.6594H42.2798V17.7251H42.1901C41.5623 19.7917 39.8837 20.9596 37.6394 20.9596ZM38.4778 18.5342C40.8136 18.5342 42.1608 16.9471 42.1608 14.1024V13.5935L38.897 13.9523C36.92 14.161 35.7833 14.8804 35.7833 16.3174C35.7833 17.7543 37.0408 18.5323 38.4778 18.5323V18.5342ZM49.2889 0H52.5528V20.6594H49.2889V0ZM59.8273 12.8449V20.6594H56.5635V0H59.8273V11.8582L65.9944 5.6893H70.0362L63.4792 12.2774L70.3364 20.6612H66.2342L59.8273 12.8467V12.8449ZM90.2984 5.6893H75.3265V20.6612H90.2984V5.6893Z"/></symbol>
+  <filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+</defs></svg>
 
-<h1>dromos: the short way through Arctic ice, safely</h1>
-<div class="sub">Satellite ice maps → IMO POLARIS risk → ice-aware routes, computed and served on Chalk</div>
-<div class="brand"><span class="d">dromos</span><span class="bar"></span><svg height="26" width="113" style="color:#C9DCE6"><use href="#chalk"/></svg></div>
+<div style="position:absolute; top:60px; left:70px;" class="display"><span style="font-size:48px;">Satellite ice to safe routes, on Chalk.</span></div>
+<div class="lockup"><span class="d">dromos</span><span class="rule"></span><svg height="25" width="108"><use href="#chalk"/></svg></div>
 
-<!-- INPUTS -->
-<div id="inputs">
-  <div class="col-title">1 · Satellite &amp; context data</div>
-  <div class="card"><h3>Sentinel-1 radar</h3><p>All-weather, day and night. Sees roughness, not thickness.</p><span class="tag">SAR · 40–80 m</span></div>
-  <div class="card"><h3>Passive microwave</h3><p>AMSR2 removes false ice.</p><span class="tag">+6.5 pts model score</span></div>
-  <div class="card"><h3>Surface temperature</h3><p>Sharpens ice edges.</p><span class="tag">+1.9 pts</span></div>
-  <div class="card"><h3>Copernicus Marine</h3><p>Daily Arctic ice: concentration, thickness, age.</p><span class="tag">≈6 km · daily</span></div>
-  <div class="card"><h3>IMO POLARIS</h3><p>Official risk rules per ship ice class.</p><span class="tag">PC3 · PC7 · non-ice</span></div>
+<!-- Chalk frame around the four stages that run on Chalk -->
+<div class="chalk-frame" style="left:354px; width:1208px;"></div>
+<div class="chalk-tag" style="left:378px;"><span class="eyebrow" style="font-size:14px; color:var(--ice500);">Runs on</span><svg height="25" width="108"><use href="#chalk"/></svg></div>
+
+<div class="row">
+  <div class="node card"><div class="t label">Satellite data</div><div class="k eyebrow">SAR · AMSR2 · thermal</div></div>
+  <div class="gap"><i></i></div>
+  <div class="node card"><div class="t label">Ice model</div><div class="k eyebrow">Sandbox · H100</div></div>
+  <div class="gap"><i></i></div>
+  <div class="node card"><div class="t label">POLARIS risk</div><div class="k eyebrow">per ship class</div></div>
+  <div class="gap"><i></i></div>
+  <div class="node card"><div class="t label">Route fan-out</div><div class="k eyebrow">Sandboxes</div></div>
+  <div class="gap"><i></i></div>
+  <div class="node card"><div class="t label">Route API</div><div class="k eyebrow">ScalingGroup</div></div>
+  <div class="gap"><i></i></div>
+  <div class="node card" style="border-top:4px solid var(--accent);"><div class="t label">Ship</div><div class="k eyebrow">a few KB</div></div>
 </div>
 
-<!-- CHALK -->
-<div id="chalk">
-  <div class="head">computed and served on <svg height="22" width="95" style="color:#F2F7FA"><use href="#chalk"/></svg></div>
-
-  <div class="stage" style="left:30px; top:50px; height:190px;"><div class="card"><h3>Train the ice model</h3><p>U-Net ensemble on AI4Arctic SAR + microwave + thermal. 5 models in parallel.</p><span class="tag">Sandbox · H100</span><span class="tag">50 min</span></div></div>
-  <div class="stage" style="left:338px; top:50px; height:190px;"><div class="card"><h3>Fuse the ice map</h3><p>Model ice + uncertainty laid over the Copernicus background, per date.</p><span class="tag">Volume · versioned data</span></div></div>
-  <div class="stage" style="left:646px; top:50px; height:190px;"><div class="card"><h3>Apply POLARIS</h3><p>Risk index per cell and ship class: go · caution · no-go, speed caps.</p><span class="tag">IMO MSC.1/Circ.1519</span></div></div>
-
-  <div class="stage" style="left:646px; top:300px; height:190px;"><div class="card"><h3>Route fan-out</h3><p>PolarRoute per date × ship class, in parallel sandboxes.</p><span class="tag">Sandboxes</span><span class="tag">12 routes ≈ 11 min</span></div></div>
-  <div class="stage" style="left:338px; top:300px; height:190px;"><div class="card"><h3>Results volume</h3><p>Every route: distance, time, fuel, CO₂, min risk, blocked.</p><span class="tag">dromos-routes</span></div></div>
-  <div class="stage" style="left:30px; top:300px; height:190px;"><div class="card"><h3>Live route API</h3><p>Ships and dashboards query routes over HTTPS.</p><span class="tag">ScalingGroup</span><span class="tag">/routes</span></div></div>
-
-  <div style="position:absolute; left:30px; right:30px; top:540px; height:120px; border-radius:14px; border:1.5px dashed #2B4A66; padding:18px 22px; box-sizing:border-box;">
-    <div style="font-size:20px; color:var(--i1); font-weight:600;">Re-plan with every satellite pass</div>
-    <div style="font-size:16px; color:var(--i5); margin-top:6px;">New scene → ice inference → re-route every ship in the area in minutes. Heavy compute on shore, scale to zero between passes. The ship only receives a few kilobytes.</div>
-  </div>
-
-  <div class="arrow" style="left:314px; top:143px; width:18px;"></div>
-  <div class="arrow" style="left:622px; top:143px; width:18px;"></div>
-  <div class="varrow" style="left:785px; top:243px; height:50px;"></div>
-  <div class="arrow" style="left:620px; top:393px; width:20px; transform:rotate(180deg);"></div>
-  <div class="arrow" style="left:312px; top:393px; width:20px; transform:rotate(180deg);"></div>
-</div>
-<div class="arrow" style="left:430px; top:440px; width:56px;"></div>
-<div class="arrow" style="left:1466px; top:440px; width:56px;"></div>
-
-<!-- OUTPUTS -->
-<div id="outputs">
-  <div class="col-title">3 · Decision</div>
-  <div class="card"><h3>Ship / bridge</h3><p>Compliant route for its ice class, a few KB over a satellite link.</p></div>
-  <div class="card"><h3>Operator dashboard</h3><p>Through the passage or around? Distance, days, fuel, CO₂, risk.</p></div>
-  <div class="card"><h3>“No” when unsafe</h3><p>No compliant route → the system says so.</p></div>
+<div class="figs">
+  <div class="fig"><div class="v num">1,167 nm</div><div class="l">dromos route, 25 Aug 2024</div></div>
+  <div class="fig"><div class="v num" style="color:var(--neutral400);">11,567 nm*</div><div class="l">week-old chart: via Panama</div></div>
+  <div class="fig"><div class="v num" style="color:var(--accent);">−90 %</div><div class="l">distance</div></div>
 </div>
 
-<!-- RESULT -->
-<div id="result">
-  <div><div class="col-title" style="margin:0 0 8px;">Hero case · NWP · 25 Aug 2024 · PC7</div><div style="font-size:19px; color:var(--i3); max-width:520px;">Last week's coarse ice chart shows the Northwest Passage closed. Today's satellite-based map shows it open.</div></div>
-  <div><div class="big num acc">1,167 nm</div><div class="lab">dromos · through the passage · ≈4 days</div></div>
-  <div><div class="big num" style="color:var(--i1);">11,567 nm*</div><div class="lab">conventional · detour via Panama</div></div>
-  <div><div class="big num acc">−90 %</div><div class="lab">distance · USD 1.38 M* per voyage</div></div>
-</div>
-<div class="foot">* modelled detour and assumed fuel/charter rates · ice: E.U. Copernicus Marine Service Information · training data: AI4Arctic (CC BY 4.0) · routing: PolarRoute (BAS, MIT)</div>
+<div class="credit">Ice: E.U. Copernicus Marine Service Information</div>
+<div class="foot">* modelled detour via the Panama Canal</div>
+<svg class="grain" width="1920" height="1080"><rect width="100%" height="100%" filter="url(#noise)"/></svg>
 </body>
 </html>
