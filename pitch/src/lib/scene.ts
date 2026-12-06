@@ -58,7 +58,10 @@ export type Scene = {
     credits: string[];
     note: string;
     background: { source: string; model_version: string } | null;
-    /** Share of sea cells taken from the AI model grid; null without a model grid. */
+    /**
+     * Share of SEA cells taken from the AI model grid; null without a model grid. Not the same as the routing
+     * attribute of this name (ice_model.fuse: share of ALL cells, land included).
+     */
     model_cell_fraction: number | null;
   };
   grid: Grid;

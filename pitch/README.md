@@ -60,7 +60,7 @@ Player keys: → / space / click = next (or the next caption step), ← = back (
 
 **What's real and what's derived.**
 - **Route numbers:** every dromos number on frames 05, 05b and 06 comes straight from the route GeoJSON (`distance_nm`, `duration_h`, `fuel_t`, `co2_t`, `min_rio`, `blocked`); the detour numbers are estimates (see below). Null KPIs render as "—".
-- **Risk hatching** is computed per cell from the ice grid's `SIC` and `SOD` (after model fusion). It uses the same POLARIS model as WS B's `routing/dromos_routing/polaris.py`: Circ.1519 Table 1.3, one dominant ice type per cell. On OSI SAF backgrounds, SOD is WS B's heuristic (every ice cell = heavy multi-year), so the hatching is conservative there [reported, `data/fixtures/README.md`].
+- **Risk hatching** is computed per cell from the ice grid's `SIC` and `SOD` (after model fusion). It uses the same POLARIS model as WS B's `routing/dromos_routing/polaris.py`: Circ.1519 Table 1.3, one dominant ice type per cell. On OSI SAF backgrounds, SOD is WS B's heuristic (every ice cell = heavy multi-year), so the hatching is conservative there (labelled [speculation] in `data/fixtures/README.md`).
   - **Blocked** = RIO < −10 for polar classes, RIO < 0 for non-ice-class.
   - **Elevated** = −10 ≤ RIO < 0.
   - These cell counts are the same formula on the 2×2-coarsened sample grid. They are not cross-checked against WS B's routing mesh.

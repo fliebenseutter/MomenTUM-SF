@@ -267,7 +267,8 @@ const scene = {
     credits,
     note: primary.attrs.note ?? "",
     background: background ? { source: background.attrs.source ?? "", model_version: background.attrs.model_version ?? "" } : null,
-    /** Share of sea cells whose value comes from the AI model grid (null without a model grid). */
+    // Share of SEA cells from the AI model grid (null without one). routing's ice_model.fuse attribute of the
+    // same name is a share of ALL cells (land included), e.g. 3.4 % vs 6.2 % here for nwp_20180917.
     model_cell_fraction: coverage ? modelCells / Math.max(1, seaCells) : null,
   },
   grid,

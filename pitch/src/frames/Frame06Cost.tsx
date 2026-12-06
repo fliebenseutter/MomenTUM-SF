@@ -94,11 +94,12 @@ export const CostScene: React.FC<CostProps & { grow: number; opacity?: number }>
   const cls = p.shipClass === "none" ? "non-ice-class" : p.shipClass;
   // No dromos route in the GeoJSON = POLARIS leaves no compliant path this day (e.g. the 2018 scene): no saving.
   const noRoute = !aware;
+  const naiveRef = findRoute(p.shipClass, "naive"); // the detour's per-nm rates come from this plan (lib/detour.ts)
 
   return (
     <AbsoluteFill style={{ opacity }}>
       <Title kicker={`Voyage cost · ${cls} · Northwest Passage`} title={noRoute ? "No safe short way on this day" : "What the short way saves"} />
-      <Bar label="ice-free detour*" tone={color.neutral400} cost={cd} max={max} grow={grow} y={260} note="not estimated: no ice-free reference plan for this day" />
+      <Bar label="ice-free detour*" tone={color.neutral400} cost={cd} max={max} grow={grow} y={260} note={naiveRef && !naiveRef.blocked ? undefined : "not estimated: no ice-free reference plan for this day"} />
       <Bar label="dromos" tone={color.accent} cost={ca} max={max} grow={grow} y={440} note="no safe route for this ship" />
       <div style={{ position: "absolute", left: 70 + BAR_X - 70, top: 590, display: "flex", gap: 28, fontFamily: font.sans, fontSize: 18, color: color.ice300 }}>
         <span><span style={{ display: "inline-block", width: 18, height: 12, background: color.ice300, marginRight: 8 }} />fuel</span>
