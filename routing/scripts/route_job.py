@@ -28,7 +28,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--ice-grid", type=Path, required=True)
     ap.add_argument("--ship-class", required=True)
-    ap.add_argument("--variant", required=True, choices=["ice_aware", "naive"])
+    ap.add_argument("--variant", required=True, choices=["ice_aware", "naive", "conventional"])
     ap.add_argument("--corridor", default="nwp")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--work", type=Path, default=Path("/tmp/dromos_work"))
