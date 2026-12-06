@@ -33,6 +33,17 @@ uv run python scripts/cp1_route.py --date 2025-08-20 --classes PC7 none --varian
    - **`ice_aware`:** real ice, with POLARIS-blocked cells inaccessible.
    - **`naive`:** planned as if ice-free, then evaluated against the real ice. Its time and fuel are ice-free estimates, and `blocked` and `min_rio` show what it would actually run into.
 
+## With the WS A model grid
+
+```bash
+uv run python scripts/cp1_route.py --date 2018-09-17 --background <shared-format grid for that date> \
+    --model-grid <ice_nwp_20180917_model.nc> --classes PC7 none
+```
+
+- `dromos_routing/ice_model.py` puts the model grid on top of the background. Where the model's `coverage == 1` (observed by the SAR scene) and the cell is sea, the model's SIC, SOD, SIC_std and thickness replace the background. Elsewhere, and on all land, the background stays. The result keeps the background's grid and land mask and adds `model_coverage`. Routes are tagged `ice_source: model`.
+- **Date caveat:** the model's scenes are from 2018–2021 (AI4Arctic), but the CMEMS forecast above starts on 2024-07-19. A model date needs a background from a product that covers it, passed with `--background`; `fuse` refuses mismatched dates. Which historical product to use (a CMEMS reanalysis, or OSI SAF/Bremen) is open [not yet chosen or checked].
+- Demo candidates (held-out AI4Arctic test scenes on the NWP route): `20180917T121813_cis` (Lancaster Sound, 17 Sept 2018) and `20191011T131651_cis` (Queen Maud Gulf, 11 Oct 2019).
+
 ## Known gaps (CP2+)
 
 - POLARIS speed caps (Table 1.2) are not yet applied. PolarRoute's own ice-resistance speed model (Colbourne, BAS research-vessel example) sets the speed for all classes.
