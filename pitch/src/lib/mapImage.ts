@@ -127,6 +127,55 @@ export const riskHatch = (shipClass: ShipClass, level: 1 | 2): string =>
     });
   });
 
+/**
+ * Footprint of the AI model grid (scene.grid.coverage = 1): faint fill plus an outline along the
+ * cell edges that border background sea or the grid edge. Edges against land are left out, so the
+ * outline doesn't retrace the coast. Empty image when the scene has no model grid.
+ */
+export const modelOutline = (): string =>
+  draw("model-outline", (ctx) => {
+    const g = scene.grid;
+    const cov = g.coverage;
+    if (!cov) return;
+    const inside = (i: number, j: number) => i >= 0 && j >= 0 && i < g.nlat && j < g.nlon && cov[i * g.nlon + j] === 1;
+    const sea = (i: number, j: number) => i < 0 || j < 0 || i >= g.nlat || j >= g.nlon || sicAt(g, i, j) >= 0;
+    ctx.fillStyle = color.ice100;
+    ctx.globalAlpha = 0.1;
+    eachCell((q, _sic, _edge, k) => {
+      if (cov[k] !== 1) return;
+      quadPath(ctx, q);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = color.ice100;
+    ctx.lineWidth = 2; // solid: the cell edges are a few px long, too short for a dash pattern
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    for (let i = 0; i < g.nlat; i++) {
+      for (let j = 0; j < g.nlon; j++) {
+        if (!inside(i, j)) continue;
+        const lat = g.lat0 + i * g.dlat;
+        const lon = g.lon0 + j * g.dlon;
+        const h = g.dlat / 2;
+        const w = g.dlon / 2;
+        const edges: [number, number, [number, number], [number, number]][] = [
+          [i - 1, j, [lon - w, lat - h], [lon + w, lat - h]],
+          [i + 1, j, [lon - w, lat + h], [lon + w, lat + h]],
+          [i, j - 1, [lon - w, lat - h], [lon - w, lat + h]],
+          [i, j + 1, [lon + w, lat - h], [lon + w, lat + h]],
+        ];
+        for (const [ni, nj, a, b] of edges) {
+          if (inside(ni, nj) || !sea(ni, nj)) continue;
+          const [ax, ay] = project(a);
+          const [bx, by] = project(b);
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(bx, by);
+        }
+      }
+    }
+    ctx.stroke();
+  });
+
 /** First point where a route enters a cell that is POLARIS-blocked for this ship class, or undefined. */
 export const firstBlockedPoint = (coords: [number, number][], shipClass: ShipClass): [number, number] | undefined => {
   const risk = scene.grid.risk[shipClass];

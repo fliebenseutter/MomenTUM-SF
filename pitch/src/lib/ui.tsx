@@ -42,7 +42,8 @@ export const Title: React.FC<{ kicker: string; title: string; opacity?: number }
 
 /**
  * Honesty tag (PLAN.md §5). Synthetic fixtures get a loud "illustrative" tag; real data gets its
- * source credit (Copernicus Marine requires "E.U. Copernicus Marine Service Information").
+ * source credits, one per ice input (prepare-data: Copernicus Marine requires "E.U. Copernicus Marine Service
+ * Information", OSI SAF "Copyright EUMETSAT"; the AI model credits AI4Arctic / Sentinel-1).
  */
 export const DataTag: React.FC<{ text?: string; opacity?: number }> = ({ text, opacity = 1 }) => {
   const credit = scene.ice.credit || scene.ice.source;

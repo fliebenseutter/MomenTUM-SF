@@ -61,7 +61,7 @@ export const RouteCard: React.FC<{ aware?: Route; shipClass: ShipClass; opacity?
             swatch={<line x1={2} y1={7} x2={54} y2={7} stroke={color.neutral400} strokeWidth={4} strokeDasharray="10 7" strokeLinecap="round" />}
             name="ice-free detour*"
             nm={`≈${fmt(d.distance_nm)} nm`}
-            time={`≈${days(d.duration_h)}`}
+            time={d.duration_h == null ? "—" : `≈${days(d.duration_h)}`}
             dim
           />
         </div>

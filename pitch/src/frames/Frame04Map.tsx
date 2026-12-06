@@ -1,8 +1,8 @@
 import React from "react";
 import { AbsoluteFill, Img, interpolate, useCurrentFrame } from "remotion";
-import { ICE_BANDS, MAP_IMG, baseMap } from "../lib/mapImage";
+import { ICE_BANDS, MAP_IMG, baseMap, modelOutline } from "../lib/mapImage";
 import { project } from "../lib/projection";
-import { findRoute, scene, type ShipClass } from "../lib/scene";
+import { hasModel, scene, startPoint, type ShipClass } from "../lib/scene";
 import { color, font, LOOP, num } from "../lib/theme";
 import { DataTag, Grain, Title, Vignette, Wordmark, wave } from "../lib/ui";
 import { Ship } from "../lib/RouteMap";
@@ -16,8 +16,11 @@ const RISK_LABEL: Record<ShipClass, { blocked: string; elevated?: string }> = {
   none: { blocked: "blocked for non-ice-class" },
 };
 
-/** Map legend. `risk` adds the POLARIS hatch keys for that ship class. */
-export const Legend: React.FC<{ opacity?: number; risk?: ShipClass; routes?: boolean }> = ({ opacity = 1, risk, routes }) => (
+const BG_LABEL: Record<string, string> = { osisaf: "OSI SAF", cmems: "Copernicus Marine" };
+const bgLabel = (source?: string) => (source ? (BG_LABEL[source] ?? source) : "no data");
+
+/** Map legend. `risk` adds the POLARIS hatch keys for that ship class; `model` the AI model footprint key. */
+export const Legend: React.FC<{ opacity?: number; risk?: ShipClass; routes?: boolean; model?: boolean }> = ({ opacity = 1, risk, routes, model }) => (
   <div style={{ position: "absolute", right: 70, bottom: 44, opacity, fontFamily: font.sans, color: color.ice300, fontSize: 17 }}>
     <div style={{ ...num, fontSize: 14, letterSpacing: 1.5, color: color.ice500, marginBottom: 8 }}>ICE CONCENTRATION</div>
     <div style={{ display: "flex", gap: 14 }}>
@@ -28,6 +31,12 @@ export const Legend: React.FC<{ opacity?: number; risk?: ShipClass; routes?: boo
         </div>
       ))}
     </div>
+    {model && hasModel() && (
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
+        <span style={{ width: 18, height: 12, border: `2px solid ${color.ice100}`, background: "rgba(242,247,250,0.1)", borderRadius: 2, display: "inline-block", boxSizing: "border-box" }} />
+        <span>AI model area (SAR scene) · elsewhere {bgLabel(scene.ice.background?.source)}</span>
+      </div>
+    )}
     {(risk || routes) && (
       <div style={{ display: "flex", gap: 18, marginTop: 10 }}>
         {routes && (
@@ -43,13 +52,16 @@ export const Legend: React.FC<{ opacity?: number; risk?: ShipClass; routes?: boo
   </div>
 );
 
-/** Shared map backdrop for frame 4: base map with a slow seamless drift. */
-export const DriftingMap: React.FC<{ t: number }> = ({ t }) => (
-  <Img
-    src={baseMap()}
-    style={{ ...MAP_IMG, transform: `translate(${(wave(t) * 2.5).toFixed(2)}px, ${((1 - Math.cos(2 * Math.PI * t)) * 0.75).toFixed(2)}px)` /* both 0 at t=0 so transitions hand off exactly */ }}
-  />
-);
+/** Shared map backdrop for frame 4: base map (plus the AI model footprint, if any) with a slow seamless drift. */
+export const DriftingMap: React.FC<{ t: number }> = ({ t }) => {
+  const transform = `translate(${(wave(t) * 2.5).toFixed(2)}px, ${((1 - Math.cos(2 * Math.PI * t)) * 0.75).toFixed(2)}px)`; // both 0 at t=0 so transitions hand off exactly
+  return (
+    <>
+      <Img src={baseMap()} style={{ ...MAP_IMG, transform }} />
+      {hasModel() && <Img src={modelOutline()} style={{ ...MAP_IMG, transform }} />}
+    </>
+  );
+};
 
 /** Two seamless pulses per loop around the ship (shared with 04 → 04b, so the hand-off matches exactly). */
 export const ShipPulse: React.FC<{ t: number; p: [number, number]; opacity?: number }> = ({ t, p, opacity = 1 }) => (
@@ -75,7 +87,7 @@ export const ShipPulse: React.FC<{ t: number; p: [number, number]; opacity?: num
 export const Frame04Map: React.FC = () => {
   const frame = useCurrentFrame();
   const t = frame / LOOP;
-  const start = findRoute("PC7", "ice_aware")?.coords[0] ?? [-66, 74];
+  const start = startPoint() ?? [-66, 74];
   const [sx, sy] = project(start);
   const date = scene.routes[0]?.date ?? "";
 
@@ -89,7 +101,7 @@ export const Frame04Map: React.FC = () => {
       <Vignette />
       <Title kicker={`Northwest Passage · ${dateLabel(date)}`} title="Where the ice is" />
       <Wordmark />
-      <Legend />
+      <Legend model />
       <DataTag />
       <Grain />
     </AbsoluteFill>

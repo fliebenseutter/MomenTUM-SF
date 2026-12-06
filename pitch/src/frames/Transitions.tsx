@@ -2,14 +2,14 @@
 // frame 0 and ends on the next loop's frame 0, so the player can cut seamlessly.
 import React from "react";
 import { AbsoluteFill, Easing, Img, interpolate, useCurrentFrame } from "remotion";
-import { baseMap, MAP_IMG } from "../lib/mapImage";
+import { baseMap, MAP_IMG, modelOutline } from "../lib/mapImage";
 import { color, H, LOOP, TRANS, W } from "../lib/theme";
 import { DataTag, Grain, Title, Vignette, Wordmark } from "../lib/ui";
 import { ChalkCaption, ShipColumn, Tiles } from "./Frame04bChalk";
 import { Legend, ShipPulse, dateLabel } from "./Frame04Map";
 import { Ship } from "../lib/RouteMap";
 import { project, viewCss } from "../lib/projection";
-import { findRoute, scene, type ShipClass } from "../lib/scene";
+import { hasModel, scene, startPoint, type ShipClass } from "../lib/scene";
 import { CostScene, type CostProps } from "./Frame06Cost";
 import { RoutesScene, type RoutesProps } from "./Frame05Routes";
 
@@ -20,18 +20,20 @@ const useT = () => interpolate(useCurrentFrame(), [0, TRANS - 1], [0, 1], { ...c
 export const Trans04to04b: React.FC = () => {
   const t = useT();
   const frame = useCurrentFrame(); // the pulse keeps frame 04's loop phase while it fades
+  const start = startPoint() ?? [-66, 74];
   return (
     <AbsoluteFill style={{ background: color.ocean900 }}>
       <Img src={baseMap()} style={{ ...MAP_IMG, opacity: 1 - t }} />
       {t > 0 && <Tiles s={t} />}
+      {hasModel() && <Img src={modelOutline()} style={{ ...MAP_IMG, opacity: 1 - t }} />}
       <svg width="100%" height="100%" style={{ position: "absolute", inset: 0 }}>
-        <ShipPulse t={frame / LOOP} p={project(findRoute("PC7", "ice_aware")?.coords[0] ?? [-66, 74])} opacity={1 - Math.min(1, t * 3)} />
-        <Ship p={project(findRoute("PC7", "ice_aware")?.coords[0] ?? [-66, 74])} angle={Math.PI} opacity={1 - t * 3} />
+        <ShipPulse t={frame / LOOP} p={project(start)} opacity={1 - Math.min(1, t * 3)} />
+        <Ship p={project(start)} angle={Math.PI} opacity={1 - t * 3} />
       </svg>
       <AbsoluteFill style={{ opacity: 1 - t }}>
         <Vignette />
         <Title kicker={`Northwest Passage · ${dateLabel(scene.routes[0]?.date ?? "")}`} title="Where the ice is" />
-        <Legend />
+        <Legend model />
         <DataTag />
       </AbsoluteFill>
       <ShipColumn opacity={t} />
