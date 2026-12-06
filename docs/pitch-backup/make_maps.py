@@ -49,12 +49,13 @@ def ice_panel(ds, conservative: bool, path_coords, stop_at_block: bool, tag: str
     c = path_coords
     if stop_at_block:
         # Walk the dromos path on this chart and stop at the first no-go cell: "the attempted way ends at ✕".
-        dense = np.vstack([np.linspace(c[i], c[i + 1], 30, endpoint=False) for i in range(len(c) - 1)])
+        dense = np.vstack([np.linspace(c[i], c[i + 1], 30, endpoint=False) for i in range(len(c) - 1)] + [c[-1:]])
         hit = route._sample(blk.astype(float), ds, dense) > 0
         k = int(np.argmax(hit)) if hit.any() else len(dense) - 1
         part = dense[: k + 1]
         ax.plot(part[:, 0], part[:, 1], color=ICE300, lw=3, ls=(0, (6, 4)))
-        ax.scatter([part[-1, 0]], [part[-1, 1]], marker="X", s=520, color=DANGER, edgecolors=ICE100, linewidths=2, zorder=5)
+        if hit.any():  # the ✕ only where this chart really blocks the way
+            ax.scatter([part[-1, 0]], [part[-1, 1]], marker="X", s=520, color=DANGER, edgecolors=ICE100, linewidths=2, zorder=5)
     else:
         ax.plot(c[:, 0], c[:, 1], color=ACCENT, lw=5, solid_capstyle="round", zorder=4)
     ax.scatter([c[0, 0], c[-1, 0]], [c[0, 1], c[-1, 1]], s=90, color=ICE100, zorder=6)
