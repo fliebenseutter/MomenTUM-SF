@@ -162,6 +162,13 @@ let coverage = null; // 1 = cell value from the AI model grid
 if (background) {
   const m = primary;
   if (!m.SIC_std) fail(`${path.basename(m.file)}: model grid lacks SIC_std`);
+  // Same preconditions as ice_model.fuse: a land mask on the background, regular axes, same date.
+  if (!land) fail(`${path.basename(background.file)}: background grid lacks a land mask (needed for fusion)`);
+  if (!regular(m.lat) || !regular(m.lon)) fail(`${path.basename(m.file)} is not a regular lat/long grid`);
+  const ymd = (f) => path.basename(f).match(/_(\d{8})_/)?.[1];
+  if (ymd(m.file) && ymd(background.file) && ymd(m.file) !== ymd(background.file)) {
+    fail(`date mismatch: model ${ymd(m.file)} vs background ${ymd(background.file)}`);
+  }
   std ??= new Array(n).fill(NaN);
   coverage = new Array(n).fill(0);
   const mi = lat.map((v) => nearest(m.lat, v));
