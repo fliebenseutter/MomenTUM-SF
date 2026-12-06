@@ -4,7 +4,7 @@ Our team repository for the **Chalk challenge at MomenTUM SF** (December 5–6, 
 
 **Goal:** an unconventional satellite-data project with a demo that works, surprises people and holds up to scrutiny. Chalk must do real computational work in it.
 
-**Current phase:** research and idea selection. No project, model or architecture has been chosen yet. Decisions are recorded in the [decision log](docs/PROJECT.md#decision-log).
+**Current phase:** building **dromos** (working title): satellite sea-ice detection → ice-aware Arctic routing on Chalk. Scope, owners and timeline are in [PLAN.md](PLAN.md); decisions are in the [decision log](docs/PROJECT.md#decision-log).
 
 ## Team
 

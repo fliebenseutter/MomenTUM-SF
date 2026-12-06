@@ -1,0 +1,100 @@
+# PLAN: dromos
+
+*dromos* (working title): satellite ice detection → ice-aware routes for Arctic shipping, running on Chalk.
+
+Agreed in the grill-me session on 2026-12-05. Research basis: [`docs/research/fliebenseutter/2026-12-05-arctic-ice-routing/summary.md`](docs/research/fliebenseutter/2026-12-05-arctic-ice-routing/summary.md). This is a prototype: the story and Chalk's role come first. Scientific gaps are listed as **technical gaps**, not hidden.
+
+## 1. Scope
+
+**Pitch:** *"Ice charts show you the ice. dromos computes the safest, fuel-optimal, POLARIS-compliant route through it, and re-plans it every time a new radar pass lands."*
+
+**Customer:** Arctic shipowners and operators already sailing in ice (≈100 NSR + ≈40 NWP transits/year, resupply, expedition cruise).
+
+**Chain:** Sentinel-1 SAR + AMSR2 + thermal (IST) → our ice model on Chalk GPUs (concentration, ice type, uncertainty) → POLARIS risk and speed caps per ship class → PolarRoute → route plus time, fuel, CO2 and risk KPIs.
+
+| Decision | Choice |
+|---|---|
+| Corridors | **NWP** deep demo with our own model (in-distribution: Canadian ice charts in AI4Arctic). **NSR** with Copernicus/Bremen ice grids only (no own model) |
+| Date | Historical transit season (Sept 2024 or the best-looking scene), plus a December "closed today" view |
+| Baseline | Layered. **Hero:** ice-aware vs naive (great-circle or coarse ice grid). **Context slide:** Arctic vs Suez |
+| Ice source | Copernicus Marine / Bremen AMSR2 grids are the proven baseline and the fallback everywhere. Our model is the SAR-resolution refinement on top |
+| Model | Multi-task U-Net (MMSeaIce recipe): concentration (SIC) + stage of development (SOD) + per-pixel uncertainty (small ensemble on Chalk GPUs) |
+| Thermal fusion | **de Loe approach:** IST and a cloud mask as extra input channels, on a subset of training scenes. **Fallback:** uncertainty-gated thermal rule (see §6) |
+| Router | **PolarRoute first** (BAS, MIT). Our own A* only as a fallback |
+| Cost model | IMO **POLARIS** (MSC.1/Circ.1519, Tables 1.1–1.2 limits, Table 1.3 standard risk values; decayed Table 1.4 only with on-board confirmation, so not used). **PC1–PC7:** block cells with RIO < −10; in −10 ≤ RIO < 0 (elevated risk, "should be avoided" in planning) add a cost penalty and cap speed (PC3–PC5 = 5 kn, below PC5 incl. PC7 = 3 kn; verified against Circ.1519 Table 1.2). **Non-ice-class (and below PC7):** block any cell with RIO < 0 ("special consideration", avoid in voyage planning). Time and fuel follow from speed. Ship classes: **PC3, PC7, non-ice-class** |
+| Live Chalk moment | **"New pass" button:** a new SAR scene arrives → Chalk inference → ice features update → route re-plans |
+| Other Chalk proof | A pitch slide with a short clip or animated pipeline (GPU ensemble training, parallel scene fan-out, fleet route batch) plus static metrics/screenshots from real runs |
+| Scene choice | Whatever looks best, archive (AI4Arctic) or recent (Sentinel-1 via Planetary Computer) |
+
+**Out of scope:** real AIS validation (no free Arctic AIS), satellite ice thickness in summer, the Baltic, NSR with our own model, a production UI.
+
+## 2. Owners and workstreams
+
+| WS | Owner | Responsibility | Chalk parts |
+|---|---|---|---|
+| **A: Data and model** | Fabian (`fabianfrankwerner`) | AI4Arctic subset (figshare), IST matching for the thermal channel, U-Net training and ensemble, inference function, ice-grid export | GPU Sandbox/Function training, Volumes (data and weights), fan-out inference `.defer()`/`gather()` (set concurrency), model registry if it fits |
+| **B: Routing and API** | Ferdinand (`fliebenseutter`) | PolarRoute + MeshiPhi setup, POLARIS layers (RIO block + speed caps), baseline routes, fuel/CO2 model, NSR via Copernicus/Bremen, route API, "new pass" re-plan flow | ScalingGroup route API, fleet route batch, `IceCell`/`Route` features, **demo deployment owner** |
+| **C: UI and story** | rhat27 | Polar map (EPSG:3413), route and ice layers, KPI panel, re-plan button, Chalk pipeline clip/animation, slides, backup video, submission | Calls the route API; records the Chalk clip |
+
+The **demo deployment** (first mainline `chalk apply`) is owned by Ferdinand, with Fabian as backup. Everyone else uses `chalk apply --branch <github-user>-<topic>`.
+
+## 3. Shared formats (agree first, then build in parallel)
+
+**Ice grid** (A → B; B also produces it from Copernicus/Bremen):
+- NetCDF, one file per corridor and date: `ice_<corridor>_<YYYYMMDD>_<source>.nc`, where `source` ∈ `model`, `cmems`, `bremen`.
+- Coordinates `lat`, `long` (WGS84 degrees, MeshiPhi naming; regular grid ≤ 5 km in the corridor) and `time`.
+- Variables:
+  - `SIC`: float 0–1;
+  - `SOD`: int code using the WMO stage → POLARIS ice type mapping, with a lookup table in `docs/`;
+  - `SIC_std`: float, the ensemble spread;
+  - `thickness`: m, optional, derived from SOD or CMEMS.
+- Global attributes: `source`, `model_version`, `scene_ids`, `created_utc`, `synthetic` (true/false).
+
+**Route** (B → C), GeoJSON FeatureCollection, one LineString per route.
+- Properties: `route_id`, `corridor`, `date`, `ship_class` (`PC3` / `PC7` / `none`), `variant` (`ice_aware` / `naive` / `suez`), `ice_source`, `distance_nm`, `duration_h`, `fuel_t`, `co2_t`, `min_rio`, `blocked` (bool), `model_version`.
+
+**Units:** nautical miles, hours, tonnes. CO2 = fuel × 3.114 t/t [U, verify]. Fuel model: consumption (t/day) × duration, a simple speed-dependent curve, noted as indicative.
+
+**Fixtures:** within the first hour, B commits a **synthetic** ice grid and two routes under `data/fixtures/` (flag `synthetic=true`, < 1 MB), so C can build the UI immediately.
+
+## 4. Timeline (Pacific time; cutoff Sun Dec 6 13:00, confirm on site)
+
+| Checkpoint | Time | Definition of done |
+|---|---|---|
+| **H0** | Sat 19:30 | GPU probe in `momentum-sf` (which types schedule) · figshare subset download started · Copernicus Marine and Earthdata accounts · `pip install polar-route` works · formats above agreed · synthetic fixtures committed |
+| **CP1: first real end-to-end** | Sat 22:00 | NWP, one date: Copernicus/Bremen SIC → POLARIS layers → PolarRoute route for 1 ship class → GeoJSON → shown on the UI map |
+| **CP2** | Sun 02:00 | Model v1 (SIC+SOD) trained on a Chalk GPU and exported as an ice grid · **thermal go/no-go** (IST channel working on the subset, otherwise the gated rule) · route API live on a ScalingGroup · 3 ship classes and naive/ice-aware KPIs |
+| **CP3** | Sun 06:00 | Model ice grid drives the routes · uncertainty ensemble · "new pass" button wired end to end · NSR via Copernicus/Bremen · Arctic vs Suez numbers · Chalk clip recorded |
+| **Freeze** | Sun 10:00 | Feature freeze on `main`; demo deployment fixed |
+| **Rehearse** | Sun 10:00–12:30 | Pitch runs ×3, backup video, slides final |
+| **Submit** | Sun ≤ 12:45 | Submission done before 13:00 |
+
+Merge to `main` every 30–90 minutes (AGENTS.md flow). Agree the sleep shifts as a team.
+
+## 5. Demo script (draft)
+
+1. **Problem:** Arctic routes are short but ice is deadly; ice charts are coarse and stale.
+2. **NWP, Sept 2024:** SAR scene → dromos ice map (concentration, type, uncertainty heatmap).
+3. POLARIS risk for PC7 vs non-ice-class. The naive route runs into blocked ice, while the ice-aware route goes around it. KPI panel: hours, fuel, CO2, min RIO.
+4. **Live: "new pass" button.** A new scene arrives, Chalk runs inference, and the route re-plans.
+5. **Chalk slide:** clip/animation of GPU ensemble training, parallel scene fan-out and a fleet batch (corridors × ship classes × dates), with real metrics.
+6. **NSR + Suez context:** distance and days saved, with honest framing (value = risk and fuel in ice).
+7. **December "today":** the route is closed for non-icebreakers. The system also says no.
+8. Technical gaps and roadmap (de Loe thermal fusion at scale, live NRT ingestion, AIS validation, NSR model).
+
+## 6. Fallbacks
+
+| Risk | Fallback |
+|---|---|
+| No or small GPU quota | Tiny U-Net / T4, short training; show the pipeline as "wired, small" |
+| Model weak | Route on Copernicus/Bremen; show the model map as "SAR refinement (WIP)" |
+| IST matching too slow (no-go at CP2) | **Uncertainty-gated thermal rule:** only where model entropy is high, freeze season, clear sky; IST > ≈ −1 °C → water, < ≈ −5 °C → ice; otherwise keep the model output. de Loe moves to the roadmap |
+| PolarRoute integration stuck by CP1+2 h | Own A* (`skimage.graph.route_through_array`) on the same grid and cost |
+| POLARIS cannot be expressed in PolarRoute | Per ship class, pre-mask blocked cells (PC: RIO < −10; non-ice-class: RIO < 0) as inaccessible and pass speed caps as a scalar layer; if that fails, use own A* with POLARIS cost |
+| Function concurrency stays 1 / few GPU hosts | Sequential `.defer()` over 3–5 scenes; the story is unchanged |
+| ScalingGroup issues | Local FastAPI calling Chalk Functions |
+| Live scene ugly or broken | Use the best archive scene for the "new pass" |
+
+## 7. Technical gaps (say them, don't hide them)
+
+Polar night now (historical demo date) · no free Arctic AIS for validation · no summer satellite thickness (SOD as proxy) · training labels only Canada/Greenland (NSR uses Copernicus/Bremen) · weak new-ice/thin-ice classes · short training budget · thermal contrast vanishes in summer · Arctic vs Suez fuel savings are small and scenario-dependent per recent studies · decayed-ice risk values (Table 1.4) not used without on-board confirmation · simplified fuel model.
