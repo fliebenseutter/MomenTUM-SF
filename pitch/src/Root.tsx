@@ -6,6 +6,11 @@ import { Frame05Routes, type RoutesProps } from "./frames/Frame05Routes";
 import { Frame06Cost, type CostProps } from "./frames/Frame06Cost";
 import { Trans04bto05, Trans04to04b, Trans05to05b, Trans05to06 } from "./frames/Transitions";
 import { FPS, H, LOOP, TRANS, W } from "./lib/theme";
+import { Frame01Ship, LOOP_01 } from "./frames/intro/Frame01Ship";
+import { Frame02Satellite, LOOP_02 } from "./frames/intro/Frame02Satellite";
+import { Frame03Radar, LOOP_03 } from "./frames/intro/Frame03Radar";
+import { Frame03bLayers, LOOP_03B } from "./frames/intro/Frame03bLayers";
+import { T_01_02, T_02_03, T_03_03B, T_03B_04, Trans01to02, Trans02to03, Trans03bto04, Trans03to03b } from "./frames/intro/IntroTransitions";
 
 // Composition ids match the clip names in docs/ui/animation-brief.md §6 and player/manifest.json.
 const routes: RoutesProps = { shipClass: "PC7" };
@@ -19,6 +24,15 @@ const base = { fps: FPS, width: W, height: H };
 
 export const Root: React.FC = () => (
   <>
+    {/* 01–03b: illustrative intro, code-built (flat vector + grain), no numbers (brief §1) */}
+    <Composition id="loop-01" component={Frame01Ship} durationInFrames={LOOP_01} {...base} />
+    <Composition id="trans-01-02" component={Trans01to02} durationInFrames={T_01_02} {...base} />
+    <Composition id="loop-02" component={Frame02Satellite} durationInFrames={LOOP_02} {...base} />
+    <Composition id="trans-02-03" component={Trans02to03} durationInFrames={T_02_03} {...base} />
+    <Composition id="loop-03" component={Frame03Radar} durationInFrames={LOOP_03} {...base} />
+    <Composition id="trans-03-03b" component={Trans03to03b} durationInFrames={T_03_03B} {...base} />
+    <Composition id="loop-03b" component={Frame03bLayers} durationInFrames={LOOP_03B} {...base} />
+    <Composition id="trans-03b-04" component={Trans03bto04} durationInFrames={T_03B_04} {...base} />
     <Composition id="loop-04" component={Frame04Map} durationInFrames={LOOP} {...base} />
     <Composition id="trans-04-04b" component={Trans04to04b} durationInFrames={TRANS} {...base} />
     <Composition id="loop-04b" component={Frame04bChalk} durationInFrames={LOOP} {...base} />

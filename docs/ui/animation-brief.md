@@ -19,7 +19,7 @@ Claim labels: *verified* (checked, with a link), *reported* (from a source we di
 | Type | IBM Plex Sans (labels), IBM Plex Mono with tabular figures (numbers), lowercase wordmark "dromos" in the accent color, no logo mark |
 | Format | 16:9, 1920×1080, 24 or 30 fps (pick one and keep it). 9:16 only if time remains |
 | Sound | Presenter speaks live. Quiet ambient bed, a soft ping for radar and a whoosh on transitions. The backup video gets a recorded voice-over later |
-| Tools | **Higgsfield** (image keyframes, then Kling 3.0 or Veo 3.1 with start + end frame) for illustrated clips; **Remotion** for overlays, the data frames and the player |
+| Tools | **Remotion** for everything, including the illustrated frames 1–3b and their transitions (code-built since 2026-12-05, `pitch/src/frames/intro/`). **Higgsfield** (image keyframes, then Kling 3.0 or Veo 3.1 with start + end frame) is optional: an AI clip with the same file name replaces the code-built one |
 
 ## 2. Palette and type tokens
 
@@ -265,7 +265,7 @@ clips/      loop_01.mp4  trans_01_02.mp4  loop_02.mp4  trans_02_03.mp4 ...
 ## 7. Open items
 
 - [ ] Watch `belltakesocial` Reels and adjust the global style prompt (§3) if the style differs from flat vector with grain.
-- [ ] Buy or confirm a Higgsfield plan with Start & End Frame (the user's decision; check the price on the site).
+- [ ] Optional now that 1–3b are code-built: buy or confirm a Higgsfield plan with Start & End Frame (the user's decision; check the price on the site).
 - [ ] Bunker price and charter rate, with sources (frame 6).
 - [ ] Sentinel-1 revisit frequency over the NWP for the frame 2 caption (ask WS A).
 - [ ] Shared storage for clips and keyframes.
