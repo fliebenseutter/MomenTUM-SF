@@ -66,6 +66,17 @@
       "PowerShell(git add *)",
       "PowerShell(git commit *)",
       "PowerShell(git push *)",
+      "PowerShell(git checkout -b *)",
+      "PowerShell(git rebase origin/main *)",
+      "PowerShell(git stash push *)",
+      "PowerShell(git stash pop *)",
+      "PowerShell(git stash list *)",
+      "PowerShell(git branch -a *)",
+      "PowerShell(git branch -vv *)",
+      "PowerShell(uv lock *)",
+      "PowerShell(uv tree *)",
+      "PowerShell(chalk whoami *)",
+      "PowerShell(chalk branch list *)",
       "PowerShell(git worktree add *)",
       "PowerShell(git worktree list *)",
       "PowerShell(git merge origin/main *)",
@@ -134,8 +145,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "uv",
-            "args": ["run", "--no-project", "--quiet", "python", "-c", "import os, runpy; p = os.path.join(r'${CLAUDE_PROJECT_DIR}', '.claude', 'hooks', 'guard.py'); os.path.isfile(p) and runpy.run_path(p, run_name='__main__')"],
+            "command": "uv run --no-project --quiet python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.py\"; exit 0",
             "timeout": 30
           }
         ]

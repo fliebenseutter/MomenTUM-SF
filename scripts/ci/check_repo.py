@@ -21,7 +21,8 @@ from pathlib import Path
 MAX_BYTES = 5 * 1024 * 1024  # 5 MiB; fixtures should stay < 1 MB
 
 FORBIDDEN_NAMES = re.compile(
-    r"(^|/)(\.env(\..*)?|\.chalk\.yml|\.netrc|credentials[^/]*\.json|service-account[^/]*\.json|id_rsa|id_ed25519)$",
+    r"(^|/)(\.env(\..*)?|\.chalk\.yml|\.netrc|\.mcp\.json|credentials[^/]*\.json|service-account[^/]*\.json"
+    r"|id_rsa|id_ed25519|[^/]*\.pem|[^/]*\.key)$",
     re.IGNORECASE,
 )
 ALLOWED_NAMES = re.compile(r"(^|/)\.env\.example$", re.IGNORECASE)

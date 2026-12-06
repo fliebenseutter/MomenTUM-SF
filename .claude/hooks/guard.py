@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 
 PROTECTED_BRANCHES = {"main", "master"}
+BOM = "\ufeff"
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 # Split compound commands on shell separators (bash and PowerShell).
@@ -39,7 +40,12 @@ def current_branch(cwd: str) -> str | None:
         return None
 
 
-def check_push(seg: str, cwd: str) -> str | None:
+def branch_now(cwd: str, override: str | None) -> str | None:
+    """Branch the command will be on: an earlier `git switch` in the same command line wins."""
+    return override if override is not None else current_branch(cwd)
+
+
+def check_push(seg: str, cwd: str, override: str | None = None) -> str | None:
     tokens = seg.split()
     if any(t in ("--force", "-f") or (t.startswith("-") and not t.startswith("--") and "f" in t[1:])
            for t in tokens if t != "--force-with-lease" and not t.startswith("--force-with-lease=")):
@@ -55,13 +61,13 @@ def check_push(seg: str, cwd: str) -> str | None:
         if ref.split(":")[-1].removeprefix("refs/heads/") in PROTECTED_BRANCHES:
             return "Pushing to main is blocked. Push your branch and open a PR."
     bare_or_head = len(args) <= 1 or all(r in ("HEAD", "@") for r in args[1:])
-    if bare_or_head and current_branch(cwd) in PROTECTED_BRANCHES:
+    if bare_or_head and branch_now(cwd, override) in PROTECTED_BRANCHES:
         return "You are on main. Create a branch (git switch -c feat/<user>/<task>) and push that."
     return None
 
 
-def check_commit(cwd: str) -> str | None:
-    if current_branch(cwd) in PROTECTED_BRANCHES:
+def check_commit(cwd: str, override: str | None = None) -> str | None:
+    if branch_now(cwd, override) in PROTECTED_BRANCHES:
         return "Committing on main is blocked. Create a branch first: git switch -c feat/<user>/<task>"
     # Inspect what is staged right now. Files added in the same command line are not seen.
     if check_paths is None:
@@ -86,23 +92,27 @@ QUOTED = re.compile(r"\"(?:\\.|[^\"\\])*\"|'[^']*'")
 
 
 def normalize(seg: str) -> str:
-    """Canonical form: drop `&`/`env` prefixes, `git.exe` -> `git`, and `git -C <dir>` / `-c k=v` options."""
-    s = seg.strip()
-    s = re.sub(r"^(&\s*|env\s+(\w+=\S+\s+)*)", "", s)
+    """Canonical form: drop `(`, `&`, `env`/`VAR=x` prefixes, `git.exe` -> `git`, and git global options."""
+    s = seg.strip().lstrip("(").rstrip(")").strip()
+    s = re.sub(r"^(&\s*|env\s+)?(\w+=\S*\s+)*", "", s)
     s = re.sub(r"^(\S*[\\/])?git(\.exe)?(?=\s)", "git", s, flags=re.IGNORECASE)
-    s = re.sub(r"^git((\s+-C\s+\S+)|(\s+-c\s+\S+))+", "git", s)
+    s = re.sub(
+        r"^git((\s+-[Cc]\s+\S+)|(\s+--(no-pager|paginate|bare|literal-pathspecs|no-replace-objects))"
+        r"|(\s+--(git-dir|work-tree|namespace|exec-path)=\S+))+",
+        "git", s,
+    )
     return s
 
 
-def check_segment(seg: str, cwd: str) -> str | None:
+def check_segment(seg: str, cwd: str, override: str | None = None) -> str | None:
     s = normalize(seg)
     low = s.lower()
     if re.match(r"^git\s+push\b", low):
         if "--mirror" in low.split():
             return "git push --mirror can overwrite every remote branch, including main."
-        return check_push(s, cwd)
+        return check_push(s, cwd, override)
     if re.match(r"^git\s+commit\b", low):
-        return check_commit(cwd)
+        return check_commit(cwd, override)
     if re.match(r"^git\s+reset\s+.*--hard\b", low) or (
         re.match(r"^git\s+clean\b", low) and re.search(r"\s-(\w*f\w*)\b|\s--force\b", low)
     ):
@@ -114,23 +124,25 @@ def check_segment(seg: str, cwd: str) -> str | None:
     return None
 
 
+SWITCH = re.compile(r"^git\s+(?:switch|checkout)\s+(?:(?:-c|-C|--create|-b|-B)\s+)?([\w./-]+)\s*$")
+
+
 def main() -> int:
-    payload = json.loads(sys.stdin.read().lstrip("﻿"))
+    payload = json.loads(sys.stdin.read().lstrip(BOM))
     command = str((payload.get("tool_input") or {}).get("command") or "")
     cwd = payload.get("cwd") or "."
-    # Quoted text (commit messages, PR bodies, here-strings) is data, not commands: blank it before splitting.
+    # Text that is data, not commands: quoted strings, here-strings, heredoc bodies.
     command = re.sub(r"""&?\s*["'][^"']*[\\/]git(\.exe)?["'](?=\s)""", "git", command, flags=re.IGNORECASE)
     command = re.sub(r"@'.*?\n'@|@\".*?\n\"@", '""', command, flags=re.DOTALL)  # PowerShell here-strings
+    command = re.sub(r"<<-?\s*['\"]?(\w+)['\"]?[^\n]*\n.*?\n\s*\1\b", "", command, flags=re.DOTALL)  # heredocs
     command = QUOTED.sub('""', command)
-    switched_branch = False
+    override: str | None = None  # branch selected by an earlier `git switch` in this command line
     for seg in SEPARATORS.split(command):
-        norm = normalize(seg).lower()
-        if re.match(r"^git\s+(switch\s+(-c|--create|-C)|checkout\s+-b)\s", norm):
-            switched_branch = True  # later commits/pushes in this line happen on the new branch
+        switched = SWITCH.match(normalize(seg))
+        if switched:
+            override = switched.group(1)
             continue
-        if switched_branch and re.match(r"^git\s+(commit|push)\b", norm) and "--force" not in norm:
-            continue
-        reason = check_segment(seg, cwd)
+        reason = check_segment(seg, cwd, override)
         if reason:
             deny(reason)
             return 0
