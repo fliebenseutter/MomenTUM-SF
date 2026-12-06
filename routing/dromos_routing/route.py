@@ -1,0 +1,167 @@
+"""Run PolarRoute on a dromos ice grid with POLARIS blocking, and export routes in the shared GeoJSON format.
+
+Pipeline per (date, corridor, ship class, variant):
+  ice grid → MeshiPhi inputs (SIC %, elevation with land + POLARIS-blocked cells raised, zero currents)
+  → create_mesh → add_vehicle → optimise_routes → GeoJSON feature with KPIs.
+
+Variants:
+  ice_aware: real SIC, POLARIS-blocked cells for this ship class are inaccessible.
+  naive:     planned as if ice-free (land only), then evaluated against the real ice (min RIO, blocked).
+POLARIS speed caps (Table 1.2) are applied in CP2. For now PolarRoute's own ice-resistance speed model is used.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import xarray as xr
+
+from . import polaris
+
+CO2_PER_T_FUEL = 3.114  # t CO2 per t HFO [unverified]
+NM_PER_KM = 1 / 1.852
+
+# BAS example research-vessel model from PolarRoute's examples. One vessel model for all classes in CP1
+# [technical gap: class-specific hulls]. max_ice_conc=100, so POLARIS (not this cap) decides accessibility.
+VESSEL = {"vessel_type": "SDA", "max_speed": 26.5, "unit": "km/hr", "beam": 24.0, "hull_type": "slender",
+          "force_limit": 96634.5, "max_ice_conc": 100, "min_depth": 10}
+ROUTE_CFG = {"objective_function": "traveltime", "path_variables": ["fuel", "traveltime"], "vector_names": ["uC", "vC"]}
+
+
+def _bin(name: str) -> str:
+    return str(Path(sys.executable).parent / name)
+
+
+def _haversine_nm(lat1, lon1, lat2, lon2):
+    r_km = 6371.0
+    la1, lo1, la2, lo2 = map(np.radians, (lat1, lon1, lat2, lon2))
+    h = np.sin((la2 - la1) / 2) ** 2 + np.cos(la1) * np.cos(la2) * np.sin((lo2 - lo1) / 2) ** 2
+    return 2 * r_km * np.arcsin(np.sqrt(h)) * NM_PER_KM
+
+
+def nearest_sea(ds: xr.Dataset, lat: float, lon: float) -> tuple[float, float]:
+    """Snap a waypoint to the nearest sea cell of the grid."""
+    land = ds["land"].values.astype(bool)
+    la, lo = np.meshgrid(ds.lat.values, ds.long.values, indexing="ij")
+    d = (la - lat) ** 2 + ((lo - lon) * np.cos(np.radians(lat))) ** 2
+    d[land] = np.inf
+    i, j = np.unravel_index(np.argmin(d), d.shape)
+    return float(la[i, j]), float(lo[i, j])
+
+
+def build_inputs(ds: xr.Dataset, ship_class: str, variant: str, workdir: Path, coarsen: int = 2) -> dict:
+    """Write MeshiPhi CSV inputs and the environment config. Returns grids needed for evaluation."""
+    workdir.mkdir(parents=True, exist_ok=True)
+    sic = ds["SIC"].values[0] / 100.0
+    sod = np.clip(ds["SOD"].values[0], 0, 11)
+    land = ds["land"].values.astype(bool)
+    rio = polaris.rio(np.where(land, np.nan, sic), sod, ship_class)
+    blk = polaris.blocked(rio, ship_class)
+
+    use_sic = sic if variant == "ice_aware" else np.zeros_like(sic)
+    inaccessible = land | (blk if variant == "ice_aware" else False)
+    elev = np.where(inaccessible, 100.0, -1000.0)
+
+    g = xr.Dataset({"SIC": (("lat", "long"), np.nan_to_num(use_sic) * 100), "elevation": (("lat", "long"), elev)},
+                   coords={"lat": ds.lat.values, "long": ds.long.values})
+    if coarsen > 1:
+        g = g.coarsen(lat=coarsen, long=coarsen, boundary="trim").max()  # max keeps narrow land/blocks
+    df = g.to_dataframe().reset_index()
+    df[["lat", "long", "SIC"]].round(4).to_csv(workdir / "sic.csv", index=False)
+    df[["lat", "long", "elevation"]].round(4).to_csv(workdir / "elevation.csv", index=False)
+    lat_c = np.arange(np.floor(ds.lat.min()), np.ceil(ds.lat.max()) + 1e-9, 0.5)
+    lon_c = np.arange(np.floor(ds.long.min()), np.ceil(ds.long.max()) + 1e-9, 0.5)
+    cg = np.array(np.meshgrid(lat_c, lon_c, indexing="ij")).reshape(2, -1).T
+    pd.DataFrame({"lat": cg[:, 0], "long": cg[:, 1], "uC": 0.0, "vC": 0.0}).to_csv(workdir / "currents.csv", index=False)
+
+    lat_min, lat_max = float(np.floor(ds.lat.min())), float(np.ceil(ds.lat.max()))
+    lon_min, lon_max = float(np.floor(ds.long.min())), float(np.ceil(ds.long.max()))
+    date = str(np.datetime_as_string(ds.time.values[0], unit="D"))
+    d0 = (pd.Timestamp(date) - pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+    d1 = (pd.Timestamp(date) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+    env = {
+        "region": {"lat_min": lat_min, "lat_max": lat_max, "long_min": lon_min, "long_max": lon_max,
+                   "start_time": d0, "end_time": d1, "cell_width": 5, "cell_height": 1},
+        "data_sources": [
+            {"loader": "scalar_csv", "params": {"files": [str(workdir / "elevation.csv")], "data_name": "elevation",
+                                                "value_fill_types": "parent", "aggregate_type": "MAX",
+                                                "splitting_conditions": [{"elevation": {"threshold": -10, "upper_bound": 1, "lower_bound": 0}}]}},
+            {"loader": "scalar_csv", "params": {"files": [str(workdir / "sic.csv")], "data_name": "SIC",
+                                                "value_fill_types": "parent", "aggregate_type": "MEAN",
+                                                "splitting_conditions": [{"SIC": {"threshold": 35, "upper_bound": 0.9, "lower_bound": 0.1}}]}},
+            {"loader": "thickness", "params": {"data_name": "thickness", "value_fill_types": "parent", "aggregate_type": "MEAN"}},
+            {"loader": "density", "params": {"data_name": "density", "value_fill_types": "parent", "aggregate_type": "MEAN"}},
+            {"loader": "vector_csv", "params": {"files": [str(workdir / "currents.csv")], "data_name": "uC,vC",
+                                                "value_fill_types": "parent", "aggregate_type": "MEAN"}},
+        ],
+        "splitting": {"split_depth": 6, "minimum_datapoints": 5},
+    }
+    (workdir / "env.json").write_text(json.dumps(env, indent=1))
+    (workdir / "vessel.json").write_text(json.dumps(VESSEL))
+    (workdir / "route.json").write_text(json.dumps(ROUTE_CFG))
+    return {"rio": rio, "blocked": blk}
+
+
+def run_polarroute(workdir: Path, start: tuple[float, float], end: tuple[float, float]) -> dict:
+    (workdir / "waypoints.csv").write_text(
+        f"Name,Lat,Long,Source,Destination\nstart,{start[0]},{start[1]},X,\nend,{end[0]},{end[1]},,X\n")
+    for cmd in (
+        [_bin("create_mesh"), "env.json", "-o", "mesh.json"],
+        [_bin("add_vehicle"), "vessel.json", "mesh.json", "-o", "vessel_mesh.json"],
+        [_bin("optimise_routes"), "route.json", "vessel_mesh.json", "waypoints.csv", "-o", "routes.json"],
+    ):
+        res = subprocess.run(cmd, cwd=workdir, capture_output=True, text=True)
+        if res.returncode != 0:
+            raise RuntimeError(f"{Path(cmd[0]).name} failed:\n{res.stderr[-1500:]}")
+    return json.loads((workdir / "routes.json").read_text())
+
+
+def _sample(grid: np.ndarray, ds: xr.Dataset, coords: np.ndarray) -> np.ndarray:
+    lat_idx = np.abs(ds.lat.values[None, :] - coords[:, 1:2]).argmin(axis=1)
+    lon_idx = np.abs(ds.long.values[None, :] - coords[:, 0:1]).argmin(axis=1)
+    return grid[lat_idx, lon_idx]
+
+
+def to_feature(routes: dict, ds: xr.Dataset, layers: dict, corridor: str, ship_class: str, variant: str) -> dict:
+    paths = routes["paths"]["features"]
+    if not paths:
+        raise RuntimeError("PolarRoute returned no path")
+    p = paths[0]
+    coords = np.array(p["geometry"]["coordinates"], dtype=float)
+    # Densify for sampling the ice grid along the path.
+    dense = np.vstack([np.linspace(coords[i], coords[i + 1], 20, endpoint=False) for i in range(len(coords) - 1)] + [coords[-1:]])
+    rio_along = _sample(layers["rio"], ds, dense)
+    blk_along = _sample(layers["blocked"].astype(float), ds, dense) > 0
+    dist = float(np.sum(_haversine_nm(coords[:-1, 1], coords[:-1, 0], coords[1:, 1], coords[1:, 0])))
+    pr = p["properties"]
+    last = lambda v: float(v[-1]) if isinstance(v, list) and v else (float(v) if v is not None else None)
+    hours = last(pr.get("traveltime")) * 24 if pr.get("traveltime") is not None else None
+    fuel = last(pr.get("fuel"))
+    blocked_route = bool(blk_along.any())
+    date = str(np.datetime_as_string(ds.time.values[0], unit="D"))
+    return {
+        "type": "Feature",
+        "geometry": {"type": "LineString", "coordinates": coords.round(4).tolist()},
+        "properties": {
+            "route_id": f"{corridor}-{ship_class}-{variant}-{date}",
+            "corridor": corridor,
+            "date": date,
+            "ship_class": ship_class,
+            "variant": variant,
+            "ice_source": ds.attrs.get("source", "unknown"),
+            "distance_nm": round(dist, 1),
+            # Naive routes are planned ice-free; their time/fuel are ice-free estimates, flagged via `blocked`.
+            "duration_h": None if hours is None else round(hours, 1),
+            "fuel_t": None if fuel is None else round(fuel, 1),
+            "co2_t": None if fuel is None else round(fuel * CO2_PER_T_FUEL, 1),
+            "min_rio": float(np.nanmin(rio_along)) if np.isfinite(rio_along).any() else None,
+            "blocked": blocked_route,
+            "model_version": ds.attrs.get("model_version", ""),
+            "synthetic": False,
+        },
+    }
