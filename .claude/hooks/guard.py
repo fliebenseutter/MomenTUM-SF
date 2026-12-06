@@ -115,22 +115,40 @@ def check_segment(seg: str, cwd: str) -> str | None:
 
 
 def main() -> int:
-    try:
-        payload = json.load(sys.stdin)
-    except Exception:
-        return 0
-    command = (payload.get("tool_input") or {}).get("command") or ""
+    payload = json.loads(sys.stdin.read().lstrip("﻿"))
+    command = str((payload.get("tool_input") or {}).get("command") or "")
     cwd = payload.get("cwd") or "."
-    # Quoted text (commit messages, PR bodies) is data, not commands: blank it before splitting.
+    # Quoted text (commit messages, PR bodies, here-strings) is data, not commands: blank it before splitting.
     command = re.sub(r"""&?\s*["'][^"']*[\\/]git(\.exe)?["'](?=\s)""", "git", command, flags=re.IGNORECASE)
+    command = re.sub(r"@'.*?\n'@|@\".*?\n\"@", '""', command, flags=re.DOTALL)  # PowerShell here-strings
     command = QUOTED.sub('""', command)
+    switched_branch = False
     for seg in SEPARATORS.split(command):
+        norm = normalize(seg).lower()
+        if re.match(r"^git\s+(switch\s+(-c|--create|-C)|checkout\s+-b)\s", norm):
+            switched_branch = True  # later commits/pushes in this line happen on the new branch
+            continue
+        if switched_branch and re.match(r"^git\s+(commit|push)\b", norm) and "--force" not in norm:
+            continue
         reason = check_segment(seg, cwd)
         if reason:
-            print(f"Blocked by .claude/hooks/guard.py: {reason}", file=sys.stderr)
-            return 2
+            deny(reason)
+            return 0
     return 0
 
 
+def deny(reason: str) -> None:
+    """Block via JSON on exit 0. Exit code 2 is never used, so startup failures cannot block every command."""
+    print(json.dumps({"hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": "deny",
+        "permissionDecisionReason": f"Blocked by .claude/hooks/guard.py: {reason}",
+    }}))
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except Exception as exc:  # fail open: never block because the hook itself broke
+        print(f"guard.py error (allowing command): {exc}", file=sys.stderr)
+        sys.exit(0)

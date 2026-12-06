@@ -26,4 +26,5 @@ Land the current work following the "PR review and auto-merge" section of `AGENT
    - Otherwise run `gh pr merge <n> --auto --squash --delete-branch`. Then check `gh pr view <n> --json state,mergedAt,mergeStateStatus` and `gh pr checks <n>`, and report the result.
    - If the PR stays open with `mergeStateStatus: CLEAN` and no checks are pending, there is no required check yet to trigger auto-merge. Merge with `gh pr merge <n> --squash --delete-branch`.
 7. **After merge**
-   - Run `git switch main`, then `git pull --ff-only`, then delete the local branch. Use separate commands: Windows PowerShell 5.1 has no `&&`.
+   - Run `git switch main`, then `git pull --ff-only`. Use separate commands: Windows PowerShell 5.1 has no `&&`.
+   - `gh pr merge --delete-branch` normally deletes the local branch too. If it is still there, leave it. `git branch -D` is denied for agents, so ask the user to delete it if needed.

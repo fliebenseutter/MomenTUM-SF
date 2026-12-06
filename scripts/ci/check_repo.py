@@ -30,7 +30,9 @@ DATA_EXTENSIONS = {
     ".pt", ".pth", ".ckpt", ".safetensors", ".onnx",
     ".zip", ".zst", ".7z", ".tar", ".gz",
     ".npy", ".npz", ".pkl", ".pickle", ".joblib", ".parquet", ".feather", ".arrow",
+    ".bin", ".gpkg",
 }
+DATA_NAMES = re.compile(r"(^|/)(aisdk-[^/]*\.csv|AIS_[^/]*\.csv)$")  # raw AIS exports
 SECRET_PATTERNS = [
     (re.compile(rb"-----BEGIN (RSA |EC |OPENSSH |)PRIVATE KEY-----"), "private key"),
     (re.compile(rb"\bAKIA[0-9A-Z]{16}\b"), "AWS access key id"),
@@ -56,7 +58,7 @@ def check_paths(paths: list[str], root: Path = Path(".")) -> list[str]:
         size = p.stat().st_size
         if size > MAX_BYTES:
             problems.append(f"{rel}: {size / 1e6:.1f} MB > {MAX_BYTES / 1e6:.0f} MB limit (link to data instead)")
-        if p.suffix.lower() in DATA_EXTENSIONS and not in_fixtures:
+        if (p.suffix.lower() in DATA_EXTENSIONS or DATA_NAMES.search(rel)) and not in_fixtures:
             problems.append(f"{rel}: data/model artifact ({p.suffix}); keep it outside Git or under a fixtures/ folder")
         if size <= MAX_BYTES:
             data = p.read_bytes()
