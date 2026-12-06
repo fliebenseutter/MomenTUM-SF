@@ -1,0 +1,80 @@
+// Code-built transitions between the data frames. Each starts on the previous loop's
+// frame 0 and ends on the next loop's frame 0, so the player can cut seamlessly.
+import React from "react";
+import { AbsoluteFill, Easing, Img, interpolate, useCurrentFrame } from "remotion";
+import { baseMap } from "../lib/mapImage";
+import { color, TRANS } from "../lib/theme";
+import { DataTag, Grain, Title, Vignette, Wordmark } from "../lib/ui";
+import { ChalkCaption, ShipColumn, Tiles } from "./Frame04bChalk";
+import { Legend, dateLabel } from "./Frame04Map";
+import { Ship } from "../lib/RouteMap";
+import { project } from "../lib/projection";
+import { findRoute, scene } from "../lib/scene";
+import { CostScene, type CostProps } from "./Frame06Cost";
+import { RoutesScene, type RoutesProps } from "./Frame05Routes";
+
+const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
+const useT = () => interpolate(useCurrentFrame(), [0, TRANS - 1], [0, 1], { ...clamp, easing: Easing.inOut(Easing.cubic) });
+
+/** 4 → 4b: the map splits into tiles that float apart. */
+export const Trans04to04b: React.FC = () => {
+  const t = useT();
+  return (
+    <AbsoluteFill style={{ background: color.ocean900 }}>
+      <Img src={baseMap()} style={{ position: "absolute", inset: 0, opacity: 1 - t }} />
+      <Tiles s={t} />
+      <svg width="100%" height="100%" style={{ position: "absolute", inset: 0 }}>
+        <Ship p={project(findRoute("PC7", "ice_aware")?.coords[0] ?? [-66, 74])} angle={Math.PI} opacity={1 - t * 3} />
+      </svg>
+      <AbsoluteFill style={{ opacity: 1 - t }}>
+        <Vignette />
+        <Title kicker={`Northwest Passage · ${dateLabel(scene.routes[0]?.date ?? "")}`} title="The ice, seen from orbit" />
+        <Legend />
+        <DataTag />
+      </AbsoluteFill>
+      <ShipColumn opacity={t} />
+      <ChalkCaption opacity={interpolate(t, [0.5, 1], [0, 1], clamp)} />
+      <Wordmark />
+      <Grain />
+    </AbsoluteFill>
+  );
+};
+
+/** 4b → 5: tiles merge back into the map and the dromos route draws in. */
+export const Trans04bto05: React.FC<RoutesProps> = ({ shipClass }) => {
+  const t = useT();
+  const merge = interpolate(t, [0, 0.55], [1, 0], clamp);
+  const draw = interpolate(t, [0.45, 1], [0, 1], clamp);
+  return (
+    <AbsoluteFill style={{ background: color.ocean900 }}>
+      <Img src={baseMap()} style={{ position: "absolute", inset: 0, opacity: 1 - merge }} />
+      {merge > 0 && <Tiles s={merge} />}
+      {draw > 0 && (
+        <AbsoluteFill style={{ opacity: Math.min(1, draw * 3) }}>
+          <RoutesScene shipClass={shipClass} frame={0} reveal={draw} cardIn={draw} />
+        </AbsoluteFill>
+      )}
+      <ShipColumn opacity={1 - interpolate(t, [0, 0.4], [0, 1], clamp)} />
+      <ChalkCaption opacity={1 - interpolate(t, [0, 0.3], [0, 1], clamp)} />
+      <Wordmark />
+      <Grain />
+    </AbsoluteFill>
+  );
+};
+
+/** 5 → 6: the map recedes and the cost chart rises. */
+export const Trans05to06: React.FC<RoutesProps & CostProps> = (props) => {
+  const t = useT();
+  return (
+    <AbsoluteFill style={{ background: color.ocean900 }}>
+      <AbsoluteFill style={{ opacity: 1 - t, transform: `scale(${1 - 0.12 * t})`, filter: `blur(${(t * 6).toFixed(1)}px)` }}>
+        <RoutesScene shipClass={props.shipClass} frame={0} />
+      </AbsoluteFill>
+      <AbsoluteFill style={{ transform: `translateY(${(1 - t) * 40}px)` }}>
+        <CostScene {...props} grow={0} opacity={t} />
+      </AbsoluteFill>
+      <Wordmark />
+      <Grain />
+    </AbsoluteFill>
+  );
+};

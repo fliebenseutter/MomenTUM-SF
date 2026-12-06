@@ -34,6 +34,10 @@ idea
 .cursor
 docs
 scripts/ci
+# WS A offline tools with their own deps (compute images), not feature code
+scripts/ws_a
+# WS A model code runs in its own torch image on Chalk compute, not in the feature deployment
+dromos/model
 AGENTS.md
 CLAUDE.md
 CONTRIBUTING.md

@@ -1,0 +1,135 @@
+// Draws the static map layers once per browser tab and caches them as data URLs,
+// so frames and tiles reuse one bitmap instead of redrawing 13k ice cells every frame.
+import { project } from "./projection";
+import { scene, sicAt } from "./scene";
+import { color, W, H } from "./theme";
+
+// Flat-vector look: concentration in posterized bands, not a smooth ramp.
+export const ICE_BANDS: { min: number; label: string; fill: string }[] = [
+  { min: 15, label: "15–40 %", fill: "#3A627F" },
+  { min: 40, label: "40–70 %", fill: "#7E9FB4" },
+  { min: 70, label: "70–90 %", fill: color.ice300 },
+  { min: 90, label: "90–100 %", fill: color.ice100 },
+];
+export const LAND_FILL = "#1E2C37";
+
+// PLACEHOLDER until WS B delivers a POLARIS RIO grid: treat SIC >= 90 % as blocked for PC7.
+export const BLOCKED_SIC = 90;
+
+const cache = new Map<string, string>();
+
+const eachCell = (fn: (quad: [number, number][], sic: number, edge: number) => void) => {
+  const g = scene.grid;
+  for (let i = 0; i < g.nlat; i++) {
+    for (let j = 0; j < g.nlon; j++) {
+      const sic = sicAt(g, i, j);
+      if (sic < 0) continue;
+      const lat = g.lat0 + i * g.dlat;
+      const lon = g.lon0 + j * g.dlon;
+      const h = g.dlat / 2;
+      const w = g.dlon / 2;
+      // 0 at the grid border, 1 inside: feathers the edge of the data box.
+      const edge = Math.min(1, Math.min(i, g.nlat - 1 - i) / 4, Math.min(j, g.nlon - 1 - j) / 10);
+      fn(
+        [project([lon - w, lat - h]), project([lon + w, lat - h]), project([lon + w, lat + h]), project([lon - w, lat + h])],
+        sic,
+        edge,
+      );
+    }
+  }
+};
+
+const quadPath = (ctx: CanvasRenderingContext2D, q: [number, number][]) => {
+  ctx.beginPath();
+  q.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.closePath();
+};
+
+const draw = (key: string, paint: (ctx: CanvasRenderingContext2D) => void): string => {
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d")!;
+  paint(ctx);
+  const url = canvas.toDataURL("image/png");
+  cache.set(key, url);
+  return url;
+};
+
+/** Ocean + ice bands + land, full frame. */
+export const baseMap = (): string =>
+  draw("base", (ctx) => {
+    ctx.fillStyle = color.ocean700;
+    ctx.fillRect(0, 0, W, H);
+    eachCell((q, sic, edge) => {
+      const band = [...ICE_BANDS].reverse().find((b) => sic >= b.min);
+      if (!band) return;
+      ctx.fillStyle = band.fill;
+      ctx.strokeStyle = band.fill;
+      ctx.lineWidth = 0.8; // hides hairline seams between cells
+      ctx.globalAlpha = edge;
+      quadPath(ctx, q);
+      ctx.fill();
+      ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = LAND_FILL;
+    ctx.strokeStyle = color.ice500;
+    ctx.lineWidth = 1;
+    for (const ring of scene.land) {
+      ctx.beginPath();
+      ring.map(project).forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = 0.55;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  });
+
+/** Red diagonal hatch over blocked cells (transparent elsewhere). */
+export const blockedHatch = (): string =>
+  draw("hatch", (ctx) => {
+    const tile = document.createElement("canvas");
+    tile.width = tile.height = 12;
+    const t = tile.getContext("2d")!;
+    t.strokeStyle = color.danger;
+    t.lineWidth = 2.2;
+    t.beginPath();
+    t.moveTo(-3, 15);
+    t.lineTo(15, -3);
+    t.moveTo(-3, 3);
+    t.lineTo(3, -3);
+    t.moveTo(9, 15);
+    t.lineTo(15, 9);
+    t.stroke();
+    const pattern = ctx.createPattern(tile, "repeat")!;
+    ctx.fillStyle = pattern;
+    ctx.strokeStyle = pattern;
+    ctx.lineWidth = 0.8;
+    eachCell((q, sic) => {
+      if (sic < BLOCKED_SIC) return;
+      quadPath(ctx, q);
+      ctx.fill();
+      ctx.stroke();
+    });
+  });
+
+/** First point where a route enters a blocked cell, or undefined. */
+export const firstBlockedPoint = (coords: [number, number][]): [number, number] | undefined => {
+  const g = scene.grid;
+  for (let k = 0; k < coords.length - 1; k++) {
+    const a = coords[k]!;
+    const b = coords[k + 1]!;
+    for (let s = 0; s < 40; s++) {
+      const lon = a[0] + ((b[0] - a[0]) * s) / 40;
+      const lat = a[1] + ((b[1] - a[1]) * s) / 40;
+      const i = Math.round((lat - g.lat0) / g.dlat);
+      const j = Math.round((lon - g.lon0) / g.dlon);
+      if (i >= 0 && j >= 0 && i < g.nlat && j < g.nlon && sicAt(g, i, j) >= BLOCKED_SIC) return [lon, lat];
+    }
+  }
+  return undefined;
+};
