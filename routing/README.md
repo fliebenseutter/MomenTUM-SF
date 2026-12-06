@@ -120,11 +120,11 @@ uv run python scripts/ws_b/launch_routes.py collect --run r1     # → data/cach
 |---|---|---|---|---|---|---|
 | 2025-08-20 PC3 ice-aware | 1373 nm | 470.5 h | 746 t | −2 | no | 21 nm |
 | 2025-08-20 PC7 ice-aware | 1320 nm | 553.1 h | 868 t | −10 | no | 209 nm |
-| 2025-08-20 PC3 / PC7 naive | 1165 nm | 90.2 h* | 103 t* | 22 / −10 | no | – |
+| 2025-08-20 PC3 / PC7 naive | 1165 nm | 90.2 h* | 103 t* | 22 / −10 | no | 0 (naive: not applied) |
 | 2025-08-20 non-ice-class naive | 1165 nm | – | – | **−42** | **yes** | – |
 | 2025-08-20 non-ice-class ice-aware | **no path** | | | | | |
 | 2026-12-05 PC3 ice-aware | 1183 nm | 581.3 h | 944 t | 10 | no | 0 |
-| 2026-12-05 PC3 naive | 1165 nm | 90.2 h* | 103 t* | 10 | no | – |
+| 2026-12-05 PC3 naive | 1165 nm | 90.2 h* | 103 t* | 10 | no | 0 (naive: not applied) |
 | 2026-12-05 PC7 / non-ice-class naive | 1165 nm | – | – | **−30 / −70** | **yes** | – |
 | 2026-12-05 PC7 ice-aware | **no path** (closed today for PC7) | | | | | |
 | 2026-12-05 non-ice-class ice-aware | **no path** (start waypoint itself inaccessible) | | | | | |

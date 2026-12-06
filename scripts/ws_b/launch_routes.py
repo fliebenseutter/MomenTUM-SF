@@ -18,6 +18,7 @@ import argparse
 import json
 import sys
 import time
+from datetime import datetime, timezone
 import tarfile
 import tempfile
 import uuid
@@ -118,6 +119,19 @@ def status(args) -> int:
     return 0
 
 
+def _as_dt(v) -> datetime:
+    """finished_at (ISO string) or FileInfo.updated_at (datetime) → aware datetime; epoch if missing."""
+    if isinstance(v, datetime):
+        return v if v.tzinfo else v.replace(tzinfo=timezone.utc)
+    if isinstance(v, str) and v:
+        try:
+            d = datetime.fromisoformat(v)
+            return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+        except ValueError:
+            pass
+    return datetime(1970, 1, 1, tzinfo=timezone.utc)
+
+
 def collect(args) -> int:
     """Merge job records across ALL volume versions.
 
@@ -128,7 +142,7 @@ def collect(args) -> int:
     timestamp (written by route_job.py), falling back to the file's `updated_at`, never by version id.
     """
     vol = Volume(VOLUME)
-    records: dict[str, tuple[str, dict]] = {}
+    records: dict[str, tuple[datetime, dict]] = {}
     seen: set[tuple[str, str]] = set()  # (path, hash): skip identical copies across versions
     for ver in vol.versions():
         try:
@@ -146,7 +160,7 @@ def collect(args) -> int:
             seen.add(key)
             raw = snap.read_file(path)
             rec = json.loads(raw if isinstance(raw, str) else raw.decode())
-            ts = rec.get("finished_at") or str(getattr(entry, "updated_at", ""))
+            ts = _as_dt(rec.get("finished_at")) or _as_dt(getattr(entry, "updated_at", None))
             rid = Path(path).stem
             if rid not in records or ts > records[rid][0]:
                 records[rid] = (ts, rec)
