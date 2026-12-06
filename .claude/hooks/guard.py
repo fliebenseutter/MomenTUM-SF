@@ -106,6 +106,12 @@ def normalize(seg: str) -> str:
     return s
 
 
+GIT_GLOBAL_LONG = {
+    "no-pager", "paginate", "bare", "literal-pathspecs", "no-replace-objects",
+    "git-dir", "work-tree", "namespace", "exec-path", "no-optional-locks",
+}
+
+
 def target_dir(seg: str, cwd: str) -> str | None:
     """Repo dir the git command acts on: `git -C <dir>` wins over the session cwd.
 
@@ -135,14 +141,10 @@ def target_dir(seg: str, cwd: str) -> str | None:
     for d in dirs:
         if not d or "$" in d or "%" in d:
             return None
+        if sys.platform == "win32":
+            d = re.sub(r"^/([a-zA-Z])(?=/|$)", r"\1:", d)  # Git Bash /c/Users -> C:/Users
         p = Path(d) if Path(d).is_absolute() else p / d
     return str(p) if p.is_dir() else None
-
-
-GIT_GLOBAL_LONG = {
-    "no-pager", "paginate", "bare", "literal-pathspecs", "no-replace-objects",
-    "git-dir", "work-tree", "namespace", "exec-path", "no-optional-locks",
-}
 
 
 def repo_key(path: str) -> str:
