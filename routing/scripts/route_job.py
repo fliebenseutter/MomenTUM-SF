@@ -52,8 +52,7 @@ def main() -> int:
         record = {"status": "ok", "feature": feature}
     except Exception as e:  # noqa: BLE001 (record every failure)
         msg = str(e) or type(e).__name__
-        no_path = "NoRouteFoundError" in msg or "no path" in msg.lower()
-        record = {"status": "no_path" if no_path else "failed",
+        record = {"status": "no_path" if isinstance(e, route.NoPathError) else "failed",
                   "route_id": rid, "error": msg.splitlines()[-1][:300]}
     record["seconds"] = round(time.time() - t0, 1)
     # collect() keeps the record with the latest finished_at per route_id (volume versions carry stale copies).

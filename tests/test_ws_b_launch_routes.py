@@ -18,3 +18,16 @@ def test_record_time_compares_finished_at_and_updated_at():
     assert t({"finished_at": "2026-12-06T13:00:00+00:00"}, naive_updated) > t({}, naive_updated)
     assert t({}, naive_updated) == datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc)
     assert t({"finished_at": "garbage"}, None) < t({}, naive_updated)
+
+
+def test_split_records_keeps_crashes_out_of_no_route():
+    ts = datetime(2026, 12, 6, tzinfo=timezone.utc)
+    records = {
+        "b": (ts, {"status": "failed", "route_id": "b", "error": "boom"}),
+        "a": (ts, {"status": "no_path", "route_id": "a", "error": "no path"}),
+        "c": (ts, {"status": "ok", "seconds": 2.0, "feature": {"properties": {"route_id": "c"}}}),
+    }
+    features, no_route, failed = launch_routes.split_records(records)
+    assert [f["properties"] for f in features] == [{"route_id": "c", "compute_s": 2.0}]
+    assert [r["route_id"] for r in no_route] == ["a"]
+    assert [r["route_id"] for r in failed] == ["b"]

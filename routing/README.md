@@ -110,7 +110,7 @@ uv run python scripts/ws_b/launch_routes.py collect --run r1     # → data/cach
 - The image builds in ≈50 s on the first launch and is cached afterwards.
 
 **Route API** (`routing/api/server.py`, standard library only):
-- Endpoints: `GET /health`, `GET /runs`, `GET /routes?run=r1[&date=][&ship_class=][&variant=]`. The last returns the shared GeoJSON plus `properties.no_route`. CORS is open.
+- Endpoints: `GET /health`, `GET /runs`, `GET /routes?run=r1[&date=][&ship_class=][&variant=]`. The last returns the shared GeoJSON plus `properties.no_route` (no compliant path) and `properties.failed` (job crashed, route unknown). CORS is open.
 - Deploy as the Chalk ScalingGroup `dromos-route-api` with `uv run python scripts/ws_b/deploy_route_api.py deploy`. It mounts `dromos-routes` (read access only by convention; the mount is not enforced read-only); redeploy after new runs, because a mount shows the volume version from replica start.
 - Local: `python routing/api/server.py --root <folder with run/*.json> --port 8765`.
 

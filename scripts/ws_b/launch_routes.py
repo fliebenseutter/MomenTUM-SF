@@ -131,6 +131,22 @@ def record_time(rec: dict, updated_at: datetime | None) -> datetime:
     return ts if ts.tzinfo else ts.replace(tzinfo=timezone.utc)
 
 
+def split_records(records: dict[str, tuple[datetime, dict]]) -> tuple[list[dict], list[dict], list[dict]]:
+    """(features, no_route, failed), sorted by route_id. Same split as the route API (routing/api/server.py):
+    no_route = status "no_path" (no compliant path); failed = any other non-ok status (crash, route unknown)."""
+    features, no_route, failed = [], [], []
+
+    def rid(rec: dict) -> str:
+        return rec.get("route_id") or rec.get("feature", {}).get("properties", {}).get("route_id", "")
+
+    for _, rec in sorted(records.values(), key=lambda t: rid(t[1])):
+        if rec.get("status") == "ok":
+            features.append(rec["feature"] | {"properties": rec["feature"]["properties"] | {"compute_s": rec.get("seconds")}})
+        else:
+            (no_route if rec.get("status") == "no_path" else failed).append(rec)
+    return features, no_route, failed
+
+
 def collect(args) -> int:
     """Merge job records across ALL volume versions.
 
@@ -157,18 +173,21 @@ def collect(args) -> int:
             if key in seen:
                 continue
             seen.add(key)
-            raw = snap.read_file(path)
-            rec = json.loads(raw if isinstance(raw, str) else raw.decode())
+            try:
+                raw = snap.read_file(path)
+                rec = json.loads(raw if isinstance(raw, str) else raw.decode())
+            except Exception as exc:  # noqa: BLE001 (one unreadable record must not abort the collect)
+                print(f"skipping {path} (version {ver.id}): {exc}", file=sys.stderr, flush=True)
+                continue
+            if not isinstance(rec, dict):
+                print(f"skipping {path} (version {ver.id}): not a JSON object", file=sys.stderr, flush=True)
+                continue
             ts = record_time(rec, getattr(entry, "updated_at", None))
             rid = Path(path).stem
             if rid not in records or ts > records[rid][0]:
                 records[rid] = (ts, rec)
-    features, other = [], []
-    for _, rec in sorted(records.values(), key=lambda t: t[1].get("route_id") or t[1].get("feature", {}).get("properties", {}).get("route_id", "")):
-        if rec.get("status") == "ok":
-            features.append(rec["feature"] | {"properties": rec["feature"]["properties"] | {"compute_s": rec.get("seconds")}})
-        else:
-            other.append(rec)
+    features, no_route, failed = split_records(records)
+    other = no_route + failed
     if args.publish:
         # Write the merged records back to `main` in one commit, so a fresh mount (route API) sees all.
         stage = Path(tempfile.mkdtemp(prefix="dromos_publish_")) / args.run
@@ -179,7 +198,7 @@ def collect(args) -> int:
         print(f"published {len(records)} records to chalk://{VOLUME}/{args.run}/ (main)")
     out = CACHE / f"routes_{args.run}.geojson"
     out.write_text(json.dumps({"type": "FeatureCollection", "features": features,
-                               "properties": {"run": args.run, "no_route": other}}, indent=1))
+                               "properties": {"run": args.run, "no_route": no_route, "failed": failed}}, indent=1))
     for f in features:
         p = f["properties"]
         print(f"{p['route_id']:<34} {p['distance_nm']:>7} nm  {p['duration_h']} h  fuel {p['fuel_t']}  "
