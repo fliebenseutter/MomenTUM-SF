@@ -33,7 +33,7 @@ const CARDS: Card[] = [
   {
     k: "Cheaper",
     head: "€94M once vs €154M a year",
-    today: "Buying commercial radar for 1M km² a day at catalog price",
+    today: "Buying commercial radar for 1M km² a day at catalog price (our estimate of the area and capacity)",
     own: "Six own satellites incl. launch, plus ≈ €8M a year to operate (our estimate)",
     foot: "catalog $0.46/km² (reported) · economics.py",
   },

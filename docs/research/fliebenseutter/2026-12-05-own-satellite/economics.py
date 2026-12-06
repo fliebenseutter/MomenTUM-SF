@@ -16,10 +16,11 @@ EUR_PER_USD = 0.92  # ASSUMPTION: rough FX, only used to convert the USD sources
 # --- SOURCED (see summary.md, "Sources") ---------------------------------------------
 BALTIC_SHIPS_IN_ICE = 1_475  # ships >= 5,000 GT in Baltic ice per year, avg 2009-19 (Traficom 32/2021, verified)
 ARCTIC_SHIPS = 1_812  # unique ships in the Polar Code area, 2025 (PAME ASTD, verified)
-ICE_FUEL_COST_PER_SHIP_EUR = (200_000, 490_000)  # extra fuel per ice-class ship per year, Finnish trade (Traficom, verified)
+ICE_FUEL_COST_PER_SHIP_EUR = (200_000, 490_000)  # extra fuel per ice-class ship per year, Finnish trade (Traficom, verified).
+# ASSUMPTION: run() applies this Finnish figure to the whole addressable fleet, Arctic ships included.
 ARCTIC_PREMIUM_USD = (50_000, 125_000)  # base insurance premium per Arctic voyage (Reuters 2020, verified, dated)
 ARCTIC_UPLIFT = 0.40  # up to +40% for Arctic voyages (same)
-SENTINEL_VALUE_FI_SE_EUR = (24e6, 116e6)  # value of Sentinel SAR to Baltic winter navigation per year (ESA page on the EARSC study, 2016, verified)
+SENTINEL_VALUE_BALTIC_EUR = (24e6, 116e6)  # value of Sentinel SAR to Baltic winter navigation per year (ESA page on the EARSC study, 2016, verified)
 LAUNCH_USD_100KG = 350_000 + 50 * 7_000  # SpaceX rideshare to SSO, Feb 2026 (verified, secondary)
 ICEYE_STRIP_USD_PER_KM2 = 0.46  # 3 m Strip catalog price (SkyWatch, reported)
 
@@ -84,8 +85,8 @@ def main() -> None:
     print(f"Buy instead of build: {MONITORED_KM2_PER_DAY:,.0f} km2/day at ${ICEYE_STRIP_USD_PER_KM2}/km2 "
           f"= EUR {buy / 1e6:,.0f}M per year (one look per day, catalog price)")
     print(f"Pathfinder (1 satellite + launch): EUR {(SAT_UNIT_EUR + LAUNCH_USD_100KG * EUR_PER_USD) / 1e6:,.1f}M")
-    print(f"Sentinel SAR value to Baltic winter navigation alone: EUR {SENTINEL_VALUE_FI_SE_EUR[0] / 1e6:.0f}-"
-          f"{SENTINEL_VALUE_FI_SE_EUR[1] / 1e6:.0f}M per year (sourced cross-check)\n")
+    print(f"Sentinel SAR value to Baltic winter navigation alone: EUR {SENTINEL_VALUE_BALTIC_EUR[0] / 1e6:.0f}-"
+          f"{SENTINEL_VALUE_BALTIC_EUR[1] / 1e6:.0f}M per year (sourced cross-check)\n")
     print(f"{'scenario':8} {'ships':>6} {'value/ship':>11} {'customers':>9} {'price/ship':>11} "
           f"{'value':>9} {'revenue':>10} {'capex':>8} {'net/yr':>9} {'payback':>8}")
     for s in SCENARIOS:

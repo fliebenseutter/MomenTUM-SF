@@ -40,7 +40,7 @@ Rendering needs a Chromium. Set `REMOTION_BROWSER` to use an installed Chrome in
 $env:REMOTION_BROWSER = "C:\Program Files\Google\Chrome\Application\chrome.exe"; npm run render
 ```
 
-Player keys: → / space / click = next (or the next caption step), ← = back (cut), 1–9 = jump, F = fullscreen, H = hide the status bar. Add `?frame=5` to the URL to start at a given frame.
+Player keys: → / space / click = next (or the next caption step), ← = back (cut), 1–9 = jump (frames 07–09 sit at positions 10–12: reach them with →), F = fullscreen, H = hide the status bar. Add `?frame=5` to the URL to start at a given frame.
 
 ## Data and honesty
 

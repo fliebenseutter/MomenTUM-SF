@@ -26,7 +26,7 @@
 | **Fresh** | Sentinel-1 repeats its orbit every 12 days per satellite (*verified*, ESA SentiWiki). Over the Arctic that means roughly one look a day, and the near-real-time product arrives within 3 h, with 1 h as the goal (*reported*) | A look every **≈1 h** at 70–75°N with 6 satellites (*verified*, `orbit.py`). Svalbard downlink on **96%** of orbits, so data can be on Chalk minutes after the pass |
 | **Safe** | We depend on others' satellites and policies. **Sentinel-1B** failed in Dec 2021, and Europe flew a single radar satellite until 1C became operational in May 2025 (*verified*, ESA). Replacement data could not fully cover sea-ice drift (*reported*). In 2026 **Planet** withheld regional imagery indefinitely at a government's request (*verified*, Al Jazeera) | We decide what gets imaged, when, and who sees it. Customer routes and fleet positions never leave our stack, which is the data-security argument |
 | **Better** | Our model learns from sensors built for other missions: mixed modes, mixed calibration | One sensor stack built for sea ice, with every image in the same calibration. The model is trained on exactly the data it runs on. AIS from the same satellites gives the validation data we lack today (no free Arctic AIS, `PLAN.md` §8) |
-| **Cheaper than buying** | Buying commercial SAR for 1M km² a day at the $0.46/km² catalog strip price costs ≈ **€154M a year** (*reported* price, *speculation* area; `economics.py`) | The full constellation costs ≈ €94M once (*speculation*) |
+| **Cheaper than buying** | Buying commercial SAR for 1M km² a day at the $0.46/km² catalog strip price costs ≈ **€154M a year** (*reported* price; *speculation*: the area, and that six smallsats can image that much a day given their duty cycle; `economics.py`) | The full constellation costs ≈ €94M once (*speculation*) |
 
 Pitch line: ***"We stop renting the eyes our safety depends on."***
 
@@ -54,7 +54,7 @@ Run `uv run python docs/research/fliebenseutter/2026-12-05-own-satellite/orbit.p
 - 44 orbits in 3 days at 666 km
 - 175 orbits in 12 days at 693 km (the Sentinel-1 orbit)
 
-**Revisit:** imaging chances for a SAR with 20–45° incidence that can look to either side (an accessible band 199–527 km from nadir). Polar orbits cross every Arctic pass, which is why the Arctic gets more looks than the equator.
+**Revisit** (do not quote equator numbers: one longitude is sampled)**:** imaging chances for a SAR with 20–45° incidence that can look to either side (an accessible band 199–527 km from nadir). Polar orbits cross every Arctic pass, which is why the Arctic gets more looks than the equator.
 
 | Configuration | 60°N looks/day · worst gap | 70°N | 75°N | 80°N |
 |---|---|---|---|---|
