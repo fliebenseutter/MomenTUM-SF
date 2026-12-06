@@ -64,6 +64,13 @@ def load_run(run: str) -> tuple[list[dict], list[dict], list[dict]]:
     return features, no_route, failed
 
 
+def list_runs() -> list[str]:
+    """Run folders that /routes accepts (names matching RUN_RE); hidden or odd names are not listed."""
+    if not ROOT.is_dir():
+        return []
+    return sorted(p.name for p in ROOT.iterdir() if p.is_dir() and RUN_RE.fullmatch(p.name))
+
+
 FILTERS = ("date", "ship_class", "variant", "corridor")
 
 
@@ -103,7 +110,7 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/health":
             return self._send(200, {"ok": True})
         if url.path == "/runs":
-            runs = sorted(p.name for p in ROOT.iterdir() if p.is_dir() and not p.name.startswith(".")) if ROOT.is_dir() else []
+            runs = list_runs()
             return self._send(200, {"runs": runs})
         if url.path == "/routes":
             run = q.get("run")

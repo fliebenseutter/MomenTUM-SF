@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import tarfile
 import tempfile
@@ -37,6 +38,16 @@ CACHE = ROOT / "data" / "cache"
 VOLUME = "dromos-routes"
 BASE_IMAGE = "python:3.12-slim"
 PIP = ["polar-route==1.2.0", "xarray", "netCDF4", "scipy", "pandas", "numpy"]
+
+
+RUN_RE = re.compile(r"[A-Za-z0-9_-]{1,64}")  # same rule as the route API (routing/api/server.py)
+
+
+def run_name(value: str) -> str:
+    """argparse type for --run: only names the route API can serve (it rejects anything else)."""
+    if not RUN_RE.fullmatch(value):
+        raise argparse.ArgumentTypeError(f"invalid run name {value!r}: use 1-64 letters, digits, - or _")
+    return value
 
 
 def is_quota_error(exc: BaseException) -> bool:
@@ -227,7 +238,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     lp = sub.add_parser("launch")
-    lp.add_argument("--run", required=True)
+    lp.add_argument("--run", required=True, type=run_name)
     lp.add_argument("--dates", nargs="+", default=["2025-08-20"])
     lp.add_argument("--classes", nargs="+", default=["PC3", "PC7", "none"])
     lp.add_argument("--variants", nargs="+", default=["ice_aware", "naive"])
@@ -242,7 +253,7 @@ def main() -> int:
                     help="on CPU-quota errors, retry for up to this many minutes instead of failing")
     for name in ("status", "collect"):
         sp = sub.add_parser(name)
-        sp.add_argument("--run", required=True)
+        sp.add_argument("--run", required=True, type=run_name)
         if name == "collect":
             sp.add_argument("--publish", action="store_true", help="write merged records back to the volume's main")
     args = ap.parse_args()

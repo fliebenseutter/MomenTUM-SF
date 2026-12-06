@@ -1,5 +1,6 @@
 """scripts/ws_b/launch_routes.py: picking the newest job record across volume versions."""
 
+import argparse
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -18,6 +19,13 @@ def test_record_time_compares_finished_at_and_updated_at():
     assert t({"finished_at": "2026-12-06T13:00:00+00:00"}, naive_updated) > t({}, naive_updated)
     assert t({}, naive_updated) == datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc)
     assert t({"finished_at": "garbage"}, None) < t({}, naive_updated)
+
+
+def test_run_name_accepts_only_names_the_api_serves():
+    assert launch_routes.run_name("r1_cp2-b") == "r1_cp2-b"
+    for bad in ("r 1", "../x", "", "a" * 65):
+        with pytest.raises(argparse.ArgumentTypeError):
+            launch_routes.run_name(bad)
 
 
 def test_is_quota_error_uses_typed_error_and_message_fallback():

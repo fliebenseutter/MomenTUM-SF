@@ -59,5 +59,11 @@ def test_route_filters_apply_to_features_no_route_and_failed(server):
     assert body["features"] == [] and [r["route_id"] for r in body["properties"]["failed"]] == ["nwp-PC3-naive-2025-08-20"]
 
 
+def test_list_runs_only_names_the_api_accepts(server, tmp_path):
+    (tmp_path / ".chalk-volume").mkdir()
+    (tmp_path / "r 1").mkdir()
+    assert server.list_runs() == ["r1"]
+
+
 def test_missing_run_is_empty(server):
     assert server.load_run("nope") == ([], [], [])
