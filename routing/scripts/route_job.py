@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -35,7 +37,9 @@ def main() -> int:
     t0 = time.time()
     args.out.mkdir(parents=True, exist_ok=True)
     # Fallback id from the file name until the grid is open, so every failure still writes a record.
-    rid = f"{args.corridor}-{args.ship_class}-{args.variant}-{args.ice_grid.stem}"
+    m = re.search(r"(\d{4})(\d{2})(\d{2})", args.ice_grid.stem)  # ice_<corridor>_<YYYYMMDD>_<source>.nc
+    fallback_date = f"{m[1]}-{m[2]}-{m[3]}" if m else args.ice_grid.stem
+    rid = f"{args.corridor}-{args.ship_class}-{args.variant}-{fallback_date}"
     try:
         ds = xr.open_dataset(args.ice_grid)
         date = str(ds.time.values[0])[:10]
@@ -52,6 +56,8 @@ def main() -> int:
         record = {"status": "no_path" if no_path else "failed",
                   "route_id": rid, "error": msg.splitlines()[-1][:300]}
     record["seconds"] = round(time.time() - t0, 1)
+    # collect() keeps the record with the latest finished_at per route_id (volume versions carry stale copies).
+    record["finished_at"] = datetime.now(timezone.utc).isoformat()
     (args.out / f"{rid}.json").write_text(json.dumps(record))
     print(json.dumps({k: v for k, v in record.items() if k != "feature"} | (
         {"kpis": {k: record["feature"]["properties"].get(k) for k in ("distance_nm", "duration_h", "fuel_t", "min_rio", "blocked", "speed_capped_nm")}}

@@ -123,10 +123,13 @@ def collect(args) -> int:
 
     Each sandbox commits a version based on the snapshot it mounted at start, so concurrent jobs
     overwrite each other in `main` (last commit wins). Every record still exists in the version
-    its job committed, so we read every version and keep the newest record per route_id.
+    its job committed, so we read every version. A later version can still carry a STALE copy of another
+    job's file (from the snapshot it mounted), so the newest record is chosen by its own `finished_at`
+    timestamp (written by route_job.py), falling back to the file's `updated_at`, never by version id.
     """
     vol = Volume(VOLUME)
-    records: dict[str, tuple[int, dict]] = {}
+    records: dict[str, tuple[str, dict]] = {}
+    seen: set[tuple[str, str]] = set()  # (path, hash): skip identical copies across versions
     for ver in vol.versions():
         try:
             entries = vol.at_version(ver.id).listdir(args.run)
@@ -137,11 +140,16 @@ def collect(args) -> int:
             path = getattr(entry, "path", str(entry))
             if not path.startswith(f"{args.run}/") or not path.endswith(".json"):  # no r1 vs r10 mixing
                 continue
-            rid = Path(path).stem
-            if rid in records and records[rid][0] >= ver.id:
+            key = (path, getattr(entry, "hash", "") or f"v{ver.id}")
+            if key in seen:
                 continue
+            seen.add(key)
             raw = snap.read_file(path)
-            records[rid] = (ver.id, json.loads(raw if isinstance(raw, str) else raw.decode()))
+            rec = json.loads(raw if isinstance(raw, str) else raw.decode())
+            ts = rec.get("finished_at") or str(getattr(entry, "updated_at", ""))
+            rid = Path(path).stem
+            if rid not in records or ts > records[rid][0]:
+                records[rid] = (ts, rec)
     features, other = [], []
     for _, rec in sorted(records.values(), key=lambda t: t[1].get("route_id") or t[1].get("feature", {}).get("properties", {}).get("route_id", "")):
         if rec.get("status") == "ok":

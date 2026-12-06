@@ -93,7 +93,8 @@ def build_inputs(ds: xr.Dataset, ship_class: str, variant: str, workdir: Path, c
     blk = polaris.blocked(rio, ship_class)
 
     elev_risk = polaris.elevated(rio, ship_class)
-    thick = np.nan_to_num(ds["thickness"].values[0]) if "thickness" in ds else np.zeros_like(sic)
+    has_thickness = "thickness" in ds  # optional in PLAN.md §3; without it fall back to MeshiPhi's climatology
+    thick = np.nan_to_num(ds["thickness"].values[0]) if has_thickness else np.zeros_like(sic)
 
     use_sic = sic if variant == "ice_aware" else np.zeros_like(sic)
     use_thick = thick if variant == "ice_aware" else np.zeros_like(sic)
@@ -134,7 +135,9 @@ def build_inputs(ds: xr.Dataset, ship_class: str, variant: str, workdir: Path, c
                                                 "splitting_conditions": [{"SIC": {"threshold": 35, "upper_bound": 0.9, "lower_bound": 0.1}}]}},
             # Real ice thickness from the grid (CMEMS or WS A model) instead of MeshiPhi's climatology LUT.
             {"loader": "scalar_csv", "params": {"files": [str(workdir / "thickness.csv")], "data_name": "thickness",
-                                                "value_fill_types": "parent", "aggregate_type": "MEAN"}},
+                                                "value_fill_types": "parent", "aggregate_type": "MEAN"}}
+            if has_thickness else
+            {"loader": "thickness", "params": {"data_name": "thickness", "value_fill_types": "parent", "aggregate_type": "MEAN"}},
             {"loader": "density", "params": {"data_name": "density", "value_fill_types": "parent", "aggregate_type": "MEAN"}},
             {"loader": "vector_csv", "params": {"files": [str(workdir / "currents.csv")], "data_name": "uC,vC",
                                                 "value_fill_types": "parent", "aggregate_type": "MEAN"}},
@@ -189,6 +192,7 @@ def to_feature(routes: dict, ds: xr.Dataset, layers: dict, corridor: str, ship_c
     # POLARIS Table 1.2 speed caps, applied after routing: in elevated-risk cells a polar-class ship may not
     # exceed its cap, so faster segments get stretched. Route choice itself does not see the caps (gap).
     # Approximation: one sample at each segment midpoint decides whether the whole segment is capped.
+    # Fuel is NOT rescaled for capped segments (slower = less fuel per hour, more hours): kept as PolarRoute's value.
     capped_nm = 0.0
     cap = polaris.SPEED_CAP_KN.get(ship_class)
     tt = pr.get("traveltime")

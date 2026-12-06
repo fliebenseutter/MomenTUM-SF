@@ -1,6 +1,6 @@
 """Deploy the dromos route API (routing/api/server.py) as a Chalk ScalingGroup.
 
-The `dromos-routes` volume is mounted read-only at /routes. A mount shows the volume version from when
+The `dromos-routes` volume is mounted at /routes (read access only by convention; not enforced). A mount shows the volume version from when
 the replica started, so redeploy after new route runs to serve them.
 
     uv run python scripts/ws_b/deploy_route_api.py deploy      # prints the public web_url
