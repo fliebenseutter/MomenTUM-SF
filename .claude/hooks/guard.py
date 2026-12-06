@@ -106,9 +106,29 @@ def normalize(seg: str) -> str:
     return s
 
 
+def target_dir(seg: str, cwd: str) -> str | None:
+    """Repo dir the git command acts on: `git -C <dir>` wins over the session cwd.
+
+    Returns None when the dir cannot be resolved (e.g. a shell variable like $wt),
+    so callers skip current-branch checks instead of checking the wrong repo.
+    """
+    m = re.match(r"^\s*\(?\s*(?:&\s*)?\S*git(?:\.exe)?\s+-C\s+(\S+)", seg, flags=re.IGNORECASE)
+    if not m:
+        return cwd
+    d = m.group(1).strip("\"'")
+    if not d or "$" in d or "%" in d:
+        return None
+    p = Path(d) if Path(d).is_absolute() else Path(cwd) / d
+    return str(p) if p.is_dir() else None
+
+
 def check_segment(seg: str, cwd: str, override: str | None = None) -> str | None:
     s = normalize(seg)
     low = s.lower()
+    repo = target_dir(seg, cwd)
+    if repo is None:  # unknown target repo: still check refspecs/flags, skip current-branch checks
+        repo, override = cwd, override or "<unknown>"
+    cwd = repo
     if re.match(r"^git\s+push\b", low):
         if "--mirror" in low.split():
             return "git push --mirror can overwrite every remote branch, including main."
@@ -137,7 +157,7 @@ def main() -> int:
     command = re.sub(r"""&?\s*["'][^"']*[\\/]git(\.exe)?["'](?=\s)""", "git", command, flags=re.IGNORECASE)
     command = re.sub(r"@'.*?\n'@|@\".*?\n\"@", '""', command, flags=re.DOTALL)  # PowerShell here-strings
     command = re.sub(r"<<-?\s*['\"]?(\w+)['\"]?[^\n]*\n.*?\n\s*\1\b", "", command, flags=re.DOTALL)  # heredocs
-    command = re.sub(r"([\"'])([\w./:@+~^-]+)\1", r"\2", command)  # unquote single words: "main" -> main
+    command = re.sub(r"([\"'])([\w./\\:@+~^-]+)\1", r"\2", command)  # unquote single words/paths: "main" -> main
     command = QUOTED.sub('""', command)
     override: str | None = None  # branch selected by an earlier `git switch` in this command line
     for seg in SEPARATORS.split(command):
