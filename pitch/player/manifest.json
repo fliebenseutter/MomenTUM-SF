@@ -60,7 +60,7 @@
     },
     {
       "id": "06",
-      "title": "Cost",
+      "title": "Distance",
       "loop": "clips/loop_06.mp4",
       "baked": true,
       "once": true
