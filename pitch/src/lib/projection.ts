@@ -74,3 +74,31 @@ export const GRID_BOX = (() => {
   }
   return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
 })();
+
+/**
+ * Map zoom for frames 04b–05b: fits the dromos route's screen box (at the full-map view of frame 04) to the
+ * frame width, so the route reads clearly. z = 0 is frame 04's view, z = 1 the zoomed view; screen point
+ * p maps to p * s + t.
+ */
+export const ZOOM = (() => {
+  const a = scene.routes.find((r) => r.variant === "ice_aware") ?? scene.routes[0];
+  const pts = a ? densify(a.coords, 0.25).map(project) : [[W / 2, H / 2] as [number, number]];
+  const x0 = Math.min(...pts.map((p) => p[0]));
+  const x1 = Math.max(...pts.map((p) => p[0]));
+  const y0 = Math.min(...pts.map((p) => p[1]));
+  const y1 = Math.max(...pts.map((p) => p[1]));
+  const s = Math.min(1.9, (W - 2 * 170) / Math.max(1, x1 - x0));
+  const centre: [number, number] = [W / 2, 500]; // route sits a little above the middle; the route card goes below
+  return { s, tx: centre[0] - ((x0 + x1) / 2) * s, ty: centre[1] - ((y0 + y1) / 2) * s };
+})();
+
+export const viewAt = (z: number) => ({ s: 1 + (ZOOM.s - 1) * z, tx: ZOOM.tx * z, ty: ZOOM.ty * z });
+/** CSS transform (with transform-origin 0 0) for zoom z. */
+export const viewCss = (z: number) => {
+  const v = viewAt(z);
+  return z === 0 ? undefined : `translate(${v.tx.toFixed(2)}px, ${v.ty.toFixed(2)}px) scale(${v.s.toFixed(5)})`;
+};
+export const viewPoint = (z: number, [x, y]: [number, number]): [number, number] => {
+  const v = viewAt(z);
+  return [x * v.s + v.tx, y * v.s + v.ty];
+};

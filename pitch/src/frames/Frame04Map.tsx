@@ -1,6 +1,6 @@
 import React from "react";
 import { AbsoluteFill, Img, interpolate, useCurrentFrame } from "remotion";
-import { ICE_BANDS, baseMap } from "../lib/mapImage";
+import { ICE_BANDS, MAP_IMG, baseMap } from "../lib/mapImage";
 import { project } from "../lib/projection";
 import { findRoute, scene, type ShipClass } from "../lib/scene";
 import { color, font, LOOP, num } from "../lib/theme";
@@ -11,9 +11,9 @@ export const dateLabel = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 const RISK_LABEL: Record<ShipClass, { blocked: string; elevated?: string }> = {
-  PC3: { blocked: "blocked for PC3 (RIO < −10)", elevated: "elevated risk (−10 ≤ RIO < 0)" },
-  PC7: { blocked: "blocked for PC7 (RIO < −10)", elevated: "elevated risk (−10 ≤ RIO < 0)" },
-  none: { blocked: "blocked for non-ice-class (RIO < 0)" },
+  PC3: { blocked: "blocked for PC3", elevated: "elevated risk" },
+  PC7: { blocked: "blocked for PC7", elevated: "elevated risk" },
+  none: { blocked: "blocked for non-ice-class" },
 };
 
 /** Map legend. `risk` adds the POLARIS hatch keys for that ship class. */
@@ -33,7 +33,7 @@ export const Legend: React.FC<{ opacity?: number; risk?: ShipClass; routes?: boo
         {routes && (
           <>
             <span><span style={{ color: color.accent }}>━━</span> dromos</span>
-            <span><span style={{ color: color.neutral400 }}>╍╍</span> naive</span>
+            <span><span style={{ color: color.neutral400 }}>╍╍</span> ice-free detour</span>
           </>
         )}
         {risk && <span><span style={{ color: color.danger }}>▨</span> {RISK_LABEL[risk].blocked}</span>}
@@ -47,8 +47,29 @@ export const Legend: React.FC<{ opacity?: number; risk?: ShipClass; routes?: boo
 export const DriftingMap: React.FC<{ t: number }> = ({ t }) => (
   <Img
     src={baseMap()}
-    style={{ position: "absolute", inset: 0, transform: `translate(${(wave(t) * 2.5).toFixed(2)}px, ${((1 - Math.cos(2 * Math.PI * t)) * 0.75).toFixed(2)}px)` /* both 0 at t=0 so transitions hand off exactly */ }}
+    style={{ ...MAP_IMG, transform: `translate(${(wave(t) * 2.5).toFixed(2)}px, ${((1 - Math.cos(2 * Math.PI * t)) * 0.75).toFixed(2)}px)` /* both 0 at t=0 so transitions hand off exactly */ }}
   />
+);
+
+/** Two seamless pulses per loop around the ship (shared with 04 → 04b, so the hand-off matches exactly). */
+export const ShipPulse: React.FC<{ t: number; p: [number, number]; opacity?: number }> = ({ t, p, opacity = 1 }) => (
+  <>
+    {[0, 0.5].map((phase) => {
+      const k = (t + phase) % 1;
+      return (
+        <circle
+          key={phase}
+          cx={p[0]}
+          cy={p[1]}
+          r={interpolate(k, [0, 1], [14, 70])}
+          fill="none"
+          stroke={color.accent}
+          strokeWidth={2}
+          opacity={interpolate(k, [0, 0.15, 1], [0, 0.9, 0]) * opacity}
+        />
+      );
+    })}
+  </>
 );
 
 export const Frame04Map: React.FC = () => {
@@ -62,21 +83,7 @@ export const Frame04Map: React.FC = () => {
     <AbsoluteFill style={{ background: color.ocean700 }}>
       <DriftingMap t={t} />
       <svg width="100%" height="100%" style={{ position: "absolute", inset: 0 }}>
-        {[0, 0.5].map((phase) => {
-          const k = (t + phase) % 1; // two pulses per loop, seamless
-          return (
-            <circle
-              key={phase}
-              cx={sx}
-              cy={sy}
-              r={interpolate(k, [0, 1], [14, 70])}
-              fill="none"
-              stroke={color.accent}
-              strokeWidth={2}
-              opacity={interpolate(k, [0, 0.15, 1], [0, 0.9, 0])}
-            />
-          );
-        })}
+        <ShipPulse t={t} p={[sx, sy]} />
         <Ship p={[sx, sy]} angle={Math.PI} />
       </svg>
       <Vignette />

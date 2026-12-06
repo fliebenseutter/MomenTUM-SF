@@ -10,7 +10,7 @@ import { rng, Satellite } from "./art";
 import { LOOP_01, SHIP_CENTER, ShipScene } from "./Frame01Ship";
 import { camPoint, LOOP_02, SAT, SatelliteScene, SHIP_DOT, type Cam } from "./Frame02Satellite";
 import { LOOP_03, RadarScene, SAT3, WL } from "./Frame03Radar";
-import { LayersScene, LOOP_03B, SEA_Z, Z_3B } from "./Frame03bLayers";
+import { LayersScene, ONCE_03B, SEA_Z, Z_3B } from "./Frame03bLayers";
 import { CAM_3B, CAM_MAP, lerpCam, type Cam3 } from "./stage3d";
 
 export const T_01_02 = Math.round(4.5 * FPS);
@@ -179,7 +179,7 @@ export const Trans03to03b: React.FC = () => {
   const z = Z_3B.map((zi, i) => lerp(SEA_Z, zi, rise(i))) as [number, number, number];
   const flat = seg(u, 0, 0.55);
   const t3 = (frame % LOOP_03) / LOOP_03;
-  const t3b = nextPhase(frame, T_03_03B, LOOP_03B);
+  const t3b = nextPhase(frame, T_03_03B, ONCE_03B); // reaches 0 = frame 0 of the one-shot 03b clip
   return (
     <AbsoluteFill style={{ background: color.ocean900 }}>
       {/* not mounted on the first frame: a 3D layer anywhere on the page changes how Chrome draws text */}
@@ -212,7 +212,8 @@ export const Trans03bto04: React.FC = () => {
   const k = seg(u, 0, 0.85);
   const cam = lerpCam(CAM_3B, CAM_MAP, k);
   const z = Z_3B.map((zi) => zi * (1 - seg(u, 0, 0.6))) as [number, number, number];
-  const t3b = (frame % LOOP_03B) / LOOP_03B;
+  // starts from 03b's held last frame: all layers on, false ice gone, sheets at rest
+  const t3b = (ONCE_03B - 1) / ONCE_03B;
   return (
     <AbsoluteFill style={{ background: color.ocean900 }}>
       {u < 1 && (
@@ -220,11 +221,14 @@ export const Trans03bto04: React.FC = () => {
           t={t3b}
           cam={cam}
           z={z}
-          bob={1 - k}
+          bob={0}
           sea={1 - seg(u, 0, 0.6)}
           upper={1 - seg(u, 0.4, 0.75)}
           mapImg={seg(u, 0.3, 0.8)}
-          falseIce={1 - seg(u, 0, 0.3)}
+          step2={1}
+          step3={1}
+          step4={1}
+          falseIce={0}
           wm={false}
           text={1 - seg(u, 0, 0.18)}
         />
