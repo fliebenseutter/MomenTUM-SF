@@ -3,17 +3,16 @@
 // is real or marked).
 
 /**
- * Frame 01's big number. No published figure for the value of goods through the Northwest Passage exists (searched
- * 2026-12-06), so the frame shows traffic growth instead. *reported*: "the number of unique ships entering the NWP
- * area increased by 44% from 2013 – 2019" (Arctic Council data, quoted in J. Barnes, "The Northwest Passage",
- * Belfer Center explainer, 28 Jul 2025, https://www.belfercenter.org/research-analysis/explainer-northwest-passages-shipping-potential-legal-status-and-whats-stake).
+ * Frame 01's big number: Arctic sea route traffic growth (moved here from frame 02, feedback round 2). *reported*:
+ * Zhao et al. 2025, "Arctic Sea Route access reshapes global shipping carbon emissions", Nat Commun 16:8431
+ * (Europe PMC PMC12480068), Results: "Currently, dense sea ice limits Arctic voyages to less than 2000"; by 2050
+ * ASR voyages "are projected to reach 12,218 under the PTS and 23,205 under the OTS". We show the pessimistic (PTS) value.
  */
 export const NWP_GOODS: { value: string; label: string; source: string } = {
-  value: "+44 %",
-  label: "more ships entering the passage, 2013 to 2019",
-  source: "Arctic Council data, via Belfer Center (Barnes 2025)",
+  value: "<2,000 → 12,218",
+  label: "Arctic sea route voyages, today → 2050",
+  source: "Zhao et al. 2025, Nature Communications 16:8431 (pessimistic trade scenario)",
 };
-
 /**
  * Frame 04b's Chalk numbers. *verified*: docs/ws_a_model.md, "Results: run v2" (5 ensemble members, 50 min each,
  * all on one NVIDIA H100 80GB in one Chalk Sandbox, `ws-a-train-v2-x5-1c77`), and scripts/ws_a/launch_training.py

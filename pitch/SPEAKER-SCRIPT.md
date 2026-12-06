@@ -11,7 +11,7 @@ Each spoken number has a status, listed in the sources table at the end:
 
 > **Feedback round 2 (current):** order in `STORYBOARD.md`, "Feedback round 2". Beats:
 > 0. **Title:** dromos, built on Chalk. (Silent or one line.)
-> 1. **Ship:** traffic through the Northwest Passage is growing: **44 % more ships** from 2013 to 2019. This ship doesn't know where the ice is; its chart comes once a week.
+> 1. **Ship:** Arctic sea routes carry fewer than 2,000 voyages today; by 2050 it's **over 12,000** (Zhao et al. 2025, pessimistic scenario). This ship doesn't know where the ice is; its chart comes once a week.
 > 2. **Satellites:** the data already exists, 700 km up. Radar sees through clouds and the polar night; a thermal sensor adds temperature.
 > 3. **Papers:** five pieces of research, merged into one fusion model, trained on Chalk.
 > 3c. **Context:** every input we add makes the ice map better: SAR alone 0.744, **plus microwave 0.809**, plus temperature 0.828 (temperature: one run, ERA5 stand-in for satellite thermal).
@@ -74,7 +74,7 @@ dromos: **the short way, safely.** Built on Chalk. Thank you.
 | Spoken | Value | Status | Source |
 |---|---|---|---|
 | "ten times shorter" | 1,167 vs 11,567 nm | *verified* (dromos) and *assumed* (detour scenario) | `data/fixtures/hero_nwp_20240825_PC7.geojson` |
-| "+44 % more ships" | 2013–2019, unique ships entering the NWP area | *reported* | Arctic Council data via Belfer Center explainer (Barnes, 28 Jul 2025) |
+| "fewer than 2,000 → over 12,000 voyages" | <2,000 today, 12,218 by 2050 (PTS; 23,205 OTS) | *reported* | Zhao et al. 2025, Nat Commun 16:8431, Results (PMC12480068) |
 | "0.828 with temperature" | +1.9 pts, one seed | *verified* (single run) | `docs/ws_a_model.md`, run v2 |
 | "+6.5 points" (microwave) | 0.744 → 0.809, 3-seed mean, 20 held-out scenes | *verified* | `docs/ws_a_model.md`, run v2 |
 | "closed on last week's chart" | PolarRoute finds no path on the 2024-08-18, 25 km chart | *verified* (runs r2, r3) | `routing/README.md` CP3, `docs/hero/2024-08-25/README.md` |
