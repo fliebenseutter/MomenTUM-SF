@@ -112,14 +112,37 @@ def target_dir(seg: str, cwd: str) -> str | None:
     Returns None when the dir cannot be resolved (e.g. a shell variable like $wt),
     so callers skip current-branch checks instead of checking the wrong repo.
     """
-    m = re.match(r"^\s*\(?\s*(?:&\s*)?\S*git(?:\.exe)?\s+-C\s+(\S+)", seg, flags=re.IGNORECASE)
+    s = re.sub(r"^(&\s*|env\s+)?(\w+=\S*\s+)*", "", seg.strip().lstrip("(").strip())
+    m = re.match(r"^(?:\S*[\\/])?git(?:\.exe)?\s+(.*)$", s, flags=re.IGNORECASE | re.DOTALL)
     if not m:
         return cwd
-    d = m.group(1).strip("\"'")
-    if not d or "$" in d or "%" in d:
-        return None
-    p = Path(d) if Path(d).is_absolute() else Path(cwd) / d
+    # Walk git's global options in order. `-C` (case-sensitive!) changes dir and may repeat;
+    # `-c key=value` is config and must not be confused with it.
+    tokens, i, dirs = m.group(1).split(), 0, []
+    while i < len(tokens):
+        t = tokens[i]
+        if t in ("-C", "-c") and i + 1 < len(tokens):
+            if t == "-C":
+                dirs.append(tokens[i + 1].strip("\"'"))
+            i += 2
+        elif t.startswith("--") and t[2:].split("=")[0] in GIT_GLOBAL_LONG:
+            i += 1
+        else:
+            break
+    if not dirs:
+        return cwd
+    p = Path(cwd)
+    for d in dirs:
+        if not d or "$" in d or "%" in d:
+            return None
+        p = Path(d) if Path(d).is_absolute() else p / d
     return str(p) if p.is_dir() else None
+
+
+GIT_GLOBAL_LONG = {
+    "no-pager", "paginate", "bare", "literal-pathspecs", "no-replace-objects",
+    "git-dir", "work-tree", "namespace", "exec-path", "no-optional-locks",
+}
 
 
 def check_segment(seg: str, cwd: str, override: str | None = None) -> str | None:
@@ -128,6 +151,8 @@ def check_segment(seg: str, cwd: str, override: str | None = None) -> str | None
     repo = target_dir(seg, cwd)
     if repo is None:  # unknown target repo: still check refspecs/flags, skip current-branch checks
         repo, override = cwd, override or "<unknown>"
+    elif Path(repo).resolve() != Path(cwd).resolve():
+        override = None  # an earlier `git switch` changed the session repo, not this -C target
     cwd = repo
     if re.match(r"^git\s+push\b", low):
         if "--mirror" in low.split():
