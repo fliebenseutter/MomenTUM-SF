@@ -40,6 +40,8 @@ def test_product_for_picks_cdr_then_icdr():
     pid, url = ice_osisaf.product_for("2021-06-01")
     assert pid == "osi-430-a"
     assert url.endswith("conc_cra_files/2021/06/ice_conc_nh_ease2-250_icdr-v3p0_202106011200.nc")
+    with pytest.raises(ValueError):
+        ice_osisaf.product_for("1975-01-01")
 
 
 def test_thickness_table_matches_shared_format():
@@ -57,7 +59,7 @@ def test_to_shared_grid_conventions_land_from_flag():
     assert land.any() and (~land).any()
     assert np.all(np.isnan(sic[land])) and np.all(sod[land] == -1) and np.all(np.isnan(std[land]))
     assert np.all(np.isfinite(sic[~land])) and sic[~land].min() >= 0 and sic[~land].max() == 100
-    assert np.all(sod[~land] == np.where(sic[~land] > 0, 11, 0))
+    assert np.all(sod[~land] == np.where(sic[~land] >= ice_osisaf.ICE_MIN_SIC, 11, 0))
     np.testing.assert_allclose(std[~land], 5.0 + sic[~land] / 10, atol=1e-4)  # from total_standard_uncertainty
     assert ds.attrs["source"] == "osisaf" and ds.attrs["model_version"] == "osi-450-a"
     assert str(ds.time.values[0])[:10] == DATE

@@ -41,6 +41,9 @@ PRODUCTS = (
 NATURAL_EARTH_LAND = "https://naciscdn.org/naturalearth/10m/physical/ne_10m_land.zip"
 GRID_STEP = (0.04, 0.1)  # (lat, long) degrees, aligned with the WS A model grid
 DEFAULT_ICE_SOD = 11  # heavy multi-year, see module docstring [speculation]
+# SIC (%) from which a cell counts as ice and gets ice_sod; below it SOD = 0. POLARIS rounds SIC to
+# tenths, so cells under 5 % add no ice to RIO either way; the threshold only keeps trace SIC tidy.
+ICE_MIN_SIC = 1.0
 # Same nominal thickness per POLARIS index as dromos.ice_grid.POLARIS_NOMINAL_THICKNESS_M (tested).
 POLARIS_NOMINAL_THICKNESS_M = np.array([0.0, 0.05, 0.15, 0.25, 0.4, 0.6, 0.9, 1.2, 1.6, 2.0, 2.5, 3.5], "float32")
 FLAG_LAND, FLAG_LAKE = 1, 2  # status_flag bits
@@ -50,6 +53,8 @@ CREDIT = "Copyright EUMETSAT (OSI SAF sea-ice concentration); land: Natural Eart
 def product_for(date: str) -> tuple[str, str]:
     """(product id, download URL) of the daily northern-hemisphere file for ``date`` (YYYY-MM-DD)."""
     year, month, day = date.split("-")
+    if int(year) < PRODUCTS[0][0]:
+        raise ValueError(f"no OSI SAF SIC record before {PRODUCTS[0][0]}: {date}")
     pid, folder, infix = next((p, f, i) for y0, p, f, i in reversed(PRODUCTS) if int(year) >= y0)
     name = f"ice_conc_nh_ease2-250_{infix}-v3p0_{year}{month}{day}1200.nc"
     return pid, f"{THREDDS}/{folder}/{year}/{month}/{name}"
@@ -135,7 +140,7 @@ def to_shared_grid(raw: xr.Dataset, date: str, corridor: str = "nwp", land: np.n
     sic = np.clip(conc[valid][idx], 0, 100).reshape(shape)
     std = np.clip(unc[valid][idx], 0, 100).reshape(shape)
     dist = dist.reshape(shape)
-    sod = np.where(sic > 0, ice_sod, 0).astype("int8")
+    sod = np.where(sic >= ICE_MIN_SIC, ice_sod, 0).astype("int8")
 
     sic = np.where(land, np.nan, sic).astype("float32")
     pid, url = product_for(date)
