@@ -87,7 +87,7 @@ uv run python scripts/cp1_route.py --date 2019-10-11 --background ../data/cache/
 
 ## Known gaps (CP2+)
 
-- POLARIS speed caps (Table 1.2) are not yet applied. PolarRoute's own ice-resistance speed model (Colbourne, BAS research-vessel example) sets the speed for all classes.
+- Since CP2 (#26), POLARIS speed caps (Table 1.2) are applied in elevated-risk cells (see below). Outside those cells, PolarRoute's own ice-resistance speed model (Colbourne, BAS research-vessel example) sets the speed for all classes.
 - One vessel model for all classes.
 - PolarRoute currently gets MeshiPhi's built-in climatological `thickness`/`density` layers, not the CMEMS thickness, so speed and fuel ignore the real thickness. Feed the CMEMS thickness in CP2 (done: see CP2 below).
 - `ice_grid()` caches by date only: delete `data/cache/ice_*` after changing the conversion code.
