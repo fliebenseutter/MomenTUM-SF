@@ -8,6 +8,7 @@ Writes to data/fixtures/:
   ice_nwp_20240915_synthetic.nc        ice grid in the shared format (PLAN.md §3)
   ice_nwp_20240915_synthetic_sic.csv   same SIC as lat,long,SIC for MeshiPhi's `scalar_csv` loader
   routes_nwp_20240915_synthetic.geojson  three example routes in the shared route format
+  currents_zero_nwp.csv                zero ocean currents (lat,long,uC,vC) for PolarRoute
 
 Everything here is invented for development. Every file is flagged `synthetic`.
 
@@ -17,7 +18,6 @@ Run:  uv run scripts/fixtures/make_synthetic.py
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -93,7 +93,7 @@ def make_ice() -> xr.Dataset:
             "source": "synthetic",
             "model_version": "fixture-0",
             "scene_ids": "",
-            "created_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "created_utc": "2026-12-05T00:00:00Z",  # fixed so regenerating gives identical files
             "synthetic": "true",
             "corridor": CORRIDOR,
             "crs": "EPSG:4326",
@@ -107,8 +107,8 @@ def make_routes() -> dict:
     def feature(route_id: str, track, ship_class: str, variant: str, speed_kn: float,
                 fuel_t_per_day: float, min_rio: float, blocked: bool) -> dict:
         dist = track_length_nm(track)
-        hours = dist / speed_kn
-        fuel = fuel_t_per_day * hours / 24
+        hours = None if blocked else dist / speed_kn
+        fuel = None if blocked else fuel_t_per_day * hours / 24
         return {
             "type": "Feature",
             "geometry": {"type": "LineString", "coordinates": [[lon, lat] for lat, lon in track]},
@@ -120,9 +120,9 @@ def make_routes() -> dict:
                 "variant": variant,
                 "ice_source": "synthetic",
                 "distance_nm": round(dist, 1),
-                "duration_h": round(hours, 1),
-                "fuel_t": round(fuel, 1),
-                "co2_t": round(fuel * 3.114, 1),  # 3.114 t CO2 / t HFO [unverified]
+                "duration_h": None if hours is None else round(hours, 1),  # null when blocked
+                "fuel_t": None if fuel is None else round(fuel, 1),
+                "co2_t": None if fuel is None else round(fuel * 3.114, 1),  # 3.114 t CO2 / t HFO [unverified]
                 "min_rio": min_rio,
                 "blocked": blocked,
                 "model_version": "fixture-0",
@@ -136,7 +136,7 @@ def make_routes() -> dict:
         "features": [
             feature("nwp-pc7-ice_aware", ICE_AWARE_PC7, "PC7", "ice_aware", 11.0, 30.0, 4.0, False),
             feature("nwp-pc7-naive", NAIVE, "PC7", "naive", 6.0, 38.0, -14.0, False),
-            feature("nwp-none-naive", NAIVE, "none", "naive", 0.0001, 0.0, -14.0, True),
+            feature("nwp-none-naive", NAIVE, "none", "naive", 0.0, 0.0, -14.0, True),
         ],
     }
 
@@ -154,13 +154,15 @@ def main() -> None:
     df.to_csv(csv, index=False)
 
     routes = make_routes()
-    # The blocked non-ice-class route has no meaningful duration/fuel.
-    blocked = routes["features"][2]["properties"]
-    blocked.update({"duration_h": None, "fuel_t": None, "co2_t": None})
     gj = OUT / f"routes_{CORRIDOR}_{DATE.replace('-', '')}_synthetic.geojson"
     gj.write_text(json.dumps(routes, indent=1), encoding="utf-8")
 
-    for p in (nc, csv, gj):
+    # Zero ocean currents: PolarRoute's route planner requires uC/vC fields.
+    cur = OUT / f"currents_zero_{CORRIDOR}.csv"
+    g = np.array(np.meshgrid(np.arange(67.0, 78.01, 0.5), np.arange(-135.0, -59.99, 0.5), indexing="ij")).reshape(2, -1).T
+    pd.DataFrame({"lat": g[:, 0], "long": g[:, 1], "uC": 0.0, "vC": 0.0}).to_csv(cur, index=False)
+
+    for p in (nc, csv, gj, cur):
         print(f"{p.relative_to(OUT.parents[1])}: {p.stat().st_size / 1024:.0f} KB")
 
 

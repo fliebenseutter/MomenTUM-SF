@@ -8,7 +8,8 @@ Regenerate with `uv run scripts/fixtures/make_synthetic.py`. Its dependencies ar
 |---|---|---|
 | `ice_nwp_20240915_synthetic.nc` | Ice grid in the shared format (PLAN.md §3) | WS A/B/C: the shape of a real ice grid |
 | `ice_nwp_20240915_synthetic_sic.csv` | `lat,long,SIC` (SIC in %) | MeshiPhi `scalar_csv` loader (PolarRoute input) |
-| `routes_nwp_20240915_synthetic.geojson` | Route FeatureCollection (PLAN.md §3) | WS C: map and KPI panel |
+| `routes_nwp_20240915_synthetic.geojson` | Route FeatureCollection (PLAN.md §3) | WS C: map and KPI panel. **`duration_h`, `fuel_t` and `co2_t` are `null` when `blocked` is true**, so the UI must handle null KPIs. A PC7 route with `min_rio` < −10 is "special consideration" under POLARIS: label it as such, not as normal |
+| `currents_zero_nwp.csv` | `lat,long,uC,vC`, all zero | PolarRoute requires current fields |
 
 ## Ice grid format (as built here)
 
@@ -17,7 +18,7 @@ Regenerate with `uv run scripts/fixtures/make_synthetic.py`. Its dependencies ar
 - `SOD`: stage of development as a **POLARIS ice-type index 0–11**, the row order of Circ.1519 Table 1.3 (table below).
 - `SIC_std`: ensemble spread in %.
 - `thickness`: metres, derived from SOD via the nominal values below.
-- Global attributes: `source`, `model_version`, `scene_ids`, `created_utc`, `synthetic`, `corridor`, `crs`.
+- Global attributes: `source`, `model_version`, `scene_ids`, `created_utc`, `synthetic`, `corridor`, `crs`. NetCDF attributes cannot be booleans, so `synthetic` is the string `"true"`/`"false"` there; GeoJSON uses a real boolean.
 
 | SOD | POLARIS ice type (Table 1.3 row) | Nominal thickness used here (m) |
 |---|---|---|
@@ -73,7 +74,7 @@ Lessons learned:
                              {"SIC": {"threshold": 80, "upper_bound": 0.9, "lower_bound": 0.1}}]}},
   {"loader": "thickness", "params": {"data_name": "thickness", "value_fill_types": "parent", "aggregate_type": "MEAN"}},
   {"loader": "density", "params": {"data_name": "density", "value_fill_types": "parent", "aggregate_type": "MEAN"}},
-  {"loader": "vector_csv", "params": {"files": ["currents_zero.csv"], "data_name": "uC,vC",
+  {"loader": "vector_csv", "params": {"files": ["data/fixtures/currents_zero_nwp.csv"], "data_name": "uC,vC",
     "value_fill_types": "parent", "aggregate_type": "MEAN"}}
  ],
  "splitting": {"split_depth": 4, "minimum_datapoints": 5}}
