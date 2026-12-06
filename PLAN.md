@@ -21,7 +21,7 @@ Agreed in the grill-me session on 2026-12-05. Research basis: [`docs/research/fl
 | Model | Multi-task U-Net (MMSeaIce recipe): concentration (SIC) + stage of development (SOD) + per-pixel uncertainty (small ensemble on Chalk GPUs) |
 | Thermal fusion | **de Loe approach:** IST and a cloud mask as extra input channels, on a subset of training scenes. **Fallback:** uncertainty-gated thermal rule (see §6) |
 | Router | **PolarRoute first** (BAS, MIT). Our own A* only as a fallback |
-| Cost model | IMO **POLARIS**: cells with RIO < −10 are blocked, speed is capped in elevated-risk cells, and time/fuel follow from speed. Ship classes: **PC3, PC7, non-ice-class** |
+| Cost model | IMO **POLARIS** (MSC.1/Circ.1519, Tables 1.1–1.2). **PC1–PC7:** block cells with RIO < −10; in −10 ≤ RIO < 0 (elevated risk) cap speed (PC3–PC5 = 5 kn, below PC5 incl. PC7 = 3 kn). **Non-ice-class (and below PC7):** block any cell with RIO < 0 ("special consideration", avoid in voyage planning). Time and fuel follow from speed. Ship classes: **PC3, PC7, non-ice-class** |
 | Live Chalk moment | **"New pass" button:** a new SAR scene arrives → Chalk inference → ice features update → route re-plans |
 | Other Chalk proof | A pitch slide with a short clip or animated pipeline (GPU ensemble training, parallel scene fan-out, fleet route batch) plus static metrics/screenshots from real runs |
 | Scene choice | Whatever looks best, archive (AI4Arctic) or recent (Sentinel-1 via Planetary Computer) |
@@ -90,11 +90,11 @@ Merge to `main` every 30–90 minutes (AGENTS.md flow). Agree the sleep shifts a
 | Model weak | Route on Copernicus/Bremen; show the model map as "SAR refinement (WIP)" |
 | IST matching too slow (no-go at CP2) | **Uncertainty-gated thermal rule:** only where model entropy is high, freeze season, clear sky; IST > ≈ −1 °C → water, < ≈ −5 °C → ice; otherwise keep the model output. de Loe moves to the roadmap |
 | PolarRoute integration stuck by CP1+2 h | Own A* (`skimage.graph.route_through_array`) on the same grid and cost |
-| POLARIS cannot be expressed in PolarRoute | Pre-mask RIO < −10 cells as inaccessible and pass speed caps as a scalar layer; if that fails, use own A* with POLARIS cost |
+| POLARIS cannot be expressed in PolarRoute | Per ship class, pre-mask blocked cells (PC: RIO < −10; non-ice-class: RIO < 0) as inaccessible and pass speed caps as a scalar layer; if that fails, use own A* with POLARIS cost |
 | Function concurrency stays 1 / few GPU hosts | Sequential `.defer()` over 3–5 scenes; the story is unchanged |
 | ScalingGroup issues | Local FastAPI calling Chalk Functions |
 | Live scene ugly or broken | Use the best archive scene for the "new pass" |
 
 ## 7. Technical gaps (say them, don't hide them)
 
-Polar night now (historical demo date) · no free Arctic AIS for validation · no summer satellite thickness (SOD as proxy) · training labels only Canada/Greenland (NSR uses Copernicus/Bremen) · weak new-ice/thin-ice classes · short training budget · thermal contrast vanishes in summer · Arctic vs Suez fuel savings are small and scenario-dependent per recent studies · POLARIS speed-cap table to verify against MSC.1/Circ.1519 · simplified fuel model.
+Polar night now (historical demo date) · no free Arctic AIS for validation · no summer satellite thickness (SOD as proxy) · training labels only Canada/Greenland (NSR uses Copernicus/Bremen) · weak new-ice/thin-ice classes · short training budget · thermal contrast vanishes in summer · Arctic vs Suez fuel savings are small and scenario-dependent per recent studies · POLARIS standard vs decayed risk-value table (choose by season) · simplified fuel model.

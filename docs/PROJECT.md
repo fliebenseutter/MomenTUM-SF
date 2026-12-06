@@ -41,9 +41,9 @@
 
 | Purpose | Name | Owner |
 |---|---|---|
-| Personal dev (A) | `chalk apply --branch fliebenseutter-<topic>` | fliebenseutter |
-| Personal dev (B) | `chalk apply --branch fabianfrankwerner-<topic>` | fabianfrankwerner |
-| Personal dev (C) | `chalk apply --branch rhat27-<topic>` | rhat27 |
+| Personal dev (Ferdinand, WS B) | `chalk apply --branch fliebenseutter-<topic>` | fliebenseutter |
+| Personal dev (Fabian, WS A) | `chalk apply --branch fabianfrankwerner-<topic>` | fabianfrankwerner |
+| Personal dev (rhat27, WS C) | `chalk apply --branch rhat27-<topic>` | rhat27 |
 | Demo deployment (mainline `chalk apply`) | dromos demo (name TBD at first deploy) | **Owner: fliebenseutter. Backup: fabianfrankwerner** |
 
 Do not change existing deployments. Only the demo owner deploys mainline, and announces it first.
