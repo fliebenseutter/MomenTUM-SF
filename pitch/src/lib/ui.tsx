@@ -27,20 +27,9 @@ export const Vignette: React.FC = () => (
 );
 
 export const Wordmark: React.FC<{ opacity?: number }> = ({ opacity = 1 }) => (
-  <div
-    style={{
-      position: "absolute",
-      top: 54,
-      right: 70,
-      fontFamily: font.sans,
-      fontWeight: 600,
-      fontSize: 34,
-      letterSpacing: -0.5,
-      color: color.accent,
-      opacity,
-    }}
-  >
-    dromos
+  <div style={{ position: "absolute", top: 54, right: 70, textAlign: "right", opacity }}>
+    <div style={{ fontFamily: font.sans, fontWeight: 600, fontSize: 34, letterSpacing: -0.5, color: color.ice300, lineHeight: 1 }}>dromos</div>
+    <div style={{ ...num, fontSize: 15, letterSpacing: 1, color: color.ice500, marginTop: 6 }}>powered by chalk</div>
   </div>
 );
 

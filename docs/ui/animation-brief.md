@@ -16,7 +16,7 @@ Claim labels: *verified* (checked, with a link), *reported* (from a source we di
 | Playback | Each frame has an **idle loop** (4–8 s, first frame = last frame) and a **transition clip**. A web player waits for the arrow key, finishes the current loop, then plays the transition |
 | Style | Flat vector illustration with a soft grain texture. Reference: Instagram account `belltakesocial`. **Unverified:** nobody on the team has confirmed its exact style; watch a few Reels and adjust §3 |
 | Palette | The dromos palette, shared with the app (§2) |
-| Type | IBM Plex Sans (labels), IBM Plex Mono with tabular figures (numbers), lowercase wordmark "dromos" in the accent color, no logo mark |
+| Type | IBM Plex Sans (labels), IBM Plex Mono with tabular figures (numbers), lowercase wordmark "dromos" in `ice-300` with "powered by chalk" in small mono `ice-500` below it, no logo mark |
 | Format | 16:9, 1920×1080, 24 or 30 fps (pick one and keep it). 9:16 only if time remains |
 | Sound | Presenter speaks live. Quiet ambient bed, a soft ping for radar and a whoosh on transitions. The backup video gets a recorded voice-over later |
 | Tools | **Remotion** for everything, including the illustrated frames 1–3b and their transitions (code-built since 2026-12-05, `pitch/src/frames/intro/`). **Higgsfield** (image keyframes, then Kling 3.0 or Veo 3.1 with start + end frame) is optional: an AI clip with the same file name replaces the code-built one |
@@ -33,7 +33,7 @@ Use the same tokens in the AI prompts (as color words and hex), in Remotion, in 
 | `ice-100` | `#F2F7FA` | Sea ice, snow |
 | `ice-300` | `#C9DCE6` | Ice shadow, thin ice |
 | `ice-500` | `#8FB3C7` | Old ice ridges, underwater ice |
-| `accent` | `#FFB020` | dromos route, ship hull stripe, wordmark, satellite ping. **Only** for dromos |
+| `accent` | `#FFB020` | dromos route, ship hull stripe, satellite ping. **Only** for dromos |
 | `danger` | `#E5484D` | Blocked ice (RIO below the class limit). **Only** for danger |
 | `risk-hatch` | `#E5484D` at 35% opacity, diagonal hatch | Elevated risk. Hatch, not amber, so it can't be confused with the accent |
 | `neutral-400` | `#7A8A99` | Naive route (dashed), secondary labels |
@@ -209,6 +209,8 @@ top-down view, the sheet becomes a flat map of the sea ice.
 
 **Loop:** the ice texture drifts 1–2 px per second with a seamless noise offset; the ship arrow pulses gently.
 
+**As built:** frame 03b (the layer stack before this frame) plays **once** and holds the full stack instead of looping; → then starts 03b→4 from that held picture.
+
 **Transition 4→4b (code):** the map splits into a grid of tiles that lift apart slightly in 3D.
 
 **Overlay:** "Northwest Passage · <date>", legend "ice concentration 0–100%".
@@ -234,6 +236,8 @@ top-down view, the sheet becomes a flat map of the sea ice.
 
 **Overlay (from route GeoJSON, ship class PC7):** deviation label on the bend "+<Δ distance_nm> nm". KPI card: time `duration_h`, fuel `fuel_t`, CO2 `co2_t`, min RIO `min_rio`, each naive vs dromos with Δ. If the naive route is `blocked: true`, show "naive route: blocked for PC7" instead of its KPIs.
 
+**As built (2026-12-05):** frames 4b, 5 and 5b are zoomed in on the route box (`ZOOM` in `src/lib/projection.ts`). Because no path through the corridor avoids ice on 2025-08-20 (shortest-path search on the CP1 grid, < 15 % ice), the naive route is replaced by an **ice-free detour** via the Panama Canal and the Bering Strait (`src/lib/detour.ts`, illustrative great-circle legs, ≈11,310 nm). Its time and fuel use the open-water per-nm rates of WS B's naive (ice-free) plan. The card shows dromos vs detour distance and days, and how much shorter dromos is.
+
 **Transition 5→6 (code):** the map shrinks into the top-left corner and the KPI card grows into the cost chart.
 
 ### Frame 6: cost (code)
@@ -247,6 +251,8 @@ top-down view, the sheet becomes a flat map of the sea ice.
 - savings per voyage = naive total − dromos total.
 
 Bunker price and charter rate are **assumptions**: put the value, the source and the date in small text under the chart. Nobody has picked them yet; WS B or C picks and sources them. If the naive route is blocked, compare against the next feasible baseline that WS B provides, and say so.
+
+**As built (2026-12-05):** the baseline is the ice-free detour from frame 5 (estimated, marked "*"), so the frame shows "saved per voyage" = detour total − dromos total and "on a route N nm shorter". The clip plays **once** (bars grow, the saving counts up) and holds.
 
 **Loop (6 s):** the bars grow from zero, the savings number counts up (tabular figures), holds, then reverses smoothly to zero for a seamless loop. Or hold static after the first play: the player can freeze the last frame.
 

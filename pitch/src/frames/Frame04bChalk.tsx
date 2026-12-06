@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill, Easing, interpolate, useCurrentFrame } from "remotion";
 import { baseMap } from "../lib/mapImage";
-import { GRID_BOX } from "../lib/projection";
+import { viewAt, ZOOM } from "../lib/projection";
 import { color, font, H, LOOP, num, W } from "../lib/theme";
 import { Grain, Title, Wordmark } from "../lib/ui";
 
@@ -16,12 +16,16 @@ const CARD = { x: 120, y: 470, w: 170, h: 120 };
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 const ease = Easing.inOut(Easing.cubic);
 
-// Tiles are cut from the corridor area of the map, so every tile holds ice.
-const SRC = { x: GRID_BOX.x - 20, y: GRID_BOX.y - 20, w: GRID_BOX.w + 40, h: GRID_BOX.h + 40 };
-const FINAL_W = 1180; // grid width when fully split
+// Tiles are cut from the part of the map that the zoomed route view (frames 05–05b) shows, so the grid
+// is a magnified view of the route area.
+const SRC = { x: -ZOOM.tx / ZOOM.s, y: -ZOOM.ty / ZOOM.s, w: W / ZOOM.s, h: H / ZOOM.s };
+const FINAL_W = 1300; // grid width when fully split
 
-/** Tile geometry for split s (0 = tile sits in place on the map, 1 = floating grid). */
-export const tileRect = (c: number, r: number, s: number) => {
+/**
+ * Tile geometry for split s (0 = tile sits in place on the map, 1 = floating grid). At s = 0 the tile sits
+ * on the map as seen at zoom z (0 = frame 04's view, 1 = the zoomed route view).
+ */
+export const tileRect = (c: number, r: number, s: number, z = 0) => {
   const tw0 = SRC.w / COLS;
   const th0 = SRC.h / ROWS;
   const gap = 18;
@@ -30,14 +34,16 @@ export const tileRect = (c: number, r: number, s: number) => {
   const gh = th0 * k * ROWS + gap * (ROWS - 1);
   const x1 = 960 - gw / 2 + c * (tw0 * k + gap);
   const y1 = 575 - gh / 2 + r * (th0 * k + gap);
-  const x0 = SRC.x + c * tw0;
-  const y0 = SRC.y + r * th0;
-  const sc = interpolate(s, [0, 1], [1, k]);
+  const v = viewAt(z);
+  const x0 = SRC.x * v.s + v.tx + c * tw0 * v.s;
+  const y0 = SRC.y * v.s + v.ty + r * th0 * v.s;
+  const sc = interpolate(s, [0, 1], [v.s, k]);
   return { x: interpolate(s, [0, 1], [x0, x1]), y: interpolate(s, [0, 1], [y0, y1]), w: tw0 * sc, h: th0 * sc, sc, ox: SRC.x + c * tw0, oy: SRC.y + r * th0 };
 };
 
-export const Tiles: React.FC<{ s: number; flash?: (c: number, r: number) => number; chip?: (c: number, r: number) => number }> = ({
+export const Tiles: React.FC<{ s: number; z?: number; flash?: (c: number, r: number) => number; chip?: (c: number, r: number) => number }> = ({
   s,
+  z = 0,
   flash,
   chip,
 }) => {
@@ -45,7 +51,7 @@ export const Tiles: React.FC<{ s: number; flash?: (c: number, r: number) => numb
   const tiles: React.ReactNode[] = [];
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
-      const t = tileRect(c, r, s);
+      const t = tileRect(c, r, s, z);
       const fl = flash?.(c, r) ?? 0;
       const ch = chip?.(c, r) ?? 0;
       tiles.push(

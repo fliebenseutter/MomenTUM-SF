@@ -1,6 +1,6 @@
 import React from "react";
 import { AbsoluteFill, Easing, interpolate, useCurrentFrame } from "remotion";
-import { color, font, LOOP, num } from "../../lib/theme";
+import { color, font, FPS, num } from "../../lib/theme";
 import { Grain, Title, Wordmark } from "../../lib/ui";
 
 // Frame 07: why we launch our own satellites. All numbers and labels come from
@@ -39,9 +39,11 @@ const CARDS: Card[] = [
   },
 ];
 
+/** Plays once (manifest `once: true`) and holds the last frame, where everything is in. */
+export const ONCE_07 = 4 * FPS;
+
 export const Frame07Why: React.FC = () => {
-  const f = useCurrentFrame() % LOOP;
-  const out = interpolate(f, [LOOP - 12, LOOP - 1], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const f = useCurrentFrame();
   return (
     <AbsoluteFill style={{ background: color.ocean900 }}>
       <Title kicker="Next · own satellites" title="We stop renting the eyes our safety depends on" />
@@ -56,7 +58,7 @@ export const Frame07Why: React.FC = () => {
               top: 230 + (1 - a) * 30,
               width: 420,
               height: 620,
-              opacity: a * out,
+              opacity: a,
               background: color.ocean700,
               borderRadius: 14,
               borderTop: `5px solid ${color.accent}`,
