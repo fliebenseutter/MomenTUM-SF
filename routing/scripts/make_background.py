@@ -42,7 +42,7 @@ def main() -> None:
     sea = ds["land"].values == 0
     sic = ds["SIC"].values[0][sea]
     print(f"{ds.attrs['model_version']} {args.date}: {sea.mean():.0%} sea cells, mean SIC {np.mean(sic):.1f} %, "
-          f"ice (SIC>0) on {np.mean(sic > 0):.0%} of sea, max source distance "
+          f"ice (SIC >= {ice_osisaf.ICE_MIN_SIC:g} %) on {np.mean(sic >= ice_osisaf.ICE_MIN_SIC):.0%} of sea, max source distance "
           f"{np.nanmax(ds['src_distance_km'].values):.0f} km")
     print(f"wrote {path}")
 
