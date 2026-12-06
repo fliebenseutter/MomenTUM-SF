@@ -24,6 +24,15 @@ from dromos_routing import ice_cmems, ice_model, route  # noqa: E402
 WAYPOINTS = {"nwp": ((73.5, -68.0), (71.0, -130.0))}
 
 
+def latlon(s: str) -> tuple[float, float]:
+    """Parse "LAT,LON" (e.g. "68.5,-101.0") for --waypoints."""
+    try:
+        lat, lon = (float(v) for v in s.split(","))
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"expected LAT,LON, got {s!r}") from None
+    return lat, lon
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", default="2024-09-15")
@@ -36,14 +45,24 @@ def main() -> None:
     ap.add_argument("--model-grid", type=Path,
                     help="WS A model grid (ice_<corridor>_<date>_model.nc); fused over the background "
                          "where its coverage == 1")
+    ap.add_argument("--waypoints", nargs=2, type=latlon, metavar="LAT,LON",
+                    help="start and end instead of the corridor default (still snapped to sea)")
+    ap.add_argument("--bbox", nargs=4, type=float, metavar=("LAT0", "LAT1", "LON0", "LON1"),
+                    help="crop the ice grid before routing (smaller mesh, faster); default: whole grid")
     args = ap.parse_args()
 
     ds = xr.open_dataset(args.background) if args.background else ice_cmems.ice_grid(args.date, args.corridor)
     if args.model_grid:
         ds = ice_model.fuse(ds, xr.open_dataset(args.model_grid))
-        print(f"model grid fused: {ds.attrs['model_cell_fraction']:.1%} of cells from the SAR model")
+    if args.bbox:
+        lat0, lat1, lon0, lon1 = args.bbox
+        ds = ds.sel(lat=slice(lat0, lat1), long=slice(lon0, lon1))
+        if ds.lat.size < 4 or ds.long.size < 4:
+            raise SystemExit(f"--bbox {args.bbox} leaves too few grid cells ({ds.lat.size}x{ds.long.size})")
+    if args.model_grid:
+        print(f"model grid fused: {float(ds['model_coverage'].mean()):.1%} of routing-grid cells from the SAR model")
     tag = ds.attrs.get("source", "cmems")
-    start, end = (route.nearest_sea(ds, *wp) for wp in WAYPOINTS[args.corridor])
+    start, end = (route.nearest_sea(ds, *wp) for wp in (args.waypoints or WAYPOINTS[args.corridor]))
     print(f"waypoints (snapped to sea): {start} -> {end}")
     import numpy as np
     from dromos_routing import polaris
