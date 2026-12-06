@@ -19,7 +19,7 @@ Agreed in the grill-me session on 2026-12-05. Research basis: [`docs/research/fl
 | Baseline | Layered. **Hero:** ice-aware vs naive (great-circle or coarse ice grid). **Context slide:** Arctic vs Suez |
 | Ice source | Copernicus Marine / Bremen AMSR2 grids are the proven baseline and the fallback everywhere. Our model is the SAR-resolution refinement on top |
 | Model | Multi-task U-Net (MMSeaIce recipe): concentration (SIC) + stage of development (SOD) + per-pixel uncertainty (small ensemble on Chalk GPUs) |
-| Thermal fusion | **de Loe approach:** IST and a cloud mask as extra input channels, on a subset of training scenes. **Fallback:** uncertainty-gated thermal rule (see §6) |
+| Thermal fusion | **de Loe approach:** IST and a cloud mask as extra input channels, on a subset of training scenes. **Fallback:** uncertainty-gated thermal rule (see §7) |
 | Router | **PolarRoute first** (BAS, MIT). Our own A* only as a fallback |
 | Cost model | IMO **POLARIS** (MSC.1/Circ.1519, Tables 1.1–1.2 limits, Table 1.3 standard risk values; decayed Table 1.4 only with on-board confirmation, so not used). **PC1–PC7:** block cells with RIO < −10; in −10 ≤ RIO < 0 (elevated risk, "should be avoided" in planning) add a cost penalty and cap speed (PC3–PC5 = 5 kn, below PC5 incl. PC7 = 3 kn; verified against Circ.1519 Table 1.2). **Non-ice-class (and below PC7):** block any cell with RIO < 0 ("special consideration", avoid in voyage planning). Time and fuel follow from speed. Ship classes: **PC3, PC7, non-ice-class** |
 | Live Chalk moment | **"New pass" button:** a new SAR scene arrives → Chalk inference → ice features update → route re-plans |
@@ -82,9 +82,9 @@ Build the slides and the demo around these. Numbers marked *reported* come from 
 
 **2. Data: how does context improve the result?** *(our strongest answer)*
 - **SAR alone is ambiguous:** wind-roughened water looks like ice. Each context layer fixes a known failure:
-  - **Passive microwave (AMSR2):** the AutoICE winner was 6.9 points worse on concentration and 12.1 worse on ice type without it (*reported*: Chen et al. 2024).
-  - **Thermal channels (de Loe):** fix the cases where radar is unsure, in the freeze season.
-  - **Location and month:** each extra input channel added ≈4% to the winner's score (*reported*).
+  - **Passive microwave (AMSR2):** a SAR-only model was 6.9% worse on concentration and 12.1% worse on ice type than the AutoICE winner's fused model (*reported*: Chen et al. 2024).
+  - **Thermal channels (de Loe):** reduce errors where radar is unsure, in the freeze season (*reported, qualitative*: de Loe 2025 thesis).
+  - **Location and month:** the lat/lon/month encoding added ≈4.0 points to the winner's combined score (*reported*).
   - **Ship class and POLARIS:** turn an ice map into a decision for this ship.
   - **Uncertainty and drift:** make the route hold until arrival.
 - **Demo proof, the context toggle:** same ship, same day, layers switched on one by one: SAR only → + AMSR2 → + thermal → + ship class/POLARIS. The route visibly changes and the KPIs update at each step. This turns "context improves the result" from a claim into a measured effect.
