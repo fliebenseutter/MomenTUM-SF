@@ -1,0 +1,94 @@
+"""dromos route API (standard library only). Runs as a Chalk ScalingGroup with the `dromos-routes`
+volume mounted at /routes, and locally for development.
+
+Endpoints:
+  GET /health                         → {"ok": true}
+  GET /runs                           → list of route runs on the volume
+  GET /routes?run=r1[&date=...][&ship_class=...][&variant=...]
+                                      → GeoJSON FeatureCollection in the shared route format (PLAN.md §3),
+                                        plus properties.no_route = jobs where no compliant path exists
+CORS is open so the UI can call it from a browser.
+
+  python server.py --root /routes --port 8080        (Chalk)
+  python server.py --root ../../data/cache/volume    (local: a folder with <run>/*.json)
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+ROOT = Path("/routes")
+
+
+def load_run(run: str) -> tuple[list[dict], list[dict]]:
+    features, no_route = [], []
+    folder = ROOT / run
+    if not folder.is_dir():
+        return features, no_route
+    for f in sorted(folder.glob("*.json")):
+        try:
+            rec = json.loads(f.read_text())
+        except (OSError, json.JSONDecodeError):
+            continue
+        if rec.get("status") == "ok":
+            feat = rec["feature"]
+            feat["properties"]["compute_s"] = rec.get("seconds")
+            features.append(feat)
+        else:
+            no_route.append({k: rec.get(k) for k in ("route_id", "status", "error", "seconds")})
+    return features, no_route
+
+
+class Handler(BaseHTTPRequestHandler):
+    def _send(self, code: int, body: dict) -> None:
+        data = json.dumps(body).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self) -> None:  # noqa: N802 (http.server API)
+        url = urlparse(self.path)
+        q = {k: v[0] for k, v in parse_qs(url.query).items()}
+        if url.path == "/health":
+            return self._send(200, {"ok": True})
+        if url.path == "/runs":
+            runs = sorted(p.name for p in ROOT.iterdir() if p.is_dir() and not p.name.startswith(".")) if ROOT.is_dir() else []
+            return self._send(200, {"runs": runs})
+        if url.path == "/routes":
+            run = q.get("run")
+            if not run:
+                return self._send(400, {"error": "query parameter 'run' is required, see /runs"})
+            features, no_route = load_run(run)
+
+            def keep(props: dict) -> bool:
+                return all(props.get(k) == q[k] for k in ("date", "ship_class", "variant", "corridor") if k in q)
+
+            features = [f for f in features if keep(f["properties"])]
+            return self._send(200, {"type": "FeatureCollection", "features": features,
+                                    "properties": {"run": run, "no_route": no_route}})
+        return self._send(404, {"error": "not found", "endpoints": ["/health", "/runs", "/routes?run="]})
+
+    def log_message(self, fmt: str, *args) -> None:  # keep logs short
+        print(f"{self.address_string()} {fmt % args}", flush=True)
+
+
+def main() -> None:
+    global ROOT
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", type=Path, default=ROOT)
+    ap.add_argument("--port", type=int, default=8080)
+    args = ap.parse_args()
+    ROOT = args.root
+    print(f"dromos route API on :{args.port}, root={ROOT}", flush=True)
+    ThreadingHTTPServer(("0.0.0.0", args.port), Handler).serve_forever()
+
+
+if __name__ == "__main__":
+    main()

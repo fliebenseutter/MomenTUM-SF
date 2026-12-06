@@ -1,0 +1,171 @@
+"""Fan out dromos route jobs on Chalk: one CPU sandbox per (date, ship class, variant).
+
+Each sandbox runs routing/scripts/route_job.py (PolarRoute + POLARIS) on a shipped ice grid and writes
+one JSON record to the `dromos-routes` Chalk Volume under /<run>/. The sandbox's entrypoint is the job,
+so it exits, and stops billing, when the job ends.
+
+Environment quota (WS A notes): 16 CPU cores and 64 GiB in total, shared with GPU training.
+Keep --cpu x jobs small, or use --max-jobs.
+
+    uv run python scripts/ws_b/launch_routes.py launch --run r1 --dates 2025-08-20 --classes PC3 PC7 none
+    uv run python scripts/ws_b/launch_routes.py status --run r1
+    uv run python scripts/ws_b/launch_routes.py collect --run r1      # → data/cache/routes_<run>.geojson
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+import tarfile
+import tempfile
+import uuid
+from pathlib import Path
+
+from chalkcompute import Image, Sandbox, Volume
+
+ROOT = Path(__file__).resolve().parents[2]
+CACHE = ROOT / "data" / "cache"
+VOLUME = "dromos-routes"
+BASE_IMAGE = "python:3.12-slim"
+PIP = ["polar-route==1.2.0", "xarray", "netCDF4", "scipy", "pandas", "numpy"]
+
+
+def grid_path(date: str, corridor: str, source: str) -> Path:
+    return CACHE / f"ice_{corridor}_{date.replace('-', '')}_{source}.nc"
+
+
+def package_archive(grids: list[Path]) -> Path:
+    """Tar the routing package, the job script and the ice grids with POSIX names.
+
+    Same workaround as WS A: chalkcompute's add_local_dir on Windows uploads nested files under
+    backslash names, so ship one flat archive and extract it in the container.
+    """
+    folder = Path(tempfile.mkdtemp(prefix="dromos_routes_"))
+    out = folder / "dromos_routes.tar.gz"
+    with tarfile.open(out, "w:gz") as tar:
+        for src in sorted((ROOT / "routing" / "dromos_routing").glob("*.py")):
+            tar.add(src, arcname=src.relative_to(ROOT).as_posix())
+        job = ROOT / "routing" / "scripts" / "route_job.py"
+        tar.add(job, arcname=job.relative_to(ROOT).as_posix())
+        for g in grids:
+            tar.add(g, arcname=f"grids/{g.name}")
+    return out
+
+
+def image(archive: Path) -> Image:
+    # python:3.12-slim lacks libexpat (needed by the PolarRoute stack's imports): install it via apt.
+    return Image.base(BASE_IMAGE).apt_install(["libexpat1"]).pip_install(PIP).add_local_dir(str(archive.parent), "/pkg")
+
+
+UNPACK = "mkdir -p /app && tar -xzf /pkg/dromos_routes.tar.gz -C /app && cd /app"
+COMMIT = "(cd /routes/.chalk-volume && ./commit)"
+
+
+def launch(args) -> int:
+    grids = {d: grid_path(d, args.corridor, args.source) for d in args.dates}
+    missing = [str(p) for p in grids.values() if not p.exists()]
+    if missing:
+        print("missing ice grids (run routing/scripts/cp1_route.py or ice_cmems.ice_grid first):", *missing, sep="\n  ")
+        return 1
+    img = image(package_archive(list(grids.values())))
+    jobs = [(d, c, v) for d in args.dates for c in args.classes for v in args.variants][: args.max_jobs]
+    if args.only:
+        wanted = {tuple(x.split(":")) for x in args.only}  # date:class:variant
+        jobs = [j for j in jobs if j in wanted]
+    ok = 0
+    queue = list(jobs)
+    deadline = time.time() + args.wait_minutes * 60
+    while queue:
+        date, cls, variant = queue.pop(0)
+        name = f"ws-b-route-{args.run}-{date.replace('-', '')}-{cls.lower()}-{variant.replace('_', '')}-{uuid.uuid4().hex[:4]}"
+        cmd = (f"{UNPACK} && python -u routing/scripts/route_job.py --ice-grid grids/{grids[date].name} "
+               f"--ship-class {cls} --variant {variant} --corridor {args.corridor} --out /routes/{args.run}; "
+               f"rc=$?; {COMMIT}; exit $rc")
+        try:
+            sb = Sandbox(
+                image=img,
+                name=name,
+                cpu=args.cpu,
+                memory=args.memory,
+                volumes=[(VOLUME, "/routes")],
+                entrypoint=["sh", "-c", cmd],
+                lifetime=f"{args.minutes * 60}s",
+                tags={"owner": "fliebenseutter", "purpose": "ws-b-routing", "run": args.run},
+            ).run()
+            print(f"started {name} id={sb.id}", flush=True)
+            ok += 1
+        except Exception as exc:
+            quota = "quota exceeded" in str(exc).lower()
+            if quota and time.time() < deadline:
+                # Shared 16-core environment quota: wait for cores to free up, then retry this job.
+                print(f"quota full, waiting to start {date} {cls} {variant} ...", flush=True)
+                queue.insert(0, (date, cls, variant))
+                time.sleep(30)
+                continue
+            print(f"FAILED {name}: {exc}", file=sys.stderr, flush=True)
+    print(f"{ok}/{len(jobs)} sandboxes started")
+    return 0 if ok == len(jobs) else 1
+
+
+def status(args) -> int:
+    for info in Sandbox.list_all():  # returns SandboxInfo records
+        name = info.name or ""
+        if name.startswith(f"ws-b-route-{args.run}-"):
+            print(name, info.status, info.status_message or "")
+    return 0
+
+
+def collect(args) -> int:
+    vol = Volume(VOLUME)
+    features, other = [], []
+    for entry in vol.listdir(args.run):
+        name = entry if isinstance(entry, str) else getattr(entry, "path", getattr(entry, "name", str(entry)))
+        if not str(name).endswith(".json"):
+            continue
+        path = name if str(name).startswith(f"{args.run}/") else f"{args.run}/{Path(str(name)).name}"
+        rec = json.loads(vol.read_file(path))
+        if rec.get("status") == "ok":
+            features.append(rec["feature"] | {"properties": rec["feature"]["properties"] | {"compute_s": rec.get("seconds")}})
+        else:
+            other.append(rec)
+    out = CACHE / f"routes_{args.run}.geojson"
+    out.write_text(json.dumps({"type": "FeatureCollection", "features": features,
+                               "properties": {"run": args.run, "no_route": other}}, indent=1))
+    for f in features:
+        p = f["properties"]
+        print(f"{p['route_id']:<34} {p['distance_nm']:>7} nm  {p['duration_h']} h  fuel {p['fuel_t']}  "
+              f"minRIO {p['min_rio']}  blocked={p['blocked']}  capped {p.get('speed_capped_nm')} nm  ({p.get('compute_s')} s)")
+    for r in other:
+        print(f"{r.get('route_id', '?'):<34} {r['status']}: {r.get('error', '')[:100]}")
+    print(f"wrote {out}")
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    lp = sub.add_parser("launch")
+    lp.add_argument("--run", required=True)
+    lp.add_argument("--dates", nargs="+", default=["2025-08-20"])
+    lp.add_argument("--classes", nargs="+", default=["PC3", "PC7", "none"])
+    lp.add_argument("--variants", nargs="+", default=["ice_aware", "naive"])
+    lp.add_argument("--corridor", default="nwp")
+    lp.add_argument("--source", default="cmems", help="ice grid source tag in the cache file name")
+    lp.add_argument("--cpu", default="1")
+    lp.add_argument("--memory", default="3Gi")
+    lp.add_argument("--minutes", type=int, default=40, help="sandbox lifetime backstop")
+    lp.add_argument("--max-jobs", type=int, default=24)
+    lp.add_argument("--only", nargs="+", help="restrict to date:class:variant triples")
+    lp.add_argument("--wait-minutes", type=int, default=0,
+                    help="on CPU-quota errors, retry for up to this many minutes instead of failing")
+    for name in ("status", "collect"):
+        sp = sub.add_parser(name)
+        sp.add_argument("--run", required=True)
+    args = ap.parse_args()
+    return {"launch": launch, "status": status, "collect": collect}[args.cmd](args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

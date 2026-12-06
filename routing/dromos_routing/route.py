@@ -7,7 +7,7 @@ Pipeline per (date, corridor, ship class, variant):
 Variants:
   ice_aware: real SIC, POLARIS-blocked cells for this ship class are inaccessible.
   naive:     planned as if ice-free (land only), then evaluated against the real ice (min RIO, blocked).
-POLARIS speed caps (Table 1.2) are applied in CP2. For now PolarRoute's own ice-resistance speed model is used.
+Speed: PolarRoute's ice-resistance model on the grid's real thickness, then POLARIS Table 1.2 caps per segment.
 """
 
 from __future__ import annotations
@@ -66,17 +66,23 @@ def build_inputs(ds: xr.Dataset, ship_class: str, variant: str, workdir: Path, c
     rio = polaris.rio(np.where(land, np.nan, sic), sod, ship_class)
     blk = polaris.blocked(rio, ship_class)
 
+    elev_risk = polaris.elevated(rio, ship_class)
+    thick = np.nan_to_num(ds["thickness"].values[0]) if "thickness" in ds else np.zeros_like(sic)
+
     use_sic = sic if variant == "ice_aware" else np.zeros_like(sic)
+    use_thick = thick if variant == "ice_aware" else np.zeros_like(sic)
     inaccessible = land | (blk if variant == "ice_aware" else False)
     elev = np.where(inaccessible, 100.0, -1000.0)
 
-    g = xr.Dataset({"SIC": (("lat", "long"), np.nan_to_num(use_sic) * 100), "elevation": (("lat", "long"), elev)},
+    g = xr.Dataset({"SIC": (("lat", "long"), np.nan_to_num(use_sic) * 100), "elevation": (("lat", "long"), elev),
+                    "thickness": (("lat", "long"), use_thick)},
                    coords={"lat": ds.lat.values, "long": ds.long.values})
     if coarsen > 1:
         g = g.coarsen(lat=coarsen, long=coarsen, boundary="trim").max()  # max keeps narrow land/blocks
     df = g.to_dataframe().reset_index()
     df[["lat", "long", "SIC"]].round(4).to_csv(workdir / "sic.csv", index=False)
     df[["lat", "long", "elevation"]].round(4).to_csv(workdir / "elevation.csv", index=False)
+    df[["lat", "long", "thickness"]].round(3).to_csv(workdir / "thickness.csv", index=False)
     lat_c = np.arange(np.floor(ds.lat.min()), np.ceil(ds.lat.max()) + 1e-9, 0.5)
     lon_c = np.arange(np.floor(ds.long.min()), np.ceil(ds.long.max()) + 1e-9, 0.5)
     cg = np.array(np.meshgrid(lat_c, lon_c, indexing="ij")).reshape(2, -1).T
@@ -97,7 +103,9 @@ def build_inputs(ds: xr.Dataset, ship_class: str, variant: str, workdir: Path, c
             {"loader": "scalar_csv", "params": {"files": [str(workdir / "sic.csv")], "data_name": "SIC",
                                                 "value_fill_types": "parent", "aggregate_type": "MEAN",
                                                 "splitting_conditions": [{"SIC": {"threshold": 35, "upper_bound": 0.9, "lower_bound": 0.1}}]}},
-            {"loader": "thickness", "params": {"data_name": "thickness", "value_fill_types": "parent", "aggregate_type": "MEAN"}},
+            # Real ice thickness from the grid (CMEMS or WS A model) instead of MeshiPhi's climatology LUT.
+            {"loader": "scalar_csv", "params": {"files": [str(workdir / "thickness.csv")], "data_name": "thickness",
+                                                "value_fill_types": "parent", "aggregate_type": "MEAN"}},
             {"loader": "density", "params": {"data_name": "density", "value_fill_types": "parent", "aggregate_type": "MEAN"}},
             {"loader": "vector_csv", "params": {"files": [str(workdir / "currents.csv")], "data_name": "uC,vC",
                                                 "value_fill_types": "parent", "aggregate_type": "MEAN"}},
@@ -107,7 +115,7 @@ def build_inputs(ds: xr.Dataset, ship_class: str, variant: str, workdir: Path, c
     (workdir / "env.json").write_text(json.dumps(env, indent=1))
     (workdir / "vessel.json").write_text(json.dumps(VESSEL))
     (workdir / "route.json").write_text(json.dumps(ROUTE_CFG))
-    return {"rio": rio, "blocked": blk}
+    return {"rio": rio, "blocked": blk, "elevated": elev_risk}
 
 
 def run_polarroute(workdir: Path, start: tuple[float, float], end: tuple[float, float]) -> dict:
@@ -149,6 +157,19 @@ def to_feature(routes: dict, ds: xr.Dataset, layers: dict, corridor: str, ship_c
 
     days = last(pr.get("traveltime"))  # None for a missing or empty list
     hours = days * 24 if days is not None else None
+    # POLARIS Table 1.2 speed caps, applied after routing: in elevated-risk cells a polar-class ship may not
+    # exceed its cap, so faster segments get stretched. Route choice itself does not see the caps (gap).
+    capped_nm = 0.0
+    cap = polaris.SPEED_CAP_KN.get(ship_class)
+    tt = pr.get("traveltime")
+    if variant == "ice_aware" and cap and isinstance(tt, list) and len(tt) == len(coords) and hours is not None:
+        seg_nm = _haversine_nm(coords[:-1, 1], coords[:-1, 0], coords[1:, 1], coords[1:, 0])
+        seg_h = np.diff(np.asarray(tt, dtype=float)) * 24
+        mid = (coords[:-1] + coords[1:]) / 2
+        elev_mid = _sample(layers["elevated"].astype(float), ds, mid) > 0
+        capped_h = np.where(elev_mid, np.maximum(seg_h, seg_nm / cap), seg_h)
+        capped_nm = float(seg_nm[elev_mid].sum())
+        hours = float(capped_h.sum())
     fuel = last(pr.get("fuel"))
     blocked_route = bool(blk_along.any())
     date = str(np.datetime_as_string(ds.time.values[0], unit="D"))
@@ -170,6 +191,7 @@ def to_feature(routes: dict, ds: xr.Dataset, layers: dict, corridor: str, ship_c
             "co2_t": None if (fuel is None or blocked_route) else round(fuel * CO2_PER_T_FUEL, 1),
             "kpi_basis": None if blocked_route else ("ice_free_estimate" if variant == "naive" else "polarroute_ice_resistance"),
             "min_rio": float(np.nanmin(rio_along)) if np.isfinite(rio_along).any() else None,
+            "speed_capped_nm": round(capped_nm, 1),  # distance sailed under POLARIS Table 1.2 speed caps
             "blocked": blocked_route,
             "model_version": ds.attrs.get("model_version", ""),
             "synthetic": False,

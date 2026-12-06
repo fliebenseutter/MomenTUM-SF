@@ -1,0 +1,60 @@
+"""One routing job: ice grid + ship class + variant → one GeoJSON feature (or a no-route record).
+
+Runs locally or inside a Chalk sandbox (scripts/ws_b/launch_routes.py fans these out).
+
+  python route_job.py --ice-grid ice_nwp_20250820_cmems.nc --ship-class PC7 --variant ice_aware --out out/
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import xarray as xr  # noqa: E402
+
+from dromos_routing import route  # noqa: E402
+
+WAYPOINTS = {"nwp": ((73.5, -68.0), (71.0, -130.0))}
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--ice-grid", type=Path, required=True)
+    ap.add_argument("--ship-class", required=True)
+    ap.add_argument("--variant", required=True, choices=["ice_aware", "naive"])
+    ap.add_argument("--corridor", default="nwp")
+    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--work", type=Path, default=Path("/tmp/dromos_work"))
+    args = ap.parse_args()
+
+    t0 = time.time()
+    ds = xr.open_dataset(args.ice_grid)
+    date = str(ds.time.values[0])[:10]
+    rid = f"{args.corridor}-{args.ship_class}-{args.variant}-{date}"
+    start, end = (route.nearest_sea(ds, *wp) for wp in WAYPOINTS[args.corridor])
+    work = args.work / rid
+    layers = route.build_inputs(ds, args.ship_class, args.variant, work)
+    args.out.mkdir(parents=True, exist_ok=True)
+    try:
+        out = route.run_polarroute(work, start, end)
+        feature = route.to_feature(out, ds, layers, args.corridor, args.ship_class, args.variant)
+        record = {"status": "ok", "feature": feature}
+    except RuntimeError as e:
+        msg = str(e)
+        record = {"status": "no_path" if "NoRouteFoundError" in msg else "failed",
+                  "route_id": rid, "error": msg.splitlines()[-1][:300]}
+    record["seconds"] = round(time.time() - t0, 1)
+    (args.out / f"{rid}.json").write_text(json.dumps(record))
+    print(json.dumps({k: v for k, v in record.items() if k != "feature"} | (
+        {"kpis": {k: record["feature"]["properties"].get(k) for k in ("distance_nm", "duration_h", "fuel_t", "min_rio", "blocked", "speed_capped_nm")}}
+        if record["status"] == "ok" else {})))
+    return 0 if record["status"] != "failed" else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
