@@ -57,15 +57,28 @@ def nearest_sea(ds: xr.Dataset, lat: float, lon: float) -> tuple[float, float]:
     return float(la[i, j]), float(lo[i, j])
 
 
+def _cell(ds: xr.Dataset, lat: float, lon: float) -> tuple[int, int]:
+    return int(np.abs(ds.lat.values - lat).argmin()), int(np.abs(ds.long.values - lon).argmin())
+
+
+def in_mesh_input(ds: xr.Dataset, lat: float, lon: float, coarsen: int = 2) -> bool:
+    """Whether a point lies inside the coarsened CSV input (build_inputs trims edge rows/columns)."""
+    i, j = _cell(ds, lat, lon)
+    return coarsen <= 1 or (i < (ds.lat.size // coarsen) * coarsen and j < (ds.long.size // coarsen) * coarsen)
+
+
 def blocked_in_mesh(blocked: np.ndarray, ds: xr.Dataset, lat: float, lon: float, coarsen: int = 2) -> bool:
-    """Whether a point falls in a cell that is blocked in the (max-)coarsened mesh input of build_inputs."""
-    i = int(np.abs(ds.lat.values - lat).argmin())
-    j = int(np.abs(ds.long.values - lon).argmin())
+    """Whether a point falls in a blocked cell of the 2x2 max-coarsened CSV input of build_inputs.
+
+    This is the CSV input, not the final MeshiPhi cells: MeshiPhi aggregates elevation again with MAX
+    over its (larger, adaptive) cells, so a point that passes here can still sit in a blocked mesh cell.
+    Points outside the input (see in_mesh_input) return False.
+    """
+    i, j = _cell(ds, lat, lon)
     if coarsen <= 1:
         return bool(blocked[i, j])
-    ni, nj = (blocked.shape[0] // coarsen) * coarsen, (blocked.shape[1] // coarsen) * coarsen
-    if i >= ni or j >= nj:  # trimmed edge: not part of the mesh input
-        return True
+    if not in_mesh_input(ds, lat, lon, coarsen):
+        return False
     bi, bj = i - i % coarsen, j - j % coarsen
     return bool(np.asarray(blocked[bi:bi + coarsen, bj:bj + coarsen]).any())
 

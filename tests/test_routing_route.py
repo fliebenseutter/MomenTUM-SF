@@ -31,7 +31,9 @@ def test_blocked_in_mesh_uses_coarsened_cell():
     assert route.blocked_in_mesh(blk, ds, lat[0], lon[0])          # same 2x2 block as (1, 1)
     assert not route.blocked_in_mesh(blk, ds, lat[0], lon[0], coarsen=1)
     assert not route.blocked_in_mesh(blk, ds, lat[2], lon[2])
-    assert route.blocked_in_mesh(blk, ds, lat[0], lon[4])           # trimmed last column
+    assert not route.in_mesh_input(ds, lat[0], lon[4])              # trimmed last column
+    assert route.in_mesh_input(ds, lat[3], lon[3])
+    assert not route.blocked_in_mesh(blk, ds, lat[0], lon[4])       # outside, reported separately
 
 
 def test_build_inputs_averages_sic_and_keeps_land(tmp_path):

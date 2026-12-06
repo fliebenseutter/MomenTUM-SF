@@ -52,9 +52,11 @@ def main() -> None:
         r = polaris.rio(np.where(ds["land"].values.astype(bool), np.nan, sic), np.clip(ds["SOD"].values[0], 0, 11), cls)
         b = polaris.blocked(r, cls)
         for name, (la, lo) in (("start", start), ("end", end)):
-            # Checked at mesh resolution: build_inputs max-coarsens the blocked layer 2x2.
-            if route.blocked_in_mesh(b, ds, la, lo):
-                print(f"WARNING {cls}: {name} waypoint is in a POLARIS-blocked mesh cell")
+            # Checked on the 2x2 max-coarsened input of build_inputs (MeshiPhi may coarsen further).
+            if not route.in_mesh_input(ds, la, lo):
+                print(f"WARNING {cls}: {name} waypoint lies in the trimmed edge, outside the mesh input")
+            elif route.blocked_in_mesh(b, ds, la, lo):
+                print(f"WARNING {cls}: {name} waypoint is in a POLARIS-blocked cell of the mesh input")
 
     features = []
     for cls in args.classes:
