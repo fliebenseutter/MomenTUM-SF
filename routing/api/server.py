@@ -41,7 +41,11 @@ def load_run(run: str) -> tuple[list[dict], list[dict]]:
                 feat["properties"]["compute_s"] = rec.get("seconds")
                 features.append(feat)
             else:
-                no_route.append({k: rec.get(k) for k in ("route_id", "status", "error", "seconds")})
+                # Public endpoint: only the exception's first clause, no file paths.
+                err = str(rec.get("error") or "").split(":", 1)[-1].strip()
+                no_route.append({"route_id": rec.get("route_id"), "status": rec.get("status"),
+                                 "error": re.sub(r"(?:/|[A-Za-z]:\\)\S+", "<path>", err)[:160],
+                                 "seconds": rec.get("seconds")})
         except (OSError, json.JSONDecodeError, KeyError, TypeError):
             continue  # skip malformed records instead of dropping the connection
     return features, no_route
