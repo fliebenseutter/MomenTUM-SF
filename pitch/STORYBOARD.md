@@ -32,8 +32,8 @@ Order in `player/manifest.json`. No centre dots on screen anywhere (dash, comma 
 | # | Frame | What you see | Click |
 |---|---|---|---|
 | 1 | **00 Title** | The ship scene with the big dromos \| Chalk lockup. No headline, no number | → |
-| 2 | **01 Ship** | "The Northwest Passage." and **+44 %**: more ships entering the passage, 2013 to 2019 (Arctic Council data via Belfer Center, *reported*; no published goods value exists) | → camera rises to orbit |
-| 3 | **02 Satellites** | "The ice data already exists, / 700 km up." "Day and night. Through clouds." Sensor 1 - SAR and Sensor 2 - Thermal both ping the ship | → |
+| 2 | **01 Ship** | "The Northwest Passage." and **<2,000 → 12,218** Arctic sea route voyages, today → 2050 (Zhao et al. 2025, Nat Commun 16:8431, pessimistic scenario, *reported*) | → camera rises to orbit |
+| 3 | **02 Satellites** | "The ice data already exists, / 700 km up." "Day and night. Through clouds." Sensor 1 - SAR and Sensor 2 - Thermal both ping the ship (no number) | → |
 | 4 | **03 Papers** | Five first pages → icon chips half-way down each arrow → the circle, filled with an ASCII "model at work" animation; label under it: "dromos fusion model, trained on Chalk". Layouts a–d (`?papers=`, **V**) | → |
 | 5 | **03c Context** | "More context, better ice maps." Test score: SAR 0.744 → + microwave 0.809 → + thermal (ERA5) 0.828 (*verified*, `docs/ws_a_model.md` run v2; thermal is one seed) | → |
 | 6 | **04 Live demo** | "Get this ship across." Finish flag on land at Tuktoyaktuk harbour. Flashing **Start live demo** button (or **S**) | → |
