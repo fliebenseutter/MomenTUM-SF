@@ -99,6 +99,7 @@ def test_empty_paths_raise_no_path_error():
 @pytest.mark.parametrize("stderr, exc", [
     ("Traceback ...\npolar_route.exceptions.NoRouteFoundError: x", route.NoPathError),
     ("Traceback ...\nValueError: bad mesh", RuntimeError),
+    ("OSError: no path to config dir", RuntimeError),  # a crash that mentions "no path" is not a no-route
 ])
 def test_run_polarroute_classifies_no_path(tmp_path, monkeypatch, stderr, exc):
     monkeypatch.setattr(route.subprocess, "run",

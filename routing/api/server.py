@@ -28,7 +28,7 @@ RUN_RE = re.compile(r"[A-Za-z0-9_-]{1,64}")  # run names only: no paths (endpoin
 
 
 EXC_PREFIX_RE = re.compile(r"^[\w.]+(?:Error|Exception)\s*:\s*")  # e.g. "polar_route.x.NoRouteFoundError: "
-PATH_RE = re.compile(r"(?:/|[A-Za-z]:\\)\S+")
+PATH_RE = re.compile(r"(?<![\w.])(?:/|[A-Za-z]:\\)\S+")  # absolute paths, also quoted '/tmp/x'; "km/h" stays
 
 
 def public_error(err: object) -> str:

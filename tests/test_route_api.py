@@ -45,6 +45,8 @@ def test_public_error_keeps_message_text_without_exception_type(server):
     assert server.public_error("no path found: PolarRoute returned no path") == "no path found: PolarRoute returned no path"
     assert server.public_error("polar_route.exceptions.NoRouteFoundError: none") == "none"
     assert server.public_error(None) == ""
+    assert server.public_error("[Errno 2] No such file: '/tmp/x.nc'") == "[Errno 2] No such file: '<path>"
+    assert server.public_error("cap 3 km/h") == "cap 3 km/h"
     assert len(server.public_error("x" * 500)) == 160
 
 

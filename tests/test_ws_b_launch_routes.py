@@ -20,6 +20,12 @@ def test_record_time_compares_finished_at_and_updated_at():
     assert t({"finished_at": "garbage"}, None) < t({}, naive_updated)
 
 
+def test_is_quota_error_uses_typed_error_and_message_fallback():
+    assert launch_routes.is_quota_error(launch_routes.QuotaExceededError("cpu"))
+    assert launch_routes.is_quota_error(RuntimeError("Quota exceeded: cpu"))
+    assert not launch_routes.is_quota_error(RuntimeError("image build failed"))
+
+
 def test_split_records_keeps_crashes_out_of_no_route():
     ts = datetime(2026, 12, 6, tzinfo=timezone.utc)
     records = {

@@ -26,11 +26,23 @@ from pathlib import Path
 
 from chalkcompute import Image, Sandbox, Volume
 
+try:
+    from chalkcompute import QuotaExceededError
+except ImportError:  # older chalkcompute: fall back to the message match in is_quota_error
+    class QuotaExceededError(Exception):  # type: ignore[no-redef]
+        pass
+
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / "data" / "cache"
 VOLUME = "dromos-routes"
 BASE_IMAGE = "python:3.12-slim"
 PIP = ["polar-route==1.2.0", "xarray", "netCDF4", "scipy", "pandas", "numpy"]
+
+
+def is_quota_error(exc: BaseException) -> bool:
+    """Environment quota rejection. chalkcompute raises a typed QuotaExceededError (RESOURCE_EXHAUSTED);
+    the message match is a fallback for SDK versions without it."""
+    return isinstance(exc, QuotaExceededError) or "quota exceeded" in str(exc).lower()
 
 
 def grid_path(date: str, corridor: str, source: str) -> Path:
@@ -99,7 +111,7 @@ def launch(args) -> int:
             print(f"started {name} id={sb.id}", flush=True)
             ok += 1
         except Exception as exc:
-            quota = "quota exceeded" in str(exc).lower()
+            quota = is_quota_error(exc)
             if quota and time.time() < deadline:
                 # Shared 16-core environment quota: wait for cores to free up, then retry this job.
                 print(f"quota full, waiting to start {date} {cls} {variant} ...", flush=True)

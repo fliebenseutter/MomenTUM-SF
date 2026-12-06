@@ -175,8 +175,9 @@ def run_polarroute(workdir: Path, start: tuple[float, float], end: tuple[float, 
                              errors="replace", env=_child_env())
         if res.returncode != 0:
             err = (res.stderr or "")[-1500:]
-            # Only stderr text is available from the subprocess, so the no-path match lives here, once.
-            no_path = "NoRouteFoundError" in err or "no path" in err.lower()
+            # Only stderr text is available from the subprocess, so the no-path match lives here, once. Match the
+            # exception name only: a generic "no path" phrase could be a crash, which must not read as "no route".
+            no_path = "NoRouteFoundError" in err
             raise (NoPathError if no_path else RuntimeError)(f"{Path(cmd[0]).name} failed:\n{err}")
     return json.loads((workdir / "routes.json").read_text())
 
