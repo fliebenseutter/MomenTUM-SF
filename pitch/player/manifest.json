@@ -63,6 +63,26 @@
       "loop": "clips/loop_06.mp4",
       "baked": true,
       "holdAt": 3
+    },
+    {
+      "id": "07",
+      "title": "Why our own satellites",
+      "loop": "clips/loop_07.mp4",
+      "baked": true,
+      "holdAt": 3
+    },
+    {
+      "id": "08",
+      "title": "Where it flies",
+      "loop": "clips/loop_08.mp4",
+      "baked": true
+    },
+    {
+      "id": "09",
+      "title": "Why it pays",
+      "loop": "clips/loop_09.mp4",
+      "baked": true,
+      "holdAt": 3
     }
   ]
 }
