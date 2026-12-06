@@ -1,0 +1,197 @@
+{
+ "type": "FeatureCollection",
+ "properties": {
+  "synthetic": true,
+  "note": "SYNTHETIC development fixture: invented routes and KPIs."
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -66.0,
+      74.0
+     ],
+     [
+      -80.0,
+      74.3
+     ],
+     [
+      -90.0,
+      74.4
+     ],
+     [
+      -96.0,
+      73.0
+     ],
+     [
+      -97.0,
+      71.5
+     ],
+     [
+      -100.5,
+      69.5
+     ],
+     [
+      -105.0,
+      68.6
+     ],
+     [
+      -110.0,
+      68.5
+     ],
+     [
+      -115.0,
+      69.3
+     ],
+     [
+      -122.0,
+      70.3
+     ],
+     [
+      -128.0,
+      71.0
+     ]
+    ]
+   },
+   "properties": {
+    "route_id": "nwp-pc7-ice_aware",
+    "corridor": "nwp",
+    "date": "2024-09-15",
+    "ship_class": "PC7",
+    "variant": "ice_aware",
+    "ice_source": "synthetic",
+    "distance_nm": 1376.1,
+    "duration_h": 125.1,
+    "fuel_t": 156.4,
+    "co2_t": 487.0,
+    "min_rio": 4.0,
+    "blocked": false,
+    "model_version": "fixture-0",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -66.0,
+      74.0
+     ],
+     [
+      -80.0,
+      74.3
+     ],
+     [
+      -90.0,
+      74.4
+     ],
+     [
+      -100.0,
+      74.5
+     ],
+     [
+      -108.0,
+      74.6
+     ],
+     [
+      -115.0,
+      74.6
+     ],
+     [
+      -121.0,
+      74.0
+     ],
+     [
+      -125.5,
+      72.5
+     ],
+     [
+      -128.0,
+      71.0
+     ]
+    ]
+   },
+   "properties": {
+    "route_id": "nwp-pc7-naive",
+    "corridor": "nwp",
+    "date": "2024-09-15",
+    "ship_class": "PC7",
+    "variant": "naive",
+    "ice_source": "synthetic",
+    "distance_nm": 1116.5,
+    "duration_h": 186.1,
+    "fuel_t": 294.6,
+    "co2_t": 917.5,
+    "min_rio": -14.0,
+    "blocked": false,
+    "model_version": "fixture-0",
+    "synthetic": true
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      -66.0,
+      74.0
+     ],
+     [
+      -80.0,
+      74.3
+     ],
+     [
+      -90.0,
+      74.4
+     ],
+     [
+      -100.0,
+      74.5
+     ],
+     [
+      -108.0,
+      74.6
+     ],
+     [
+      -115.0,
+      74.6
+     ],
+     [
+      -121.0,
+      74.0
+     ],
+     [
+      -125.5,
+      72.5
+     ],
+     [
+      -128.0,
+      71.0
+     ]
+    ]
+   },
+   "properties": {
+    "route_id": "nwp-none-naive",
+    "corridor": "nwp",
+    "date": "2024-09-15",
+    "ship_class": "none",
+    "variant": "naive",
+    "ice_source": "synthetic",
+    "distance_nm": 1116.5,
+    "duration_h": null,
+    "fuel_t": null,
+    "co2_t": null,
+    "min_rio": -14.0,
+    "blocked": true,
+    "model_version": "fixture-0",
+    "synthetic": true
+   }
+  }
+ ]
+}
