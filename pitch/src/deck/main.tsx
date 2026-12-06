@@ -7,7 +7,7 @@
 // player, so there is no blank frame at a loop wrap or a hand-off (the cause of the flicker with <video>).
 //
 // Keys: → / space / click = next (starts the transition at once, from wherever the loop is; → again during a
-// transition jumps to its end) · ← back · 1–12 jump (two digits: 1 then 2 = slide 12) · Home / End · F fullscreen · H hide the help line.
+// transition jumps to its end) · ← back · number keys jump (two digits: 1 then 0 = slide 10) · Home / End · F fullscreen · H hide the help line.
 // URL: ?frame=<1–12> starts there · ?perf=1 runs every transition and reports frame times · ?clip=<id> loops one clip.
 import { Player, type PlayerRef } from "@remotion/player";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -37,6 +37,15 @@ const PHASE_AWARE = new Set(["trans-01-02", "trans-02-03", "trans-03-03b"]);
 const FADE = 10;
 /** Spacing (frames) of the hidden mounts at the start of a loop: transition, its middle frame, next loop. */
 const PRELOAD_AFTER = 15;
+/**
+ * Hidden slots draw at opacity 0.002 for their first WARM frames (so their layers get rastered once), then
+ * at 0. With will-change: opacity the layers and their tiles stay, but the GPU no longer composites a hidden
+ * scene every frame. At 0.002 forever, every preloaded 3D stack (03b, 04) was drawn each frame, and the
+ * GPU fell behind: 03→03b had 35–46 slow frames of 130 in the deck, loop 03b 16–19 (2026-12-06).
+ */
+const WARM = 8;
+const HIDDEN = -1;
+const firstSeen = new Map<string, number>();
 
 type Seg =
   | { kind: "loop"; idx: number; start: number }
@@ -87,8 +96,8 @@ type Slot = { key: string; clip: string; frame: number; opacity: number; z: numb
 
 /**
  * Every clip near the current position stays mounted in a fixed slot (keyed by clip): the current loop, its
- * transition and the loop after it. Clips that are not showing sit frozen at opacity 0.002 (preload
- * rule), so their layers are already rastered when they appear: → only changes a slot's opacity and frame,
+ * transition and the loop after it. Clips that are not showing sit frozen, drawn at opacity 0.002 for WARM
+ * frames and then at 0, so their layers are already rastered when they appear: → only changes a slot's opacity and frame,
  * never mounts new DOM. Stacking is by z-index, not DOM order, so slots never move.
  */
 const Scene: React.FC<{ seg: Seg; g: number }> = ({ seg, g }) => {
@@ -102,24 +111,30 @@ const Scene: React.FC<{ seg: Seg; g: number }> = ({ seg, g }) => {
     // (staggered, one mount at a time). The transition's middle frame is drawn once too, in its own slot, so
     // first-time costs (shader compiles, path caches) for scenes that only appear mid-transition are paid here.
     const into = g - seg.start;
-    if (f.trans && into >= PRELOAD_AFTER) slots.push({ key: `${f.trans}@${seg.idx}`, clip: f.trans, frame: 1, opacity: 0.002, z: 1 });
+    if (f.trans && into >= PRELOAD_AFTER) slots.push({ key: `${f.trans}@${seg.idx}`, clip: f.trans, frame: 1, opacity: HIDDEN, z: 1 });
     if (f.trans && into >= PRELOAD_AFTER * 2 && into < PRELOAD_AFTER * 4) {
       const mid = Math.floor(clipById(f.trans)!.duration * 0.6);
-      slots.push({ key: `${f.trans}@${seg.idx}#mid`, clip: f.trans, frame: mid, opacity: 0.002, z: 0 });
+      slots.push({ key: `${f.trans}@${seg.idx}#mid`, clip: f.trans, frame: mid, opacity: HIDDEN, z: 0 });
     }
-    if (nxt && into >= PRELOAD_AFTER * 3) slots.push({ key: `${nxt.loop}@${seg.idx + 1}`, clip: nxt.loop, frame: 0, opacity: 0.002, z: 0 });
+    if (nxt && into >= PRELOAD_AFTER * 3) slots.push({ key: `${nxt.loop}@${seg.idx + 1}`, clip: nxt.loop, frame: 0, opacity: HIDDEN, z: 0 });
   } else {
     const t = clipById(f.trans!)!;
     const local = localFrame(g, seg.start, t.duration, false);
     const fading = seg.fade && local < FADE;
-    slots.push({ key: `${f.loop}@${seg.idx}`, clip: f.loop, frame: seg.from, opacity: fading ? 1 - local / FADE : 0.002, z: 2 });
+    slots.push({ key: `${f.loop}@${seg.idx}`, clip: f.loop, frame: seg.from, opacity: fading ? 1 - local / FADE : HIDDEN, z: 2 });
     slots.push({ key: `${f.trans}@${seg.idx}`, clip: f.trans!, frame: local, opacity: 1, z: 1, props: PHASE_AWARE.has(t.id) ? { phase: seg.from } : undefined });
-    if (nxt) slots.push({ key: `${nxt.loop}@${seg.idx + 1}`, clip: nxt.loop, frame: 0, opacity: 0.002, z: 0 });
+    if (nxt) slots.push({ key: `${nxt.loop}@${seg.idx + 1}`, clip: nxt.loop, frame: 0, opacity: HIDDEN, z: 0 });
   }
+  for (const k of [...firstSeen.keys()]) if (!slots.some((sl) => sl.key === k)) firstSeen.delete(k);
+  const opacityOf = (sl: Slot) => {
+    if (!firstSeen.has(sl.key)) firstSeen.set(sl.key, g);
+    if (sl.opacity !== HIDDEN) return sl.opacity;
+    return g - firstSeen.get(sl.key)! < WARM ? 0.002 : 0;
+  };
   return (
     <AbsoluteFill>
       {slots.map((sl) => (
-        <AbsoluteFill key={sl.key} style={{ opacity: sl.opacity, zIndex: sl.z, pointerEvents: "none" }}>
+        <AbsoluteFill key={sl.key} style={{ opacity: opacityOf(sl), zIndex: sl.z, pointerEvents: "none", willChange: "opacity" }}>
           <SlotView clip={sl.clip} frame={sl.frame} phase={sl.props?.phase as number | undefined} />
         </AbsoluteFill>
       ))}
@@ -275,7 +290,7 @@ const Deck: React.FC = () => {
             {seg.idx + 1}/{FRAMES.length} · {f.id} {f.title}
           </span>
           <span id="hud-state">{state}</span>
-          <span className="keys">→ / space next · ← back · 1–{FRAMES.length} jump (type 1 2 for 12) · F fullscreen · H hide this</span>
+          <span className="keys">→ / space next · ← back · 1–{FRAMES.length} jump (type 1 0 for 10) · F fullscreen · H hide this</span>
         </footer>
       )}
     </>

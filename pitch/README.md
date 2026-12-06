@@ -25,14 +25,14 @@ Frames 01–03b are code-built too (`src/frames/intro/`), so the whole deck rend
 **Live deck.** The deck plays the scenes live, not as videos: one always-running timeline, each clip mounted in its own layer.
 - **→ starts the transition at once.** You don't wait for the loop to end. The intro transitions (01→02→03→03b) pick up the loop at the frame where you pressed; the others cross-fade from the current loop frame over 10 frames. → during a transition jumps to the next loop.
 - **No blink at the loop wrap**, because nothing reloads: the loop's frame counter wraps.
-- **Preloading.** The next transition and loop are drawn once at opacity 0.002 while the current loop runs, so their first frame doesn't stall.
+- **Preloading.** The next transition and loop are drawn at opacity 0.002 for a few frames while the current loop runs, so they are rastered and their first frame doesn't stall; then they sit at opacity 0, so the GPU doesn't composite them every frame.
 - **Only transform and opacity animate.** Blur, masks, patterns, shadows and tile layout are static or cross-faded, and frozen pictures are memoized, so the browser doesn't re-render or re-raster a scene per frame. Keep to this when adding frames.
 - **Smoothness is measured, not judged by eye.** `/player/?perf=1` runs every loop and transition and prints the frame times (target: no frame over 25 ms); `/player/?clip=loop-08` loops one clip on its own. On an Intel Iris Xe laptop GPU (headless Chrome, 2026-12-06):
   - every loop played on its own runs without slow frames (loop 03: 1 in 12 s);
   - in the full run, each loop has a few slow frames (up to about 4) in its first seconds, while the next clip loads;
   - transitions: 0–2 slow frames each, except 01→02, whose first play has 6–10, up to about 230 ms.
   - hero scene (`nwp_20240825`, same laptop, 3 full runs): loops 04–06 have 0–5 slow frames, max 50 ms, and transitions 04b→05→05b→06 have 0–1. The CP1 scene measured 1 slow frame on loop 05. The stale chart's bitmaps (frame 05b) are built before the deck starts, like the others. Without that, loop 05 stalled once for 533 ms.
-  - storyboard port (`feat/rhat27/pitch-frames-main`, pane visible, 2026-12-06): loop 03, 03→03b, loop 03b and 03b→04 have 15–34 slow frames each (of 145–206). Main before the port measured 15–53 on the same clips, so this jank is not a regression, but it is still there. 04→04o and 04b→05 have 1 each (max 133 ms and 50 ms); the other clips 0–2.
+  - storyboard deck (11 frames, pane visible, 2 full runs, 2026-12-06): loop 03, 03→03b, loop 03b and 03b→04 have 3–6 slow frames each (max 167 ms, on loop 03 while the 3D stack mounts); every other clip 0–2. Before, those four had 15–53 each. The cause: preloaded clips sat at opacity 0.002 for good, so the GPU composited every hidden 3D stack each frame. Now a hidden slot draws at 0.002 for its first 8 frames (`WARM` in `src/deck/main.tsx`), then at 0 with `will-change: opacity`.
 
 Higgsfield AI clips (brief §4) are no longer wired in: the deck plays the code-built scenes only.
 
