@@ -2,7 +2,7 @@ import type React from "react";
 // Draws the static map layers once per browser tab and caches them as data URLs,
 // so frames and tiles reuse one bitmap instead of redrawing 13k ice cells every frame.
 import { project } from "./projection";
-import { scene, sicAt, type ShipClass } from "./scene";
+import { chartRisk, chartSic, scene, sicAt, type Chart, type ShipClass } from "./scene";
 import { color, W, H } from "./theme";
 
 // Flat-vector look: concentration in posterized bands, not a smooth ramp.
@@ -16,18 +16,19 @@ export const LAND_FILL = "#1E2C37";
 
 const cache = new Map<string, string>();
 
-const eachCell = (fn: (quad: [number, number][], sic: number, edge: number, k: number) => void) => {
+const eachCell = (fn: (quad: [number, number][], sic: number, edge: number, k: number) => void, chart: Chart = "fresh") => {
   const g = scene.grid;
+  const sics = chartSic(chart);
   for (let i = 0; i < g.nlat; i++) {
     for (let j = 0; j < g.nlon; j++) {
-      const sic = sicAt(g, i, j);
+      const sic = sics[i * g.nlon + j] ?? -1;
       if (sic < 0) continue;
       const lat = g.lat0 + i * g.dlat;
       const lon = g.lon0 + j * g.dlon;
       const h = g.dlat / 2;
       const w = g.dlon / 2;
       // 0 at the grid border, 1 inside: feathers the edge of the data box.
-      const edge = Math.min(1, Math.min(i, g.nlat - 1 - i) / 4, Math.min(j, g.nlon - 1 - j) / 10);
+      const edge = Math.min(1, Math.min(i, g.nlat - 1 - i) / 6, Math.min(j, g.nlon - 1 - j) / 16);
       fn(
         [project([lon - w, lat - h]), project([lon + w, lat - h]), project([lon + w, lat + h]), project([lon - w, lat + h])],
         sic,
@@ -63,11 +64,23 @@ const draw = (key: string, paint: (ctx: CanvasRenderingContext2D) => void): stri
   return url;
 };
 
-/** Ocean + ice bands + land, full frame. */
-export const baseMap = (): string =>
-  draw("base", (ctx) => {
-    ctx.fillStyle = color.ocean700;
+/**
+ * Ocean + ice bands + land, full frame. The analysis area (the ice grid's sea cells) is lit ocean; outside it
+ * the sea stays dark, so the ice does not seem to stop at the straight edge of the data box.
+ */
+export const baseMap = (chart: Chart = "fresh"): string =>
+  draw(`base-${chart}`, (ctx) => {
+    ctx.fillStyle = color.ocean900;
     ctx.fillRect(0, 0, W, H);
+    eachCell((q, _sic, edge) => {
+      ctx.fillStyle = color.ocean700;
+      ctx.strokeStyle = color.ocean700;
+      ctx.lineWidth = 0.8;
+      ctx.globalAlpha = edge;
+      quadPath(ctx, q);
+      ctx.fill();
+      ctx.stroke();
+    }, chart);
     eachCell((q, sic, edge) => {
       const band = [...ICE_BANDS].reverse().find((b) => sic >= b.min);
       if (!band) return;
@@ -78,7 +91,7 @@ export const baseMap = (): string =>
       quadPath(ctx, q);
       ctx.fill();
       ctx.stroke();
-    });
+    }, chart);
     ctx.globalAlpha = 1;
     ctx.fillStyle = LAND_FILL;
     ctx.strokeStyle = color.ice500;
@@ -98,8 +111,8 @@ export const baseMap = (): string =>
  * Diagonal hatch over POLARIS cells for one ship class (from scene.grid.risk, computed in prepare-data):
  * level 2 = blocked (dense red), level 1 = elevated risk (sparse red).
  */
-export const riskHatch = (shipClass: ShipClass, level: 1 | 2): string =>
-  draw(`hatch-${shipClass}-${level}`, (ctx) => {
+export const riskHatch = (shipClass: ShipClass, level: 1 | 2, chart: Chart = "fresh"): string =>
+  draw(`hatch-${chart}-${shipClass}-${level}`, (ctx) => {
     const tile = document.createElement("canvas");
     tile.width = tile.height = level === 2 ? 12 : 18;
     const t = tile.getContext("2d")!;
@@ -118,13 +131,13 @@ export const riskHatch = (shipClass: ShipClass, level: 1 | 2): string =>
     ctx.fillStyle = pattern;
     ctx.strokeStyle = pattern;
     ctx.lineWidth = 0.8;
-    const risk = scene.grid.risk[shipClass];
+    const risk = chartRisk(chart, shipClass);
     eachCell((q, _sic, _edge, k) => {
       if (risk[k] !== level) return;
       quadPath(ctx, q);
       ctx.fill();
       ctx.stroke();
-    });
+    }, chart);
   });
 
 /**

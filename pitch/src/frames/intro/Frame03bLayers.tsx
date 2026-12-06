@@ -13,7 +13,8 @@ import { CAM_3B, css, ORIGIN, PERSPECTIVE, planeMatrix, project3, type Cam3 } fr
 /** One-shot length (frame 03b no longer loops). */
 export const ONCE_03B = Math.round(6.5 * FPS);
 /** Sheet heights above the sea plane's sheet level, bottom to top (plane px, scaled with the camera). */
-export const Z_3B: [number, number, number] = [0, 330, 660];
+// Spaced so the sheets barely overlap on screen: closer, they read as cutting through each other.
+export const Z_3B: [number, number, number] = [0, 560, 1120];
 export const SEA_Z = -300;
 const SEA = { w: W * 3, h: H * 3 };
 
@@ -268,7 +269,7 @@ export const LayersScene: React.FC<LayersState> = ({
             <RadarMap falseIce={falseIce} blur={7 * (1 - step3)} polaris={step4} />
           </div>
           {/* 3b → 4: the sheet becomes frame 04's real map */}
-          {mapImg > 0 && <Img src={baseMap()} style={{ ...MAP_IMG, opacity: mapImg }} />}
+          {mapImg > 0 && <Img src={baseMap("old")} style={{ ...MAP_IMG, opacity: mapImg }} />}
           <div style={{ position: "absolute", inset: 0, background: "linear-gradient(115deg, transparent 40%, #F2F7FA 50%, transparent 60%)", opacity: shimmer(0) }} />
         </div>
         <div style={{ ...glass(1, `rgba(143,179,199,${(0.1 + 0.08 * step2).toFixed(3)})`, 1), opacity: sheets * upper }}>
@@ -284,17 +285,21 @@ export const LayersScene: React.FC<LayersState> = ({
           <div style={{ position: "absolute", inset: 0, background: "linear-gradient(115deg, transparent 40%, #F2F7FA 50%, transparent 60%)", opacity: shimmer(2) }} />
         </div>
       </AbsoluteFill>
-      <LayerLabels anchors={anchors} text={text} step2={step2} step3={step3} step4={step4} />
+      <LayerLabels anchors={anchors} cam={cam} z={zz} text={text} step2={step2} step3={step3} step4={step4} />
       {wm && <Wordmark />}
     </AbsoluteFill>
   );
 };
 
 const STEP: React.CSSProperties = { fontFamily: font.sans, fontWeight: 600, fontSize: 28, color: color.text, whiteSpace: "nowrap" };
-const SUB: React.CSSProperties = { fontFamily: font.sans, fontWeight: 500, fontSize: 18, color: color.ice300, marginTop: 4, whiteSpace: "nowrap" };
 
-const LayerLabels: React.FC<{ anchors: [number, number][]; text: number; step2: number; step3: number; step4: number }> = ({ anchors, text, step2, step3, step4 }) => {
-  const x = Math.max(...anchors.map((a) => a[0])) + 70;
+/** Label column: right of every sheet corner, so no label sits on a sheet. */
+const labelX = (cam: Cam3, z: number[]) =>
+  Math.max(...z.flatMap((zi) => [0, H].map((v) => project3(planeMatrix(cam, W, H, zi), W, v)[0]))) + 60;
+
+const LayerLabels: React.FC<{ anchors: [number, number][]; cam: Cam3; z: number[]; text: number; step2: number; step3: number; step4: number }> = ({ anchors, cam, z, text, step2, step3, step4 }) => {
+  const x = labelX(cam, z);
+  const shipA = project3(planeMatrix(cam, W, H, z[0]!), W, H * 0.85);
   const rows: { a: [number, number]; on: number; title: string; sub: string; dy?: number }[] = [
     { a: anchors[0]!, on: 1, title: "radar (Sentinel-1)", sub: "rough water reads as ice" },
     { a: anchors[1]!, on: step2, title: "+ passive microwave (AMSR2)", sub: "the false ice goes" },
@@ -313,11 +318,14 @@ const LayerLabels: React.FC<{ anchors: [number, number][]; text: number; step2: 
       {rows.map((r, i) => (
         <div key={i} style={{ position: "absolute", left: x + (1 - r.on) * 40, top: r.a[1] - 22, opacity: r.on }}>
           <div style={STEP}>{r.title}</div>
-          <div style={{ ...SUB, opacity: i === 0 ? 1 - step2 : 1 }}>{r.sub}</div>
         </div>
       ))}
-      {/* step 4 works on the bottom map itself */}
-      <div style={{ position: "absolute", left: x + (1 - step4) * 40, top: anchors[0]![1] + 70, opacity: step4 }}>
+      {/* step 4 colours the bottom map itself: its label points at that sheet, lower down its right edge */}
+      <svg width={W} height={H} style={{ position: "absolute", inset: 0, opacity: step4 }}>
+        <circle cx={shipA[0]} cy={shipA[1]} r={5} fill={color.ice100} />
+        <line x1={shipA[0]} y1={shipA[1]} x2={x - 14} y2={shipA[1]} stroke={color.ice300} strokeWidth={1.5} />
+      </svg>
+      <div style={{ position: "absolute", left: x + (1 - step4) * 40, top: shipA[1] - 22, opacity: step4 }}>
         <div style={STEP}>+ ship class (POLARIS)</div>
         <div style={{ display: "flex", gap: 18, marginTop: 8, fontFamily: font.sans, fontSize: 18, color: color.ice300 }}>
           <span>
@@ -330,9 +338,6 @@ const LayerLabels: React.FC<{ anchors: [number, number][]; text: number; step2: 
             <Swatch fill={color.danger} /> blocked
           </span>
         </div>
-      </div>
-      <div style={{ position: "absolute", left: 70, top: 90, width: 1000, fontFamily: font.sans, fontWeight: 600, fontSize: 46, lineHeight: 1.18, color: color.text }}>
-        Context fixes what radar alone gets wrong.
       </div>
     </AbsoluteFill>
   );

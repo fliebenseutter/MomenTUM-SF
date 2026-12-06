@@ -33,7 +33,7 @@ Signed off by rhat27 on 2026-12-06. This file says what the audience sees and wh
 | 2 | **02 Satellite** | Sentinel-1 passes over the ice cap; radar ping on the ship. No text. | → radar cross-section | Data | 10 |
 | 3 | **03 Radar** | Cross-section: thin ice, first-year floes, wind-roughened water, multi-year ridge. The beam returns from each surface. No text. | → layers | Data | 10 |
 | 4 | **03b Context** | Layers stack bottom-up: radar (false ice) → + AMSR2 (false ice goes) → + thermal (edges sharpen) → + ship class (go / caution / blocked). Layer labels only. | → map | Data | 15 |
-| 5 | **04 Ice map** | Hero day, 2024-08-25. **First the week-old, coarse chart:** the passage is blocked for PC7. **Click: the fresh 6 km chart replaces it,** the passage opens and the dromos route draws through it. Legend and credits only. | → (1) fresh chart (2) Chalk | Data, Demo | 20 |
+| 5 | **04 → 04o Ice map** | Hero day, 2024-08-25. **04, the week-old, coarse chart:** the attempted way ends at a red ✕ where that chart closes it for PC7. **Click → 04o: the fresh 6 km chart replaces it,** the passage opens and the dromos route draws through it. Legend, chart tag ("7 days old · 25 km" / "today · 6 km") and credits only. | → (1) 04o (2) Chalk | Data, Demo | 20 |
 | 6 | **04b Chalk** | Chalk logo at the centre of the real pipeline: **train** (Sandbox, H100: ice model) → **route fan-out** (one Sandbox per date × ship class) → **route API** (ScalingGroup) → ship. Pipeline labels only. | → routes | Chalk | 15 |
 | 7 | **05 Routes** | dromos route through the passage vs the detour via Panama and the Bering Strait. Legend only. **Alt-Tab** to the open browser tab: the live Chalk route API returns the 1,167 nm route; Alt-Tab back. | → savings | Demo | 30 |
 | 8 | **06 Savings** | Two figures: **−10,399 nm (−90 %)** and **USD 1.38 M\* per voyage**. Chalk logo next to them with "computed on Chalk". \*assumed fuel and charter rates. | → outlook | Impact, Chalk | 25 |
@@ -60,7 +60,7 @@ https://crtcc97c7d38-dromos-route-api.mdwje5.svls.customers.gcp.chalk.ai/routes?
 ## Fixes this storyboard needs in the current frames
 
 - **03:** fix the misplaced thin-ice bracket and the beam target. Remove all text.
-- **03b:** stack the layers so they do not intersect, and put the go/caution/blocked colouring on the top (ship class) layer. Each label points at its own layer, and the legend sits clear of land.
+- **03b:** stack the layers so they do not intersect. Each label points at its own layer, and the legend sits clear of the sheets. *As built:* the go/caution/blocked colouring stays on the bottom map sheet, because POLARIS is applied to the fused map; its label points at that sheet.
 - **04:**
   - switch to the hero scene;
   - mask the ice to the sea, so it does not end at a straight data-box edge;

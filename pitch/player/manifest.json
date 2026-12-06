@@ -1,5 +1,5 @@
 {
-  "note": "Frame order for the pitch opener (docs/ui/animation-brief.md). Paths are relative to pitch/. All clips are rendered by `npm run render`: 01-03b are the illustrative intro (no numbers), 04-06 the data frames. Missing clips show a placeholder card.",
+  "note": "Frame order: pitch/STORYBOARD.md (signed off 2026-12-06). Paths are relative to pitch/. All clips are rendered by `npm run render`. Missing clips show a placeholder card.",
   "frames": [
     {
       "id": "01",
@@ -32,61 +32,52 @@
     },
     {
       "id": "04",
-      "title": "Ice map",
+      "title": "Week-old chart: closed",
       "loop": "clips/loop_04.mp4",
-      "trans": "clips/trans_04_04b.mp4",
+      "trans": "clips/trans_04_04o.mp4",
+      "baked": true
+    },
+    {
+      "id": "04o",
+      "title": "Fresh chart: open",
+      "loop": "clips/loop_04o.mp4",
+      "trans": "clips/trans_04o_04b.mp4",
       "baked": true
     },
     {
       "id": "04b",
-      "title": "Chalk fan-out",
+      "title": "Chalk pipeline",
       "loop": "clips/loop_04b.mp4",
       "trans": "clips/trans_04b_05.mp4",
       "baked": true
     },
     {
       "id": "05",
-      "title": "Routes",
+      "title": "Routes (Alt-Tab: live API)",
       "loop": "clips/loop_05.mp4",
-      "trans": "clips/trans_05_05b.mp4",
-      "baked": true
-    },
-    {
-      "id": "05b",
-      "title": "Same day, non-ice-class",
-      "loop": "clips/loop_05b.mp4",
-      "trans": "clips/trans_05b_06.mp4",
+      "trans": "clips/trans_05_06.mp4",
       "baked": true
     },
     {
       "id": "06",
-      "title": "Cost",
+      "title": "Savings",
       "loop": "clips/loop_06.mp4",
-      "baked": true,
-      "once": true,
-      "trans": "clips/trans_06_07.mp4"
-    },
-    {
-      "id": "07",
-      "title": "Why our own satellites",
-      "loop": "clips/loop_07.mp4",
-      "trans": "clips/trans_07_08.mp4",
+      "trans": "clips/trans_06_08.mp4",
       "baked": true,
       "once": true
     },
     {
       "id": "08",
-      "title": "Where it flies",
+      "title": "Own satellites",
       "loop": "clips/loop_08.mp4",
-      "trans": "clips/trans_08_09.mp4",
+      "trans": "clips/trans_08_10.mp4",
       "baked": true
     },
     {
-      "id": "09",
-      "title": "Why it pays",
-      "loop": "clips/loop_09.mp4",
-      "baked": true,
-      "once": true
+      "id": "10",
+      "title": "Close",
+      "loop": "clips/loop_10.mp4",
+      "baked": true
     }
   ]
 }

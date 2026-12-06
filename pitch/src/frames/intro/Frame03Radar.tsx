@@ -1,6 +1,6 @@
 import React from "react";
 import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
-import { color, font, FPS, H, W } from "../../lib/theme";
+import { color, FPS, H, W } from "../../lib/theme";
 import { Grain, Wordmark } from "../../lib/ui";
 import { Satellite, Stars } from "./art";
 
@@ -212,51 +212,12 @@ const EchoMarks: React.FC<{ t: number }> = ({ t }) => {
   );
 };
 
-const label: React.CSSProperties = { position: "absolute", fontFamily: font.sans, fontWeight: 600, fontSize: 26, color: color.text };
-const sub: React.CSSProperties = { fontFamily: font.sans, fontWeight: 500, fontSize: 18, color: color.ice300, marginTop: 4 };
-
-/** Thickness band: a bracket from the ice top to the keel. Relative heights only, no numbers. */
-const Band: React.FC<{ x: number; top: number; bottom: number }> = ({ x, top, bottom }) => (
-  <path d={`M${x + 10},${top} L${x},${top} L${x},${bottom} L${x + 10},${bottom}`} fill="none" stroke={color.ice300} strokeWidth={2} />
-);
-
-export const RadarLabels: React.FC<{ opacity?: number }> = ({ opacity = 1 }) => (
-  <AbsoluteFill style={{ opacity }}>
-    <svg width={W} height={H} style={{ position: "absolute", inset: 0 }}>
-      <Band x={160} top={WL - 4} bottom={WL + 8} />
-      <Band x={630} top={WL - 14} bottom={WL + 56} />
-      <Band x={1232} top={WL - 86} bottom={WL + 270} />
-      {/* callout to the rough-water patch */}
-      <path d={`M1170,${WL + 96} L1170,${WL + 22}`} stroke={color.ice100} strokeWidth={2} />
-      <path d={`M1162,${WL + 32} L1170,${WL + 18} L1178,${WL + 32}`} fill="none" stroke={color.ice100} strokeWidth={2} />
-    </svg>
-    <div style={{ ...label, left: 180, top: WL + 70 }}>
-      thin ice
-      <div style={sub}>new, smooth</div>
-    </div>
-    <div style={{ ...label, left: 650, top: WL + 120 }}>
-      first-year
-      <div style={sub}>flat floes</div>
-    </div>
-    <div style={{ ...label, left: 1500, top: WL + 300 }}>
-      multi-year
-      <div style={sub}>ridged, deep keel</div>
-    </div>
-    <div style={{ ...label, left: 900, top: WL + 104, fontSize: 22, width: 300, lineHeight: 1.25, textAlign: "right" }}>
-      wind-roughened water
-      <br />
-      looks like ice
-    </div>
-    <div style={{ position: "absolute", left: 180, top: H - 120, fontFamily: font.sans, fontWeight: 500, fontSize: 20, color: color.ice500 }}>
-      Bracket = typical thickness of the ice type. Radar does not measure it; it is inferred from the type.
-    </div>
-    <div
-      style={{ position: "absolute", left: 820, top: 96, width: 980, fontFamily: font.sans, fontWeight: 600, fontSize: 46, lineHeight: 1.18, color: color.text }}
-    >
-      Radar sees roughness, not thickness.
-    </div>
-  </AbsoluteFill>
-);
+/**
+ * Frame 03 carries no text (storyboard 2026-12-06): the presenter names the surfaces. The thickness brackets
+ * went with the text, because without their caption they read as stray marks. Kept as a component so the
+ * transitions keep their `text` fade without changes.
+ */
+export const RadarLabels: React.FC<{ opacity?: number }> = () => null;
 
 /** Frame 03 picture. `sat` = false hides the satellite (the 02→03 transition draws its own, in flight). */
 export const RadarScene: React.FC<{ t: number; text?: number; sat?: boolean; beam?: number; wm?: boolean }> = ({ t, text = 1, sat = true, beam = 1, wm = true }) => (

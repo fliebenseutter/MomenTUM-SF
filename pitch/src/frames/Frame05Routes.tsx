@@ -1,81 +1,16 @@
 import React from "react";
 import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
-import { detourKpis } from "../lib/detour";
 import { RouteMap } from "../lib/RouteMap";
-import { findRoute, type Route, type ShipClass } from "../lib/scene";
-import { color, font, LOOP, num } from "../lib/theme";
-import { DataTag, fmt, Grain, Title, Vignette, Wordmark } from "../lib/ui";
-import { Legend, dateLabel } from "./Frame04Map";
+import { findRoute, type ShipClass } from "../lib/scene";
+import { color, LOOP } from "../lib/theme";
+import { DataTag, Grain, Vignette, Wordmark } from "../lib/ui";
+import { Legend } from "./Frame04Map";
+
+// Frame 05 (storyboard 2026-12-06): the dromos route through the passage against the conventional plan's
+// detour via Panama, zoomed onto the route. No numbers or headline on screen: the presenter gives them and
+// shows the live Chalk route API in a browser tab. Hero scene: the detour is the conventional plan's real line.
 
 export type RoutesProps = { shipClass: ShipClass };
-
-export const CLASS_LABEL: Record<ShipClass, string> = { PC3: "Polar Class 3", PC7: "Polar Class 7", none: "non-ice-class" };
-
-const days = (h: number | null | undefined) => (h == null ? "—" : `${fmt(h / 24)} days`);
-
-const RouteRow: React.FC<{ swatch: React.ReactNode; name: string; nm: string; time: string; dim?: boolean }> = ({ swatch, name, nm, time, dim }) => (
-  <div style={{ display: "flex", alignItems: "center", gap: 18, padding: "8px 0", opacity: dim ? 0.85 : 1 }}>
-    <svg width={56} height={14}>{swatch}</svg>
-    <span style={{ width: 250, fontSize: 26, fontWeight: 600 }}>{name}</span>
-    <span style={{ ...num, fontSize: 28, width: 200, textAlign: "right" }}>{nm}</span>
-    <span style={{ ...num, fontSize: 28, width: 160, textAlign: "right", color: color.ice300 }}>{time}</span>
-  </div>
-);
-
-/**
- * Route card, under the map: dromos (real route from WS B) against the ice-free detour (estimate, lib/detour.ts).
- * Simplified on purpose: distance and days only; the full KPIs stay in the GeoJSON and the demo.
- */
-export const RouteCard: React.FC<{ aware?: Route; shipClass: ShipClass; opacity?: number; style?: React.CSSProperties }> = ({ aware, shipClass, opacity = 1, style }) => {
-  const d = detourKpis(shipClass);
-  const shorter = aware?.distance_nm != null ? d.distance_nm - aware.distance_nm : null;
-  return (
-    <div
-      style={{
-        position: "absolute",
-        left: 70,
-        top: 680,
-        padding: "18px 30px 16px",
-        background: "rgba(11,29,46,0.88)",
-        border: `1px solid ${color.ocean500}`,
-        borderRadius: 10,
-        fontFamily: font.sans,
-        color: color.text,
-        opacity,
-        ...style,
-      }}
-    >
-      <div style={{ display: "flex", alignItems: "flex-end", gap: 60 }}>
-        <div>
-          {aware ? (
-            <RouteRow
-              swatch={<line x1={2} y1={7} x2={54} y2={7} stroke={color.accent} strokeWidth={6} strokeLinecap="round" />}
-              name="dromos"
-              nm={`${fmt(aware.distance_nm)} nm`}
-              time={days(aware.duration_h)}
-            />
-          ) : (
-            <div style={{ fontSize: 26, fontWeight: 600, color: color.danger, padding: "8px 0" }}>No safe route through the ice today</div>
-          )}
-          <RouteRow
-            swatch={<line x1={2} y1={7} x2={54} y2={7} stroke={color.neutral400} strokeWidth={4} strokeDasharray="10 7" strokeLinecap="round" />}
-            name="ice-free detour*"
-            nm={`≈${fmt(d.distance_nm)} nm`}
-            time={d.duration_h == null ? "—" : `≈${days(d.duration_h)}`}
-            dim
-          />
-        </div>
-        {shorter !== null && (
-          <div style={{ paddingBottom: 10 }}>
-            <div style={{ ...num, fontSize: 64, fontWeight: 500, color: color.accent, lineHeight: 1 }}>{fmt(shorter)} nm</div>
-            <div style={{ fontSize: 24, color: color.ice300, marginTop: 6 }}>shorter with dromos</div>
-          </div>
-        )}
-      </div>
-      <div style={{ fontSize: 16, color: color.ice500, marginTop: 10 }}>* via the Panama Canal and Bering Strait, estimated at open-water speed</div>
-    </div>
-  );
-};
 
 /** Full routes scene; `reveal` and `cardIn` let transitions build it up. `zoom` 1 = zoomed onto the route. */
 export const RoutesScene: React.FC<RoutesProps & { frame: number; reveal?: number; cardIn?: number; zoom?: number }> = ({
@@ -89,8 +24,6 @@ export const RoutesScene: React.FC<RoutesProps & { frame: number; reveal?: numbe
   const f = frame % LOOP;
   const shipAt = interpolate(f, [0, 150], [0, 1], { extrapolateRight: "clamp" });
   const shipOpacity = interpolate(f, [0, 10, 150, 170], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const date = aware?.date ?? findRoute(shipClass, "naive")?.date ?? "";
-  const title = aware ? "The short way, safely" : `${CLASS_LABEL[shipClass]}: only the long way round`;
   return (
     <AbsoluteFill style={{ background: color.ocean700 }}>
       <RouteMap
@@ -105,9 +38,7 @@ export const RoutesScene: React.FC<RoutesProps & { frame: number; reveal?: numbe
         labels={reveal}
       />
       <Vignette />
-      <Title kicker={`Northwest Passage · ${CLASS_LABEL[shipClass]} · ${dateLabel(date)}`} title={title} opacity={cardIn} />
-      <RouteCard aware={aware} shipClass={shipClass} opacity={cardIn} style={{ transform: `translateY(${(1 - cardIn) * 30}px)` }} />
-      <Legend risk={shipClass} opacity={cardIn} />
+      <Legend chart="fresh" risk={shipClass} routes opacity={cardIn} />
       <DataTag />
     </AbsoluteFill>
   );

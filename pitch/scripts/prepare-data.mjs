@@ -30,7 +30,12 @@ const fail = (msg) => {
 };
 
 // The default scene is pinned file by file, so new fixtures never change the default renders.
-const DEFAULT_SCENE = "nwp_20250820";
+// Hero scene (decision log 2026-12-06): NWP 2024-08-25, PC7. Its files do not follow the routes_/ice_ naming:
+// the dromos route and the conventional detour come from hero_nwp_20240825_PC7.geojson, the fresh (dromos) and
+// week-old (conventional) ice grids from docs/hero/2024-08-25/fixtures/. Frame 04 shows both grids.
+const DEFAULT_SCENE = "nwp_20240825";
+const HERO_SCENE = "nwp_20240825";
+const HERO_ICE_DIR = path.resolve(root, "../docs/hero/2024-08-25/fixtures");
 const PINNED = { nwp_20250820: { routes: "cmems", ice: "cmems_coarse" } };
 
 // --- index the fixtures folder: kind_corridor_date_token.ext
@@ -58,13 +63,14 @@ if (process.argv.includes("--list")) {
 const routesOverrideScene = env("DROMOS_ROUTES") && path.basename(env("DROMOS_ROUTES")).match(/^routes_([^_]+_\d{8})_/)?.[1];
 const SCENE = env("DROMOS_SCENE") ?? routesOverrideScene ?? DEFAULT_SCENE;
 const pin = PINNED[SCENE] ?? {};
+const HERO = SCENE === HERO_SCENE && !env("DROMOS_ROUTES");
 const sceneFiles = (kind) => index.filter((x) => x.scene === SCENE && x.kind === kind);
 const choices = (xs) => xs.map((x) => x.token).join(", ") || "none";
 
 // --- routes
 const loadRoutes = (p) => JSON.parse(readFileSync(p, "utf8"));
 const isSynthetic = (fc) => Boolean(fc.properties?.synthetic) || fc.features.some((f) => f.properties?.synthetic !== false);
-let ROUTES = env("DROMOS_ROUTES");
+let ROUTES = env("DROMOS_ROUTES") ?? (HERO ? path.join(dir, "hero_nwp_20240825_PC7.geojson") : undefined);
 if (!ROUTES) {
   const all = sceneFiles("routes");
   const want = env("DROMOS_ROUTES_SOURCE") ?? pin.routes;
@@ -74,8 +80,41 @@ if (!ROUTES) {
   if (hits.length > 1) fail(`scene ${SCENE} has several route sets (${choices(hits)}): set DROMOS_ROUTES_SOURCE`);
   ROUTES = path.join(dir, hits[0].file);
 }
-const routesFc = loadRoutes(ROUTES);
-const routesToken = path.basename(ROUTES).match(/^routes_[^_]+_\d{8}_(.+)\.geojson$/)?.[1];
+// Hero file: one dromos route + the conventional plan (detour via Panama) + a `saved` block.
+const heroRaw = HERO ? loadRoutes(ROUTES) : null;
+const heroPlan = (plan) => {
+  const f = heroRaw?.features.find((x) => x.properties?.plan === plan);
+  if (heroRaw && !f) fail(`${path.basename(ROUTES)} has no "${plan}" feature`);
+  return f;
+};
+const routesFc = HERO
+  ? {
+      type: "FeatureCollection",
+      properties: {},
+      features: [heroPlan("dromos")].map((f) => ({
+        type: "Feature",
+        geometry: f.geometry,
+        properties: {
+          route_id: `nwp_20240825_PC7_ice_aware`,
+          corridor: "nwp",
+          date: heroRaw.properties.date,
+          ship_class: heroRaw.properties.ship_class,
+          variant: "ice_aware",
+          ice_source: "cmems",
+          distance_nm: f.properties.distance_nm,
+          duration_h: f.properties.duration_h,
+          fuel_t: f.properties.fuel_t,
+          co2_t: f.properties.co2_t,
+          min_rio: f.properties.min_rio,
+          blocked: Boolean(f.properties.blocked),
+          model_version: "",
+          synthetic: false,
+          kpi_basis: "polarroute_ice_resistance",
+        },
+      })),
+    }
+  : loadRoutes(ROUTES);
+const routesToken = HERO ? "cmems" : path.basename(ROUTES).match(/^routes_[^_]+_\d{8}_(.+)\.geojson$/)?.[1];
 const iceSources = [...new Set(routesFc.features.map((f) => f.properties?.ice_source).filter(Boolean))];
 if (iceSources.length > 1) fail(`${path.basename(ROUTES)} mixes ice sources (${iceSources.join(", ")})`);
 const routeIceSource = iceSources[0] ?? routesToken;
@@ -86,7 +125,7 @@ const resolveIce = (token, what) => {
   if (!hit) fail(`no ice_${SCENE}_${token}.nc for the ${what}; ice grids for ${SCENE}: ${choices(sceneFiles("ice"))}`);
   return path.join(dir, hit.file);
 };
-let ICE = env("DROMOS_ICE");
+let ICE = env("DROMOS_ICE") ?? (HERO ? path.join(HERO_ICE_DIR, "ice_fresh_cmems_coarse.nc") : undefined);
 if (!ICE) {
   // The pinned grid goes with the pinned route set only.
   const want = env("DROMOS_ICE_SOURCE") ?? (routesToken && routesToken === pin.routes ? pin.ice : undefined);
@@ -202,21 +241,58 @@ const RIV = {
 };
 // 0 = normal, 1 = elevated risk (-10 <= RIO < 0, polar classes), 2 = blocked
 // (PC: RIO < -10; non-ice-class: RIO < 0), -1 = land / no data.
-const riskCode = (cls, k) => {
-  if (!isSea(k) || !(sod[k] >= 0)) return -1;
-  const c = Math.min(10, Math.max(0, Math.round(sic[k] / 10)));
-  const rio = c * RIV[cls][sod[k]] + (10 - c) * RIV[cls][0];
+const riskOf = (cls, s, d, sea) => {
+  if (!sea || !(d >= 0)) return -1;
+  const c = Math.min(10, Math.max(0, Math.round(s / 10)));
+  const rio = c * RIV[cls][d] + (10 - c) * RIV[cls][0];
   if (cls === "none") return rio < 0 ? 2 : 0;
   return rio < -10 ? 2 : rio < 0 ? 1 : 0;
 };
 const idx = Array.from({ length: n }, (_, k) => k);
+const riskCode = (cls, k) => riskOf(cls, sic[k], sod[k], isSea(k));
 const risk = Object.fromEntries(Object.keys(RIV).map((cls) => [cls, idx.map((k) => riskCode(cls, k))]));
+
+// --- hero: the week-old, coarse chart the conventional plan used (same grid, real CMEMS 2024-08-18, 25 km block-max)
+let old = null;
+if (HERO && !background) {
+  const o = readGrid(path.join(HERO_ICE_DIR, "ice_conventional_coarse.nc"));
+  if (o.lat.length !== lat.length || o.lon.length !== lon.length || Math.abs(o.lat[0] - lat[0]) > 1e-6 || Math.abs(o.lon[0] - lon[0]) > 1e-6) {
+    fail("hero: the week-old grid is not on the fresh grid");
+  }
+  const oland = o.land ?? land;
+  const oSea = (k) => Number.isFinite(o.SIC[k]) && !(oland && oland[k]);
+  old = {
+    date: o.attrs.baseline_info_date ?? "",
+    note: o.attrs.model_version ?? "",
+    sic: idx.map((k) => (oSea(k) ? Math.round(o.SIC[k]) : -1)),
+    risk: Object.fromEntries(Object.keys(RIV).map((cls) => [cls, idx.map((k) => riskOf(cls, o.SIC[k], o.SOD[k], oSea(k)))])),
+  };
+}
+const conv = HERO ? heroPlan("conventional") : null;
+const hero = HERO
+  ? {
+      date: heroRaw.properties.date,
+      ship_class: heroRaw.properties.ship_class,
+      saved: heroRaw.properties.saved,
+      conventional_status: heroRaw.properties.conventional_status,
+      old_chart: old ? { date: old.date, note: old.note } : null,
+      detour: {
+        coords: conv.geometry.coordinates,
+        distance_nm: conv.properties.distance_nm,
+        duration_h: conv.properties.duration_h,
+        fuel_t: conv.properties.fuel_t,
+        co2_t: conv.properties.co2_t,
+        basis: conv.properties.basis,
+      },
+    }
+  : null;
 
 const grid = {
   lat0: lat[0], lon0: lon[0], dlat: step(lat), dlon: step(lon), nlat: lat.length, nlon: lon.length,
   sic: idx.map((k) => (isSea(k) ? Math.round(sic[k]) : -1)),
   risk,
   coverage,
+  old: old ? { sic: old.sic, risk: old.risk } : null,
   sic_std: std && std.some(Number.isFinite) ? idx.map((k) => (isSea(k) && Number.isFinite(std[k]) ? Math.round(std[k]) : -1)) : null,
 };
 
@@ -280,6 +356,7 @@ const scene = {
   },
   grid,
   routes,
+  hero,
   land: landRings,
   globe,
 };
@@ -299,6 +376,12 @@ console.log(
     `  credits:    ${credits.join(" | ")}`,
     `  blocked cells: PC3 ${count("PC3", 2)}, PC7 ${count("PC7", 2)}, none ${count("none", 2)} | elevated PC7 ${count("PC7", 1)}`,
     ...routes.map((r) => `  route ${r.ship_class} ${r.variant}: ${r.distance_nm ?? "-"} nm, ${kpi(r)}, min RIO ${r.min_rio ?? "-"}, kpi_basis ${r.kpi_basis}`),
-    ...(missing.length ? [`  no route (absent): ${missing.join(", ")}`] : []),
+    ...(missing.length && !HERO ? [`  no route (absent): ${missing.join(", ")}`] : []),
+    ...(hero
+      ? [
+          `  hero: conventional ${hero.detour.distance_nm} nm (detour via Panama); saved ${hero.saved.distance_nm} nm (${hero.saved.distance_pct} %), USD ${hero.saved.fuel_cost_usd + hero.saved.charter_cost_usd}`,
+          `  week-old chart: ${old ? `${old.date} (${old.note}); blocked PC7 cells ${old.risk.PC7.filter((v) => v === 2).length}` : "none"}`,
+        ]
+      : []),
   ].join("\n"),
 );

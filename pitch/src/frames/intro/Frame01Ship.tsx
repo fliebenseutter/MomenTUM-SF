@@ -135,24 +135,6 @@ export const ShipScene: React.FC<{ t: number; text?: number; wm?: boolean; zoom?
         <FloeLayer {...NEAR} t={t} width={W + reach} x0={-reach} bob={2.5} />
       </g>
     </svg>
-    <div
-      style={{
-        position: "absolute",
-        left: 1160,
-        top: 190,
-        width: 720,
-        fontFamily: font.sans,
-        fontWeight: 600,
-        fontSize: 54,
-        lineHeight: 1.15,
-        color: color.text,
-        opacity: text,
-      }}
-    >
-      Arctic routes are short.
-      <br />
-      Ice makes them dangerous.
-    </div>
     {wm && <Wordmark />}
   </AbsoluteFill>
 );

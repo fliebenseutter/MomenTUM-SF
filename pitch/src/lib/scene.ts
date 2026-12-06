@@ -42,6 +42,18 @@ export type Grid = {
   coverage: number[] | null;
   /** SIC uncertainty in % (model ensemble spread or product uncertainty), -1 = none; null if no input has it. */
   sic_std: number[] | null;
+  /** Hero scene only: the week-old, coarse chart the conventional plan used (same grid). */
+  old: { sic: number[]; risk: Record<ShipClass, number[]> } | null;
+};
+
+/** Hero scene (NWP 2024-08-25, PC7): savings and the conventional plan, from hero_nwp_20240825_PC7.geojson. */
+export type Hero = {
+  date: string;
+  ship_class: ShipClass;
+  saved: { distance_nm: number; distance_pct: number; time_h: number; fuel_t: number; co2_t: number; fuel_cost_usd: number; charter_cost_usd: number };
+  conventional_status: string;
+  old_chart: { date: string; note: string } | null;
+  detour: { coords: LonLat[]; distance_nm: number; duration_h: number; fuel_t: number; co2_t: number; basis: string };
 };
 
 export type Scene = {
@@ -66,6 +78,7 @@ export type Scene = {
   };
   grid: Grid;
   routes: Route[];
+  hero: Hero | null;
   land: LonLat[][];
   /** Arctic land rings (Natural Earth 1:110m, >= 30°N) for the orbital view. */
   globe: LonLat[][];
@@ -84,3 +97,8 @@ export const startPoint = (): LonLat | undefined =>
 export const hasModel = (): boolean => Boolean(scene.grid.coverage?.some((c) => c === 1));
 
 export const sicAt = (g: Grid, i: number, j: number): number => g.sic[i * g.nlon + j] ?? -1;
+
+/** Which ice chart a map shows: today's fresh chart, or the hero scene's week-old chart. */
+export type Chart = "fresh" | "old";
+export const chartSic = (c: Chart): number[] => (c === "old" && scene.grid.old ? scene.grid.old.sic : scene.grid.sic);
+export const chartRisk = (c: Chart, cls: ShipClass): number[] => (c === "old" && scene.grid.old ? scene.grid.old.risk[cls] : scene.grid.risk[cls]);

@@ -1,18 +1,18 @@
 # pitch/: dromos pitch animation (WS C)
 
-Remotion project and clip player for the pitch opener described in [`docs/ui/animation-brief.md`](../docs/ui/animation-brief.md). It is a self-contained Node project: it doesn't touch the Python/Chalk setup (`pyproject.toml`, `uv.lock`).
+Remotion project and clip player for the 3-minute pitch. **Frame order, on-screen text rules and the spoken text: [`STORYBOARD.md`](STORYBOARD.md) and [`SPEAKER-SCRIPT.md`](SPEAKER-SCRIPT.md)** (signed off 2026-12-06; they override the older [`docs/ui/animation-brief.md`](../docs/ui/animation-brief.md) where the two differ). It is a self-contained Node project: it doesn't touch the Python/Chalk setup (`pyproject.toml`, `uv.lock`).
 
 ## What's here
 
 | Path | What |
 |---|---|
 | `src/frames/intro/` | Illustrative intro, code-built in the brief's style (flat vector, grain, dromos palette, no numbers): **01** ship, **02** satellite, **03** radar cross-section, **03b** context layers, and the transitions 01→02→03→03b→04 |
-| `src/frames/` | Code-built frames: **04** ice map, **04b** Chalk fan-out, **05** routes + KPI card (PC7), **05b** same day for a non-ice-class ship, **06** voyage cost, and the transitions between them |
-| `src/frames/own/` | Frames **07** why our own satellites, **08** orbit (polar SSO vs GEO), **09** business case and outlook. Pitch roadmap, after the demo. Numbers from `docs/research/fliebenseutter/2026-12-05-own-satellite/` (`orbit.py`, `economics.py`, `summary.md`) |
+| `src/frames/` | Code-built data frames on the hero scene: **04** week-old chart, passage closed (red ✕ where it closes the dromos route) → click → **04o** fresh chart, passage open, dromos route; **04b** the real Chalk pipeline (train on H100 → route fan-out in Sandboxes → route API on a ScalingGroup); **05** dromos route vs the detour via Panama; **06** the two savings figures, "computed on Chalk"; and the transitions between them |
+| `src/frames/own/` | **08** own polar-orbit satellites (no text), **10** closing frame. **07** and **09** are no longer in the deck (storyboard); their sources stay for reference |
 | `src/lib/` | Theme tokens (brief §2), polar projection, cached map bitmap, route map, shared UI |
 | `scripts/prepare-data.mjs` | Reads the ice grid (`.nc`, NetCDF4 via `h5wasm`) and route GeoJSON from the fixtures, computes POLARIS risk per cell and ship class, and writes `src/data/scene.json` (git-ignored) |
 | `scripts/render.mjs` | Renders clips to `clips/*.mp4` and rest keyframes to `keyframes/rest_*.png` |
-| `player/` | Arrow-key player: loops each frame until →, finishes the loop, plays the transition, starts the next loop. Frames marked `once` in `manifest.json` (03b, 06, 07, 09) play a single time and hold their last frame. Loops are double-buffered (two `<video>` copies), so there is no blink at the wrap. `manifest.json` lists the 12 frames |
+| `player/` | Arrow-key player: loops each frame until →, finishes the loop, plays the transition, starts the next loop. Frames marked `once` in `manifest.json` (03b, 06, 07, 09) play a single time and hold their last frame. Loops are double-buffered (two `<video>` copies), so there is no blink at the wrap. `manifest.json` lists the 11 frames |
 
 Frames 01–03b are code-built too (`src/frames/intro/`), so the whole deck renders from this project. How they connect:
 - **One camera move.** Each transition starts on the previous loop's frame 0 and ends on the next loop's frame 0. All eight hand-off frames (01→02 … 03b→04) match the loops they join pixel for pixel (checked on PNG stills).
@@ -41,12 +41,13 @@ Rendering needs a Chromium. Set `REMOTION_BROWSER` to use an installed Chrome in
 $env:REMOTION_BROWSER = "C:\Program Files\Google\Chrome\Application\chrome.exe"; npm run render
 ```
 
-Player keys: → / space / click = next (or the next caption step), ← = back (cut), 1–9 = jump (frames 07–09 sit at positions 10–12: reach them with →), F = fullscreen, H = hide the status bar. Add `?frame=5` to the URL to start at a given frame.
+Player keys: → / space / click = next (or the next caption step), ← = back (cut), 1–9 = jump (08 and the close sit at positions 10–11: reach them with →), F = fullscreen, H = hide the status bar. Add `?frame=5` to the URL to start at a given frame.
 
 ## Data and honesty
 
 **Which data (choose a scene).** `prepare-data` reads `DROMOS_FIXTURES` (default `../data/fixtures`). A scene is `<corridor>_<YYYYMMDD>`. The script does not guess: if a choice is ambiguous it stops and lists the options. It prints the files it used, the credits and each route's KPIs.
-- **Default = the CP1 story:** `nwp_20250820`, pinned to `routes_nwp_20250820_cmems.geojson` + `ice_nwp_20250820_cmems_coarse.nc` (Copernicus Marine, 20 Aug 2025). Adding fixtures does not change it.
+- **Default = the hero scene** (decision log 2026-12-06): `nwp_20240825`, PC7. The dromos route and the conventional detour come from `data/fixtures/hero_nwp_20240825_PC7.geojson` (with its `saved` block); the fresh and the week-old ice grids from `docs/hero/2024-08-25/fixtures/` (2×2-coarsened copies, for illustration). Frame 04 shows the week-old chart, 04o the fresh one.
+- **The CP1 story** is still pinned: `DROMOS_SCENE=nwp_20250820` (`routes_nwp_20250820_cmems.geojson` + `ice_nwp_20250820_cmems_coarse.nc`). Frames 04/04o/06 need the hero data to show the closed chart and the savings.
 - List the scenes: `node scripts/prepare-data.mjs --list`.
 - Pick one (PowerShell; the variable stays set for the session, so clear it with `Remove-Item Env:DROMOS_SCENE`):
   ```powershell

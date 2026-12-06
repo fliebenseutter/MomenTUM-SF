@@ -3,7 +3,7 @@ import { AbsoluteFill, Img } from "remotion";
 import { DETOUR_ENTRY, DETOUR_EXIT } from "./detour";
 import { baseMap, MAP_IMG, riskHatch } from "./mapImage";
 import { densify, project, viewAt, viewCss, viewPoint } from "./projection";
-import type { LonLat, Route, ShipClass } from "./scene";
+import { scene, type Chart, type LonLat, type Route, type ShipClass } from "./scene";
 import { color, font, H, W } from "./theme";
 
 type Pt = [number, number];
@@ -57,7 +57,12 @@ export type RouteMapProps = {
   labels?: number;
   /** Map zoom: 0 = frame 04's full view, 1 = zoomed onto the route (frames 04b–05b). */
   zoom?: number;
+  /** Which ice chart (hero scene: "old" = the week-old chart of the conventional plan). */
+  chart?: Chart;
 };
+
+// Hero scene: the conventional plan's real detour line (searoute via Panama), else the illustrative waypoints.
+const DETOUR_LINE: LonLat[] | null = scene.hero?.detour.coords ?? null;
 
 /** Last point of a screen polyline that is still inside the frame (with a margin), walking from `from`. */
 const edgePoint = (pts: Pt[], fromEnd: boolean, margin = 70): Pt => {
@@ -81,10 +86,11 @@ export const RouteMap: React.FC<RouteMapProps> = ({
   hatch = 1,
   labels = 1,
   zoom = 1,
+  chart = "fresh",
 }) => {
   const a = useMemo(() => (aware ? polyline(aware.coords) : undefined), [aware]);
-  const exit = useMemo(() => polyline(DETOUR_EXIT), []);
-  const entry = useMemo(() => polyline(DETOUR_ENTRY), []);
+  const exit = useMemo(() => polyline(DETOUR_LINE ?? DETOUR_EXIT), []);
+  const entry = useMemo(() => polyline(DETOUR_LINE ?? DETOUR_ENTRY), []);
   const ship = a && shipAt !== null ? a.at(shipAt) : undefined;
   const k = viewAt(zoom).s; // keep strokes a steady width on screen while the map zooms
   // Detour labels sit in screen space, where each leg leaves / enters the visible frame.
@@ -94,12 +100,12 @@ export const RouteMap: React.FC<RouteMapProps> = ({
   return (
     <AbsoluteFill>
       <div style={{ position: "absolute", left: 0, top: 0, width: W, height: H, transformOrigin: "0 0", transform: viewCss(zoom) }}>
-        <Img src={baseMap()} style={MAP_IMG} />
-        {hatch > 0 && <Img src={riskHatch(shipClass, 1)} style={{ ...MAP_IMG, opacity: 0.35 * hatch }} />}
-        {hatch > 0 && <Img src={riskHatch(shipClass, 2)} style={{ ...MAP_IMG, opacity: 0.6 * hatch }} />}
+        <Img src={baseMap(chart)} style={MAP_IMG} />
+        {hatch > 0 && <Img src={riskHatch(shipClass, 1, chart)} style={{ ...MAP_IMG, opacity: 0.35 * hatch }} />}
+        {hatch > 0 && <Img src={riskHatch(shipClass, 2, chart)} style={{ ...MAP_IMG, opacity: 0.6 * hatch }} />}
         <svg width={W} height={H} style={{ position: "absolute", inset: 0, overflow: "visible" }}>
           {detour &&
-            [exit, entry].map((l, i) => (
+            (DETOUR_LINE ? [exit] : [exit, entry]).map((l, i) => (
               <path
                 key={i}
                 d={l.d}
@@ -128,7 +134,7 @@ export const RouteMap: React.FC<RouteMapProps> = ({
       </div>
       {detour && (
         <AbsoluteFill style={{ opacity: labels, fontFamily: font.sans, fontSize: 20, color: color.ice300 }}>
-          <div style={{ position: "absolute", left: exitLabel[0], top: exitLabel[1] - 46, whiteSpace: "nowrap", transform: "translateX(-100%)" }}>to the Panama Canal ↘</div>
+          <div style={{ position: "absolute", left: exitLabel[0], top: exitLabel[1] - 46, whiteSpace: "nowrap", transform: "translateX(-100%)" }}>to Panama ↘</div>
           <div style={{ position: "absolute", left: entryLabel[0], top: entryLabel[1] + 14, whiteSpace: "nowrap" }}>↖ from the Bering Strait</div>
         </AbsoluteFill>
       )}
