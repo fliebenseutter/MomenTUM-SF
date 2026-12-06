@@ -1,7 +1,8 @@
 import React from "react";
 import { AbsoluteFill, Easing, interpolate, useCurrentFrame } from "remotion";
-import { findRoute, type Route, type ShipClass } from "../lib/scene";
-import { color, font, LOOP, num } from "../lib/theme";
+import { DETOUR_NM, detourKpis } from "../lib/detour";
+import { findRoute, type ShipClass } from "../lib/scene";
+import { color, font, FPS, num } from "../lib/theme";
 import { DataTag, fmt, Grain, Title, Wordmark } from "../lib/ui";
 
 export type CostProps = {
@@ -16,7 +17,9 @@ export type CostProps = {
 
 export type Cost = { fuel: number; time: number; total: number; perNm: number | null };
 
-export const voyageCost = (r: Route | undefined, p: CostProps): Cost | null => {
+type Voyage = { fuel_t: number | null; duration_h: number | null; distance_nm: number | null; blocked?: boolean };
+
+export const voyageCost = (r: Voyage | undefined, p: CostProps): Cost | null => {
   if (!r || r.blocked || r.fuel_t === null || r.duration_h === null) return null;
   const fuel = r.fuel_t * p.bunkerUsdPerT;
   const time = (r.duration_h / 24) * p.charterUsdPerDay;
@@ -68,7 +71,7 @@ const Bar: React.FC<{ label: string; tone: string; cost: Cost | null; max: numbe
             {star}
           </div>
           <div style={{ position: "absolute", left: BAR_X - 70, top: 84, ...num, fontSize: 18, color: color.ice500, opacity: grow }}>
-            fuel {usd(cost.fuel)} · ship time {usd(cost.time)} · {cost.perNm !== null ? `$${fmt(cost.perNm, 0)} / nm` : "—"}
+            fuel {usd(cost.fuel)} · ship time {usd(cost.time)}
           </div>
         </>
       ) : (
@@ -78,49 +81,41 @@ const Bar: React.FC<{ label: string; tone: string; cost: Cost | null; max: numbe
   );
 };
 
+/** Frame 06 plays once (no loop): the bars grow, the saving counts up, then it holds. */
+export const ONCE_06 = 4 * FPS;
+
 export const CostScene: React.FC<CostProps & { grow: number; opacity?: number }> = ({ grow, opacity = 1, ...p }) => {
-  const naive = findRoute(p.shipClass, "naive");
   const aware = findRoute(p.shipClass, "ice_aware");
-  const cn = voyageCost(naive, p);
+  const cd = voyageCost(detourKpis(p.shipClass), p);
   const ca = voyageCost(aware, p);
-  const max = Math.max(cn?.total ?? 0, ca?.total ?? 0, 1);
-  // Savings only make sense against an achievable baseline. A naive plan that ignores the ice gives an
-  // ice-free estimate (routing/README.md, PR #17), so no savings figure is shown against it.
-  const estimate = naive?.kpi_basis === "ice_free";
-  const saved = cn && ca && !estimate ? cn.total - ca.total : null;
+  const max = Math.max(cd?.total ?? 0, ca?.total ?? 0, 1);
+  const saved = cd && ca ? cd.total - ca.total : null;
   const placeholder = !p.assumptionsSource.trim();
-  const noneBlocked = !findRoute("none", "ice_aware") && Boolean(findRoute("none", "naive")?.blocked);
   const cls = p.shipClass === "none" ? "non-ice-class" : p.shipClass;
 
   return (
     <AbsoluteFill style={{ opacity }}>
-      <Title kicker={`Voyage cost · ${p.shipClass === "none" ? "non-ice-class" : p.shipClass} · Northwest Passage`} title={estimate ? "What a compliant voyage costs" : "What the detour is worth"} />
-      <Bar label="naive" tone={color.neutral400} cost={cn} max={max} grow={grow} y={300} note={naive?.blocked ? "blocked for this ship" : undefined} estimate={estimate} />
-      <Bar label="dromos" tone={color.accent} cost={ca} max={max} grow={grow} y={500} />
-      <div style={{ position: "absolute", left: 70 + BAR_X - 70, top: 650, display: "flex", gap: 28, fontFamily: font.sans, fontSize: 18, color: color.ice300 }}>
+      <Title kicker={`Voyage cost · ${cls} · Northwest Passage`} title="What the short way saves" />
+      <Bar label="ice-free detour*" tone={color.neutral400} cost={cd} max={max} grow={grow} y={260} />
+      <Bar label="dromos" tone={color.accent} cost={ca} max={max} grow={grow} y={440} note="no safe route for this ship" />
+      <div style={{ position: "absolute", left: 70 + BAR_X - 70, top: 590, display: "flex", gap: 28, fontFamily: font.sans, fontSize: 18, color: color.ice300 }}>
         <span><span style={{ display: "inline-block", width: 18, height: 12, background: color.ice300, marginRight: 8 }} />fuel</span>
         <span><span style={{ display: "inline-block", width: 18, height: 12, background: `repeating-linear-gradient(135deg, ${color.ice300} 0 3px, transparent 3px 6px)`, border: `1px solid ${color.ice300}`, marginRight: 8 }} />ship time (charter)</span>
       </div>
-      {estimate ? (
-        <div style={{ position: "absolute", left: 70 + BAR_X - 70, top: 730, width: 1150 }}>
-          <div style={{ ...num, fontSize: 18, letterSpacing: 1.5, color: color.ice500 }}>COMPLIANT VOYAGE · {cls}</div>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 28 }}>
-            <span style={{ ...num, fontSize: 88, fontWeight: 500, color: color.accent, lineHeight: 1.1 }}>{ca ? usd(ca.total * grow) : "—"}</span>
-            <span style={{ ...num, fontSize: 30, color: color.ice300 }}>{ca?.perNm != null ? `${usd(ca.perNm * grow)} / nm` : ""}</span>
-          </div>
-          <div style={{ fontFamily: font.sans, fontSize: 18, color: color.ice500, marginTop: 10, lineHeight: 1.4 }}>
-            * The naive plan ignores the ice: its cost is an ice-free estimate, not achievable, so no savings figure is shown.
-            {noneBlocked && <span style={{ color: color.danger }}> Non-ice-class ships get no compliant route on this day.</span>}
-          </div>
+      <div style={{ position: "absolute", left: 70 + BAR_X - 70, top: 670 }}>
+        <div style={{ ...num, fontSize: 20, letterSpacing: 1.5, color: color.ice500 }}>SAVED PER VOYAGE</div>
+        <div style={{ ...num, fontSize: 120, fontWeight: 500, color: saved !== null && saved > 0 ? color.accent : color.ice300, lineHeight: 1.1 }}>
+          {saved === null ? "—" : usd(Math.round((saved * grow) / 1000) * 1000)}
         </div>
-      ) : (
-        <div style={{ position: "absolute", left: 70 + BAR_X - 70, top: 740 }}>
-          <div style={{ ...num, fontSize: 18, letterSpacing: 1.5, color: color.ice500 }}>SAVED PER VOYAGE</div>
-          <div style={{ ...num, fontSize: 96, fontWeight: 500, color: saved !== null && saved > 0 ? color.accent : color.ice300, lineHeight: 1.1 }}>
-            {saved === null ? "—" : usd(saved * grow)}
+        {aware?.distance_nm != null && cd && (
+          <div style={{ fontFamily: font.sans, fontSize: 26, color: color.ice300, opacity: grow }}>
+            on a route {fmt(DETOUR_NM - aware.distance_nm)} nm shorter
           </div>
-        </div>
-      )}
+        )}
+      </div>
+      <div style={{ position: "absolute", left: 70 + BAR_X - 70, top: 920, width: 1100, fontFamily: font.sans, fontSize: 17, lineHeight: 1.4, color: color.ice500 }}>
+        * Via the Panama Canal and Bering Strait: estimated at the open-water speed and fuel use of WS B&apos;s ice-free plan; canal tolls not included.
+      </div>
       <div style={{ position: "absolute", right: 70, bottom: 44, width: 760, textAlign: "right", ...num, fontSize: 15, color: placeholder ? color.danger : color.ice500 }}>
         Assumptions: bunker ${fmt(p.bunkerUsdPerT)}/t · charter ${fmt(p.charterUsdPerDay)}/day ·{" "}
         {placeholder ? "PLACEHOLDER, source TBD" : p.assumptionsSource}
@@ -131,13 +126,9 @@ export const CostScene: React.FC<CostProps & { grow: number; opacity?: number }>
 };
 
 export const Frame06Cost: React.FC<CostProps> = (props) => {
-  const f = useCurrentFrame() % LOOP;
-  // grow 0→1, hold, ease back to 0: seamless loop. The player can also freeze on the held value.
-  const grow = interpolate(f, [0, 40, 140, LOOP - 1], [0, 1, 1, 0], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-    easing: Easing.inOut(Easing.cubic),
-  });
+  const f = useCurrentFrame();
+  // Plays once: grow 0 → 1, then hold on the saving. The player holds the clip's last frame.
+  const grow = interpolate(f, [8, 64], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.inOut(Easing.cubic) });
   return (
     <AbsoluteFill style={{ background: color.ocean900 }}>
       <CostScene {...props} grow={grow} />
