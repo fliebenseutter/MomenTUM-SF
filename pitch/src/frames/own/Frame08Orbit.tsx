@@ -143,9 +143,9 @@ export const Frame08Orbit: React.FC = () => {
         </g>
       </svg>
 
-      <Stat y={200} k="Orbit" v="600 km · 97.8° · dawn-dusk" sub="Sun-synchronous: same light every pass, solar panels always lit, radar crosses the Arctic every orbit." />
+      <Stat y={200} k="Orbit" v="600 km · 97.8° · dawn-dusk" sub="Sun-synchronous: same light every pass, solar panels always lit, radar crosses the Arctic every orbit and reaches 87°N." />
       <Stat y={385} k="Pathfinder · 1 satellite" v="3–5 Arctic looks / day" sub="Imaging chances at 70–75°N (SAR, 20–45° incidence, either side)." />
-      <Stat y={555} k="Constellation · 6 satellites, 3 planes" v="a look every ~1 h" sub="Mean gap 0.8–1.2 h at 70–75°N, worst gap ≤ 7 h. Downlink at Svalbard on 96% of orbits." tone={color.accent} />
+      <Stat y={555} k="Constellation · 6 satellites, 3 planes" v="a look every ~1 h (mean)" sub="Mean gap 0.8–1.2 h at 70–75°N, worst gap ≤ 7 h. Downlink at Svalbard on 96% of orbits." tone={color.accent} />
       <Stat y={760} k="Why not geostationary" v="6° above the horizon at 75°N" sub="68× farther than LEO, pixels smeared 9×, no view above 81°N, and no radar from GEO." tone={color.danger} />
 
       <div style={{ position: "absolute", left: 70, bottom: 44, ...num, fontSize: 14, color: color.ice500, letterSpacing: 0.5, lineHeight: 1.35 }}>

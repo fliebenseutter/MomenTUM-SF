@@ -40,7 +40,7 @@ ALT_KM = 600.0  # nominal altitude, typical for SAR smallsats
 INC_MIN_DEG = 20.0
 INC_MAX_DEG = 45.0
 CORRIDOR_LATS = [60.0, 70.0, 75.0, 80.0]  # Baltic ~60 N; NWP/NSR 68-78 N; high Arctic 80 N
-CORRIDOR_LON = 0.0  # longitude does not matter for mean revisit statistics over days
+CORRIDOR_LON = 0.0  # one longitude only: fine for the mean gap; the worst gap varies somewhat with longitude
 SVALBARD = (78.23, 15.41)  # SvalSat
 MIN_ELEV_DEG = 5.0  # ground-station mask
 
@@ -184,8 +184,11 @@ def main() -> None:
     T = nodal_period(ALT_KM, inc)
     print(f"  altitude {ALT_KM:.0f} km -> inclination {inc:.2f} deg, nodal period {T / 60:.1f} min, "
           f"{orbits_per_day(ALT_KM):.2f} orbits/day, LTAN 06:00 or 18:00 (terminator orbit)")
+    far_deg = math.degrees(incidence_to_ground_km(ALT_KM, INC_MAX_DEG) / RE)
+    reach = min(90.0, 180 - inc + far_deg)
+    gap_km = (90 - reach) * math.pi / 180 * RE
     print(f"  ground track reaches {180 - inc:.1f} deg latitude; with a {INC_MAX_DEG:.0f} deg far "
-          f"incidence edge the SAR reaches the pole")
+          f"incidence edge the SAR reaches {reach:.1f} deg (polar gap radius ~{gap_km:.0f} km)")
     for revs, days in [(15, 1), (29, 2), (44, 3), (161, 11), (175, 12)]:
         h = find_repeat_alt(revs, days)
         print(f"  exact repeat {revs} revs / {days} d at {h:.1f} km (i = {sso_inclination(h):.2f} deg)")

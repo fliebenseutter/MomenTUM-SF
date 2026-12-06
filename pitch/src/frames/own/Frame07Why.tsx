@@ -11,10 +11,10 @@ type Card = { k: string; head: string; today: string; own: string; foot: string 
 const CARDS: Card[] = [
   {
     k: "Fresh",
-    head: "a look every ~1 h",
+    head: "a look every ~1 h on average",
     today: "Public radar: about one Arctic look a day, delivered within 3 h",
     own: "6 satellites, Svalbard downlink on 96% of orbits, routes on Chalk within minutes",
-    foot: "computed: orbit.py",
+    foot: "computed: orbit.py · worst gap 6–7 h",
   },
   {
     k: "Safe",

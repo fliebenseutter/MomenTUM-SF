@@ -47,7 +47,7 @@ Run `uv run python docs/research/fliebenseutter/2026-12-05-own-satellite/orbit.p
 - At 75°N it is **68×** farther away than a 600 km LEO satellite, so the same antenna gives about that much coarser resolution.
 - SAR from 36,000 km needs enormous power and antenna size. No operational system exists (*speculation*, consistent with the state of the art).
 
-**Our orbit:** 600 km circular, sun-synchronous, **inclination 97.79°**, period 96.8 min, 14.87 orbits/day. The dawn-dusk plane (local time of ascending node 06:00 or 18:00) keeps the solar panels in sunlight, which radar needs for power. It is also how Sentinel-1 flies (*verified*: 18:00 ascending node). The ground track reaches 82.2°N; with a 45° far-incidence edge, the radar reaches the pole.
+**Our orbit:** 600 km circular, sun-synchronous, **inclination 97.79°**, period 96.8 min, 14.87 orbits/day. The dawn-dusk plane (local time of ascending node 06:00 or 18:00) keeps the solar panels in sunlight, which radar needs for power. It is also how Sentinel-1 flies (*verified*: 18:00 ascending node). The ground track reaches 82.2°N; with a 45° far-incidence edge, the radar reaches **86.9°N**, which leaves a small polar gap (radius ≈ 340 km) well north of every shipping corridor (*verified*, computed).
 
 **Exact repeat options:**
 - 15 orbits/day at 561 km
@@ -64,7 +64,7 @@ Run `uv run python docs/research/fliebenseutter/2026-12-05-own-satellite/orbit.p
 
 The three planes have ascending nodes at 06:00, 10:00 and 14:00 local time. Only the 06:00 plane is dawn-dusk; the other two need bigger batteries (*speculation*).
 
-**Caveat:** these are imaging *opportunities*. A smallsat SAR images only a few minutes per orbit (duty cycle), so tasking decides which corridor each pass covers.
+**Caveat:** "a look every ~1 h" is the *mean* gap; the worst gap is 6–7 h. The script samples one longitude; the worst gap varies somewhat with longitude. These are also imaging *opportunities*. A smallsat SAR images only a few minutes per orbit (duty cycle), so tasking decides which corridor each pass covers.
 
 **Downlink:** a Svalbard (78.2°N) station with a 5° elevation mask sees 43 of 45 orbits over 3 days, **96%** (*verified*, computed). ESA calls SvalSat the only station that can contact a polar-orbiting satellite on all of its 14 daily passes (*verified*).
 
@@ -79,12 +79,13 @@ The three planes have ascending nodes at 06:00, 10:00 and 14:00 local time. Only
 - Arctic voyages pay up to **+40%** insurance on a $50–125k base premium per voyage (*verified* on the page, but dated 2020).
 
 **Better ice information is already worth money:**
-- Sentinel SAR was valued at **€24–116M a year** for Finnish and Swedish winter navigation alone (*verified*, ESA/EARSC 2016).
+- Sentinel SAR was valued at **€24–116M a year** for Baltic winter navigation alone (*verified* on ESA's page about the EARSC study, 2016; the per-country split is in the EARSC report, which we did not read).
 - Ice information cut icebreaker travel time by **up to 34%** in complex ice (*verified*: simulation, Schmitz et al. 2024).
 
 **Model, three scenarios** (all assumptions are *speculation*; see the constants in `economics.py`):
 - The addressable fleet is 3,287 ships (Baltic ice-going plus Arctic).
-- Value per ship = a share of the ice fuel penalty we remove, plus a share of the Arctic insurance uplift.
+- The two ship counts may overlap (ships trading in both), so 3,287 is an upper bound.
+- Value per ship = a share of the ice fuel penalty we remove, plus a share (25%) of the Arctic insurance uplift.
 - We charge a share of that value, and add data sales to ice services, coast guards and insurers.
 - Capex is 6 satellites at €15M each (*speculation*: no public unit price found), plus rideshare launch at ≈ $0.7M each (*verified*, secondary: $350k for 50 kg + $7k/kg). Ground and operations cost €8M a year.
 
@@ -117,7 +118,7 @@ The three planes have ascending nodes at 06:00, 10:00 and 14:00 local time. Only
 
 ## 6. Three-minute pitch: the 30–40 s for this part
 
-> "Today dromos runs on public satellites. That is the demonstrator you just saw. But public data is a day old, a single failure took half of Europe's radar fleet offline for three years, and others decide what we can see.
+> "Today dromos runs on public satellites. That is the demonstrator you just saw. But public radar sees the Arctic about once a day, a single failure took half of Europe's radar fleet offline for three years, and others decide what we can see.
 > So we launch our own: radar smallsats in a polar, dawn-dusk orbit at 600 kilometres. Not geostationary: from there the Arctic is a sliver six degrees above the horizon. Six satellites give us a fresh look at every corridor about once an hour, downlinked in Svalbard and turned into routes on Chalk within minutes.
 > Ice already costs Finland alone 200 million euros a year, and fifteen hundred ships sail through Baltic ice every winter, before the Arctic opens up to 20,000 voyages by mid-century. Our base case pays back in about five years, and a 16-million-euro pathfinder proves the savings first."
 

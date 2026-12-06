@@ -10,7 +10,7 @@ const COST_OF_ICE = [
   { v: "1,475", k: "large ships sail in Baltic ice every year", s: "Traficom 2021" },
   { v: "+20–60%", k: "fuel burn in ice", s: "Traficom" },
   { v: "€200M", k: "a year: what ice costs Finnish business alone", s: "Traficom" },
-  { v: "€24–116M", k: "a year: value of public radar to Finnish + Swedish winter shipping", s: "ESA/EARSC 2016" },
+  { v: "€24–116M", k: "a year: value of public radar to Baltic winter shipping", s: "ESA/EARSC 2016" },
 ];
 
 const SCEN = [

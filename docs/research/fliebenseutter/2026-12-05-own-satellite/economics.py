@@ -19,7 +19,7 @@ ARCTIC_SHIPS = 1_812  # unique ships in the Polar Code area, 2025 (PAME ASTD, ve
 ICE_FUEL_COST_PER_SHIP_EUR = (200_000, 490_000)  # extra fuel per ice-class ship per year, Finnish trade (Traficom, verified)
 ARCTIC_PREMIUM_USD = (50_000, 125_000)  # base insurance premium per Arctic voyage (Reuters 2020, verified, dated)
 ARCTIC_UPLIFT = 0.40  # up to +40% for Arctic voyages (same)
-SENTINEL_VALUE_FI_SE_EUR = (24e6, 116e6)  # value of Sentinel SAR to FI+SE winter navigation per year (ESA/EARSC 2016, verified)
+SENTINEL_VALUE_FI_SE_EUR = (24e6, 116e6)  # value of Sentinel SAR to Baltic winter navigation per year (ESA page on the EARSC study, 2016, verified)
 LAUNCH_USD_100KG = 350_000 + 50 * 7_000  # SpaceX rideshare to SSO, Feb 2026 (verified, secondary)
 ICEYE_STRIP_USD_PER_KM2 = 0.46  # 3 m Strip catalog price (SkyWatch, reported)
 
@@ -27,6 +27,9 @@ ICEYE_STRIP_USD_PER_KM2 = 0.46  # 3 m Strip catalog price (SkyWatch, reported)
 SAT_UNIT_EUR = 15e6  # build + SAR/TIR/AIS payload per ~100 kg smallsat; no public unit price found
 GROUND_AND_OPS_EUR_PER_YEAR = 8e6  # ground-station-as-a-service, ops team, cloud/Chalk compute
 MONITORED_KM2_PER_DAY = 1.0e6  # Baltic ice + NWP + NSR corridors at one look per day
+INSURANCE_RECOVERABLE = 0.25  # share of the Arctic insurance uplift better ice data can earn back
+# NOTE: the Baltic and Arctic ship counts may overlap (ships trading in both), so the
+# addressable fleet (their sum) is an upper bound.
 
 
 @dataclass
@@ -54,9 +57,9 @@ def run(s: Scenario) -> dict[str, float]:
     ships = BALTIC_SHIPS_IN_ICE + ARCTIC_SHIPS
     # Value per ship and year: avoided fuel (from the Baltic figure, applied to all ice ships)
     # plus, for Arctic ships, a share of the insurance uplift that better ice data can earn back
-    # (assume 1 Arctic voyage per ship-year and that 25% of the uplift is recoverable: ASSUMPTION).
+    # (assume 1 Arctic voyage per ship-year; recoverable share INSURANCE_RECOVERABLE: ASSUMPTION).
     fuel_value = mid(ICE_FUEL_COST_PER_SHIP_EUR) * s.routing_saving
-    ins_value = mid(ARCTIC_PREMIUM_USD) * ARCTIC_UPLIFT * 0.25 * EUR_PER_USD
+    ins_value = mid(ARCTIC_PREMIUM_USD) * ARCTIC_UPLIFT * INSURANCE_RECOVERABLE * EUR_PER_USD
     value_per_ship = fuel_value + ins_value * ARCTIC_SHIPS / ships
     customers = ships * s.adoption
     saas = customers * value_per_ship * s.price_share
@@ -81,7 +84,7 @@ def main() -> None:
     print(f"Buy instead of build: {MONITORED_KM2_PER_DAY:,.0f} km2/day at ${ICEYE_STRIP_USD_PER_KM2}/km2 "
           f"= EUR {buy / 1e6:,.0f}M per year (one look per day, catalog price)")
     print(f"Pathfinder (1 satellite + launch): EUR {(SAT_UNIT_EUR + LAUNCH_USD_100KG * EUR_PER_USD) / 1e6:,.1f}M")
-    print(f"Sentinel SAR value to FI+SE winter navigation alone: EUR {SENTINEL_VALUE_FI_SE_EUR[0] / 1e6:.0f}-"
+    print(f"Sentinel SAR value to Baltic winter navigation alone: EUR {SENTINEL_VALUE_FI_SE_EUR[0] / 1e6:.0f}-"
           f"{SENTINEL_VALUE_FI_SE_EUR[1] / 1e6:.0f}M per year (sourced cross-check)\n")
     print(f"{'scenario':8} {'ships':>6} {'value/ship':>11} {'customers':>9} {'price/ship':>11} "
           f"{'value':>9} {'revenue':>10} {'capex':>8} {'net/yr':>9} {'payback':>8}")
