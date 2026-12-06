@@ -20,7 +20,7 @@ uv run python scripts/cp1_route.py --date 2025-08-20 --classes PC7 none --varian
 
 - Ice: Copernicus Marine `cmems_mod_arc_phy_anfc_6km_detided_P1D-m` (TOPAZ model, daily, 2024-07-19 onward, ≈6 km), cached in `data/cache/`, which is git-ignored.
 - Output: `data/cache/routes_<corridor>_<date>_cmems.geojson`.
-- Runtime: ≈1.5–2 min per route on a laptop (mesh split depth 6). This is the obvious fan-out job for Chalk at CP2.
+- Runtime: ≈1.5–2 min per route on a laptop when ice is light, up to ≈13 min for ice-heavy meshes (split depth 6). This is the obvious fan-out job for Chalk at CP2.
 
 ## What it does
 
@@ -48,6 +48,8 @@ uv run python scripts/cp1_route.py --date 2018-09-17 --background <shared-format
 
 - POLARIS speed caps (Table 1.2) are not yet applied. PolarRoute's own ice-resistance speed model (Colbourne, BAS research-vessel example) sets the speed for all classes.
 - One vessel model for all classes.
+- PolarRoute currently gets MeshiPhi's built-in climatological `thickness`/`density` layers, not the CMEMS thickness, so speed and fuel ignore the real thickness. Feed the CMEMS thickness in CP2.
+- Route KPIs follow the contract in `data/fixtures/README.md`: `null` when blocked, with `kpi_basis` on each route.
 - No currents (zero field) and no drift.
 - Fuel and CO2 are indicative (3.114 t CO2/t fuel [unverified]).
 
