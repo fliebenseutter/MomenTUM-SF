@@ -45,9 +45,11 @@ def test_run_polarroute_decodes_non_ascii_stderr(tmp_path, monkeypatch):
 
     def fake_run(cmd, **kw):
         seen.update(kw)
-        # Stand-in for create_mesh: write raw UTF-8 bytes (undecodable as cp1252) to stderr and fail.
+        # Stand-in for create_mesh: write UTF-8 text (undecodable as cp1252) plus one invalid byte
+        # (0xff, exercises errors="replace") to stderr and fail.
         child = [sys.executable, "-c",
-                 "import sys; sys.stderr.buffer.write('mesh \\u2192 \\u0394 \\u2713 \\x81'.encode('utf-8')); sys.exit(1)"]
+                 "import sys; sys.stderr.buffer.write('mesh \\u2192 \\u0394 \\u2713 \\x81'.encode('utf-8') + b' \\xff');"
+                 " sys.exit(1)"]
         return real_run(child, **kw)
 
     monkeypatch.setattr(route.subprocess, "run", fake_run)
@@ -55,6 +57,7 @@ def test_run_polarroute_decodes_non_ascii_stderr(tmp_path, monkeypatch):
         route.run_polarroute(tmp_path, (70.0, -90.0), (71.0, -95.0))
     assert "create_mesh failed" in str(exc.value)
     assert "→ Δ ✓" in str(exc.value)
+    assert "�" in str(exc.value)  # the invalid byte was replaced, not raised
     assert seen["encoding"] == "utf-8" and seen["errors"] == "replace"
     assert seen["env"]["PYTHONUTF8"] == "1" and seen["env"]["PYTHONIOENCODING"] == "utf-8"
 

@@ -154,7 +154,7 @@ def run_polarroute(workdir: Path, start: tuple[float, float], end: tuple[float, 
     ):
         # PolarRoute logs non-ASCII characters. Force UTF-8 in the child and decode leniently, so reading
         # its output cannot crash on Windows (cp1252 default) and the error path still reports stderr.
-        res = subprocess.run(cmd, cwd=workdir, capture_output=True, text=True, encoding="utf-8",
+        res = subprocess.run(cmd, cwd=workdir, capture_output=True, encoding="utf-8",
                              errors="replace", env=_child_env())
         if res.returncode != 0:
             raise RuntimeError(f"{Path(cmd[0]).name} failed:\n{(res.stderr or '')[-1500:]}")
