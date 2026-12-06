@@ -63,6 +63,9 @@ def url() -> int:
 
 
 def delete() -> int:
+    # Safe for the route data: ScalingGroup.delete() only removes volumes the SDK created itself
+    # (chalkcompute._volume.cleanup_owned_volumes skips volumes referenced via volumes=), and a group
+    # loaded with from_name() owns none, so `dromos-routes` survives.
     ScalingGroup.from_name(NAME).delete()
     print("deleted", NAME)
     return 0

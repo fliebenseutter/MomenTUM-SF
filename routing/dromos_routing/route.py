@@ -16,6 +16,7 @@ import json
 import os
 import subprocess
 import sys
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -37,6 +38,10 @@ NM_PER_KM = 1 / 1.852
 VESSEL = {"vessel_type": "SDA", "max_speed": 26.5, "unit": "km/hr", "beam": 24.0, "hull_type": "slender",
           "force_limit": 96634.5, "max_ice_conc": 100, "min_depth": 10}
 ROUTE_CFG = {"objective_function": "traveltime", "path_variables": ["fuel", "traveltime"], "vector_names": ["uC", "vC"]}
+
+
+class NoPathError(RuntimeError):
+    """PolarRoute found no route between the waypoints (as opposed to a crash or bad input)."""
 
 
 def _bin(name: str) -> str:
@@ -108,6 +113,7 @@ def build_inputs(ds: xr.Dataset, ship_class: str, variant: str, workdir: Path, c
 
     elev_risk = polaris.elevated(rio, ship_class)
     has_thickness = "thickness" in ds  # optional in PLAN.md §3; without it fall back to MeshiPhi's climatology
+    use_thickness_csv = has_thickness or variant == "naive"  # naive is ice-free: zero thickness, never climatology
     thick = np.nan_to_num(ds["thickness"].values[0]) if has_thickness else np.zeros_like(sic)
 
     use_sic = sic if variant in ICE_VARIANTS else np.zeros_like(sic)
@@ -150,7 +156,7 @@ def build_inputs(ds: xr.Dataset, ship_class: str, variant: str, workdir: Path, c
             # Real ice thickness from the grid (CMEMS or WS A model) instead of MeshiPhi's climatology LUT.
             {"loader": "scalar_csv", "params": {"files": [str(workdir / "thickness.csv")], "data_name": "thickness",
                                                 "value_fill_types": "parent", "aggregate_type": "MEAN"}}
-            if has_thickness else
+            if use_thickness_csv else
             {"loader": "thickness", "params": {"data_name": "thickness", "value_fill_types": "parent", "aggregate_type": "MEAN"}},
             {"loader": "density", "params": {"data_name": "density", "value_fill_types": "parent", "aggregate_type": "MEAN"}},
             {"loader": "vector_csv", "params": {"files": [str(workdir / "currents.csv")], "data_name": "uC,vC",
@@ -177,7 +183,11 @@ def run_polarroute(workdir: Path, start: tuple[float, float], end: tuple[float, 
         res = subprocess.run(cmd, cwd=workdir, capture_output=True, encoding="utf-8",
                              errors="replace", env=_child_env())
         if res.returncode != 0:
-            raise RuntimeError(f"{Path(cmd[0]).name} failed:\n{(res.stderr or '')[-1500:]}")
+            err = (res.stderr or "")[-1500:]
+            # Only stderr text is available from the subprocess, so the no-path match lives here, once. Match the
+            # exception name only: a generic "no path" phrase could be a crash, which must not read as "no route".
+            no_path = "NoRouteFoundError" in err
+            raise (NoPathError if no_path else RuntimeError)(f"{Path(cmd[0]).name} failed:\n{err}")
     return json.loads((workdir / "routes.json").read_text())
 
 
@@ -190,7 +200,7 @@ def _sample(grid: np.ndarray, ds: xr.Dataset, coords: np.ndarray) -> np.ndarray:
 def to_feature(routes: dict, ds: xr.Dataset, layers: dict, corridor: str, ship_class: str, variant: str) -> dict:
     paths = routes["paths"]["features"]
     if not paths:
-        raise RuntimeError("no path found: PolarRoute returned no path")
+        raise NoPathError("no path found: PolarRoute returned no path")
     p = paths[0]
     coords = np.array(p["geometry"]["coordinates"], dtype=float)
     # Densify for sampling the ice grid along the path.
@@ -214,7 +224,13 @@ def to_feature(routes: dict, ds: xr.Dataset, layers: dict, corridor: str, ship_c
     capped_nm = None  # None: caps not applied (naive estimate, non-polar class or no per-point times)
     cap = polaris.SPEED_CAP_KN.get(ship_class)
     tt = pr.get("traveltime")  # cumulative days at each path point
-    if variant in ICE_VARIANTS and cap and isinstance(tt, list) and len(tt) == len(coords) and hours is not None:
+    caps_apply = variant in ICE_VARIANTS and cap and hours is not None
+    if caps_apply and not (isinstance(tt, list) and len(tt) == len(coords)):
+        # Should not happen with PolarRoute 1.2: say so instead of silently looking like "caps do not apply".
+        warnings.warn(f"POLARIS speed caps skipped for {corridor}-{ship_class}-{variant}: traveltime has "
+                      f"{len(tt) if isinstance(tt, list) else 'no'} per-point values for {len(coords)} path points; "
+                      "duration_h is uncapped and speed_capped_nm is null", RuntimeWarning, stacklevel=2)
+    elif caps_apply:
         samples = 20
         seg_nm = _haversine_nm(coords[:-1, 1], coords[:-1, 0], coords[1:, 1], coords[1:, 0])
         seg_h = np.diff(np.asarray(tt, dtype=float)) * 24

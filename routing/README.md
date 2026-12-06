@@ -55,7 +55,7 @@ uv run python scripts/cp1_route.py --date 2018-09-17 --background ../data/cache/
 
 - POLARIS speed caps (Table 1.2) are not yet applied. PolarRoute's own ice-resistance speed model (Colbourne, BAS research-vessel example) sets the speed for all classes.
 - One vessel model for all classes.
-- PolarRoute currently gets MeshiPhi's built-in climatological `thickness`/`density` layers, not the CMEMS thickness, so speed and fuel ignore the real thickness. Feed the CMEMS thickness in CP2.
+- PolarRoute currently gets MeshiPhi's built-in climatological `thickness`/`density` layers, not the CMEMS thickness, so speed and fuel ignore the real thickness. Feed the CMEMS thickness in CP2 (done: see CP2 below).
 - `ice_grid()` caches by date only: delete `data/cache/ice_*` after changing the conversion code.
 - The real fixtures in `data/fixtures/` were copied from `data/cache/` and coarsened by hand (no script yet).
 - Route KPIs follow the contract in `data/fixtures/README.md`: `null` when blocked, with `kpi_basis` on each route.
@@ -92,6 +92,7 @@ Samples for the UI (real data, CMEMS-derived): `data/fixtures/routes_nwp_2025082
 
 **Model changes**
 - PolarRoute now gets the grid's real ice `thickness` (CMEMS, or the WS A model grid) through `scalar_csv` instead of MeshiPhi's climatology table.
+  - Land and NaN cells count as 0 m in the 2×2 mean coarsening (SIC is treated the same way), so thickness in coastal cells is biased low.
 - POLARIS Table 1.2 speed caps are applied per route segment in elevated-risk cells for polar classes. The new property `speed_capped_nm` gives the distance sailed under a cap.
   - **Gap:** route *choice* does not see the caps yet. They only stretch the time. Each segment is sampled at 20 points, and the elevated-risk share of those samples sets how much of the segment is capped (approximation). Fuel is not rescaled for capped segments. `speed_capped_nm` is null when caps do not apply (naive variant, non-polar class).
 
@@ -110,11 +111,11 @@ uv run python scripts/ws_b/launch_routes.py collect --run r1     # → data/cach
 - The image builds in ≈50 s on the first launch and is cached afterwards.
 
 **Route API** (`routing/api/server.py`, standard library only):
-- Endpoints: `GET /health`, `GET /runs`, `GET /routes?run=r1[&date=][&ship_class=][&variant=]`. The last returns the shared GeoJSON plus `properties.no_route`. CORS is open.
+- Endpoints: `GET /health`, `GET /runs`, `GET /routes?run=r1[&date=][&ship_class=][&variant=]`. The last returns the shared GeoJSON plus `properties.no_route` (no compliant path) and `properties.failed` (job crashed, route unknown). CORS is open.
 - Deploy as the Chalk ScalingGroup `dromos-route-api` with `uv run python scripts/ws_b/deploy_route_api.py deploy`. It mounts `dromos-routes` (read access only by convention; the mount is not enforced read-only); redeploy after new runs, because a mount shows the volume version from replica start.
 - Local: `python routing/api/server.py --root <folder with run/*.json> --port 8765`.
 
-**Live:** `dromos-route-api` at https://crtcc97c7d38-dromos-route-api.mdwje5.svls.customers.gcp.chalk.ai (`/health`, `/runs`, `/routes?run=r1&date=2025-08-20`). Deployed 2026-12-06 by fliebenseutter, the demo deployment owner.
+**Live:** `dromos-route-api` at https://crtcc97c7d38-dromos-route-api.mdwje5.svls.customers.gcp.chalk.ai (`/health`, `/runs`, `/routes?run=r1&date=2025-08-20`). Deployed 2026-12-06 by fliebenseutter, the demo deployment owner. That build predates `properties.failed`: it returns `no_route` only, and puts crashed jobs there too, until the API is redeployed.
 
 **Volume gotcha (verified):** each sandbox commits a version based on the snapshot it mounted at start, so concurrent jobs overwrite each other in `main` (last commit wins). Every record survives in its own version.
 - `collect` therefore merges across all versions.
@@ -122,6 +123,8 @@ uv run python scripts/ws_b/launch_routes.py collect --run r1     # → data/cach
 - Run r1 lost 3 of 12 records this way; they were rerun.
 
 ## CP2 results: run r1 (12 jobs on Chalk, 72–641 s each)
+
+*Verified* 2026-12-06 against the live API (`/routes?run=r1`): 9 routes and 3 no-path records, values as below (rounded).
 
 | Route | Distance | Time | Fuel | Min RIO | Blocked | Capped |
 |---|---|---|---|---|---|---|

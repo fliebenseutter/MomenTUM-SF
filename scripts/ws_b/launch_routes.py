@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import tarfile
 import tempfile
@@ -26,11 +27,58 @@ from pathlib import Path
 
 from chalkcompute import Image, Sandbox, Volume
 
+try:
+    from chalkcompute import QuotaExceededError
+except ImportError:  # older chalkcompute: fall back to the message match in is_quota_error
+    class QuotaExceededError(Exception):  # type: ignore[no-redef]
+        pass
+
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / "data" / "cache"
 VOLUME = "dromos-routes"
 BASE_IMAGE = "python:3.12-slim"
 PIP = ["polar-route==1.2.0", "xarray", "netCDF4", "scipy", "pandas", "numpy"]
+
+
+RUN_RE = re.compile(r"[A-Za-z0-9_-]{1,64}")  # same rule as the route API (routing/api/server.py)
+
+
+def run_name(value: str) -> str:
+    """argparse type for --run: only names the route API can serve (it rejects anything else)."""
+    if not RUN_RE.fullmatch(value):
+        raise argparse.ArgumentTypeError(f"invalid run name {value!r}: use 1-64 letters, digits, - or _")
+    return value
+
+
+def sandbox_prefix(run: str) -> str:
+    """Name prefix shared by a run's sandboxes (used by `status` to find them)."""
+    r = re.sub(r"-+", "-", run.lower().replace("_", "-"))[:16].strip("-") or "run"
+    return f"ws-b-route-{r}-"
+
+
+def sandbox_name(run: str, date: str, cls: str, variant: str) -> str:
+    """DNS-safe sandbox name (lowercase letters, digits, '-'; at most 63 characters). The run name may hold
+    uppercase or '_' (allowed by the API), so it is lowercased, '_' becomes '-', and it is cut to 16 characters."""
+    return f"{sandbox_prefix(run)}{date.replace('-', '')}-{cls.lower()}-{variant.replace('_', '')}-{uuid.uuid4().hex[:4]}"
+
+
+def select_jobs(dates, classes, variants, only, max_jobs) -> list[tuple[str, str, str]]:
+    """All (date, class, variant) jobs, restricted to --only triples (date:class:variant), then capped at max_jobs.
+    Raises ValueError for --only triples that match no job (typo, or a date missing from --dates)."""
+    jobs = [(d, c, v) for d in dates for c in classes for v in variants]
+    if only:
+        wanted = {tuple(x.split(":")) for x in only}
+        unmatched = sorted(":".join(w) for w in wanted - set(jobs))
+        if unmatched:
+            raise ValueError(f"--only triples match no job in --dates/--classes/--variants: {', '.join(unmatched)}")
+        jobs = [j for j in jobs if j in wanted]
+    return jobs[:max_jobs]
+
+
+def is_quota_error(exc: BaseException) -> bool:
+    """Environment quota rejection. chalkcompute raises a typed QuotaExceededError (RESOURCE_EXHAUSTED);
+    the message match is a fallback for SDK versions without it."""
+    return isinstance(exc, QuotaExceededError) or "quota exceeded" in str(exc).lower()
 
 
 def grid_path(date: str, corridor: str, source: str) -> Path:
@@ -61,7 +109,10 @@ def image(archive: Path) -> Image:
 
 
 UNPACK = "mkdir -p /app && tar -xzf /pkg/dromos_routes.tar.gz -C /app && cd /app"
-COMMIT = "(cd /routes/.chalk-volume && ./commit)"
+# Commit the mounted volume from inside the sandbox. Not in the public docs; the SDK itself uses this control
+# file (chalkcompute/_experiment_context.py: <mount>/.chalk-volume/commit), and run r1 used it successfully.
+# A failed commit loses the record silently otherwise, so it is reported in the sandbox log (see `status`).
+COMMIT = "(cd /routes/.chalk-volume && ./commit) || echo 'WARNING: volume commit failed, record not saved' >&2"
 
 
 def launch(args) -> int:
@@ -70,18 +121,18 @@ def launch(args) -> int:
     if missing:
         print("missing ice grids (run routing/scripts/cp1_route.py or ice_cmems.ice_grid first):", *missing, sep="\n  ")
         return 1
+    try:
+        jobs = select_jobs(args.dates, args.classes, args.variants, args.only, args.max_jobs)
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        return 2
     img = image(package_archive(list(grids.values())))
-    jobs = [(d, c, v) for d in args.dates for c in args.classes for v in args.variants]
-    if args.only:
-        wanted = {tuple(x.split(":")) for x in args.only}  # date:class:variant
-        jobs = [j for j in jobs if j in wanted]
-    jobs = jobs[: args.max_jobs]
     ok = 0
     queue = list(jobs)
     deadline = time.time() + args.wait_minutes * 60
     while queue:
         date, cls, variant = queue.pop(0)
-        name = f"ws-b-route-{args.run}-{date.replace('-', '')}-{cls.lower()}-{variant.replace('_', '')}-{uuid.uuid4().hex[:4]}"
+        name = sandbox_name(args.run, date, cls, variant)
         cmd = (f"{UNPACK} && python -u routing/scripts/route_job.py --ice-grid grids/{grids[date].name} "
                f"--ship-class {cls} --variant {variant} --corridor {args.corridor} --out /routes/{args.run}; "
                f"rc=$?; {COMMIT}; exit $rc")
@@ -94,12 +145,12 @@ def launch(args) -> int:
                 volumes=[(VOLUME, "/routes")],
                 entrypoint=["sh", "-c", cmd],
                 lifetime=f"{args.minutes * 60}s",
-                tags={"owner": "fliebenseutter", "purpose": "ws-b-routing", "run": args.run},
+                tags={"owner": args.owner, "purpose": "ws-b-routing", "run": args.run},
             ).run()
             print(f"started {name} id={sb.id}", flush=True)
             ok += 1
         except Exception as exc:
-            quota = "quota exceeded" in str(exc).lower()
+            quota = is_quota_error(exc)
             if quota and time.time() < deadline:
                 # Shared 16-core environment quota: wait for cores to free up, then retry this job.
                 print(f"quota full, waiting to start {date} {cls} {variant} ...", flush=True)
@@ -114,7 +165,7 @@ def launch(args) -> int:
 def status(args) -> int:
     for info in Sandbox.list_all():  # returns SandboxInfo records
         name = info.name or ""
-        if name.startswith(f"ws-b-route-{args.run}-"):
+        if name.startswith(sandbox_prefix(args.run)):
             print(name, info.status, info.status_message or "")
     return 0
 
@@ -131,6 +182,22 @@ def record_time(rec: dict, updated_at: datetime | None) -> datetime:
     return ts if ts.tzinfo else ts.replace(tzinfo=timezone.utc)
 
 
+def split_records(records: dict[str, tuple[datetime, dict]]) -> tuple[list[dict], list[dict], list[dict]]:
+    """(features, no_route, failed), sorted by route_id. Same split as the route API (routing/api/server.py):
+    no_route = status "no_path" (no compliant path); failed = any other non-ok status (crash, route unknown)."""
+    features, no_route, failed = [], [], []
+
+    def rid(rec: dict) -> str:
+        return rec.get("route_id") or rec.get("feature", {}).get("properties", {}).get("route_id", "")
+
+    for _, rec in sorted(records.values(), key=lambda t: rid(t[1])):
+        if rec.get("status") == "ok":
+            features.append(rec["feature"] | {"properties": rec["feature"]["properties"] | {"compute_s": rec.get("seconds")}})
+        else:
+            (no_route if rec.get("status") == "no_path" else failed).append(rec)
+    return features, no_route, failed
+
+
 def collect(args) -> int:
     """Merge job records across ALL volume versions.
 
@@ -144,11 +211,11 @@ def collect(args) -> int:
     records: dict[str, tuple[datetime, dict]] = {}
     seen: set[tuple[str, str]] = set()  # (path, hash): skip identical copies across versions
     for ver in vol.versions():  # pages through the server cursor (limit is the page size), so all versions
+        snap = vol.at_version(ver.id)
         try:
-            entries = vol.at_version(ver.id).listdir(args.run)
+            entries = snap.listdir(args.run)
         except Exception:
             continue
-        snap = vol.at_version(ver.id)
         for entry in entries:
             path = getattr(entry, "path", str(entry))
             if not path.startswith(f"{args.run}/") or not path.endswith(".json"):  # no r1 vs r10 mixing
@@ -157,18 +224,21 @@ def collect(args) -> int:
             if key in seen:
                 continue
             seen.add(key)
-            raw = snap.read_file(path)
-            rec = json.loads(raw if isinstance(raw, str) else raw.decode())
+            try:
+                raw = snap.read_file(path)
+                rec = json.loads(raw if isinstance(raw, str) else raw.decode())
+            except Exception as exc:  # noqa: BLE001 (one unreadable record must not abort the collect)
+                print(f"skipping {path} (version {ver.id}): {exc}", file=sys.stderr, flush=True)
+                continue
+            if not isinstance(rec, dict):
+                print(f"skipping {path} (version {ver.id}): not a JSON object", file=sys.stderr, flush=True)
+                continue
             ts = record_time(rec, getattr(entry, "updated_at", None))
             rid = Path(path).stem
             if rid not in records or ts > records[rid][0]:
                 records[rid] = (ts, rec)
-    features, other = [], []
-    for _, rec in sorted(records.values(), key=lambda t: t[1].get("route_id") or t[1].get("feature", {}).get("properties", {}).get("route_id", "")):
-        if rec.get("status") == "ok":
-            features.append(rec["feature"] | {"properties": rec["feature"]["properties"] | {"compute_s": rec.get("seconds")}})
-        else:
-            other.append(rec)
+    features, no_route, failed = split_records(records)
+    other = no_route + failed
     if args.publish:
         # Write the merged records back to `main` in one commit, so a fresh mount (route API) sees all.
         stage = Path(tempfile.mkdtemp(prefix="dromos_publish_")) / args.run
@@ -179,13 +249,13 @@ def collect(args) -> int:
         print(f"published {len(records)} records to chalk://{VOLUME}/{args.run}/ (main)")
     out = CACHE / f"routes_{args.run}.geojson"
     out.write_text(json.dumps({"type": "FeatureCollection", "features": features,
-                               "properties": {"run": args.run, "no_route": other}}, indent=1))
+                               "properties": {"run": args.run, "no_route": no_route, "failed": failed}}, indent=1))
     for f in features:
         p = f["properties"]
         print(f"{p['route_id']:<34} {p['distance_nm']:>7} nm  {p['duration_h']} h  fuel {p['fuel_t']}  "
               f"minRIO {p['min_rio']}  blocked={p['blocked']}  capped {p.get('speed_capped_nm')} nm  ({p.get('compute_s')} s)")
     for r in other:
-        print(f"{r.get('route_id', '?'):<34} {r['status']}: {r.get('error', '')[:100]}")
+        print(f"{r.get('route_id', '?'):<34} {r.get('status')}: {str(r.get('error') or '')[:100]}")
     print(f"wrote {out}")
     return 0
 
@@ -194,7 +264,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     lp = sub.add_parser("launch")
-    lp.add_argument("--run", required=True)
+    lp.add_argument("--run", required=True, type=run_name)
     lp.add_argument("--dates", nargs="+", default=["2025-08-20"])
     lp.add_argument("--classes", nargs="+", default=["PC3", "PC7", "none"])
     lp.add_argument("--variants", nargs="+", default=["ice_aware", "naive"])
@@ -205,11 +275,12 @@ def main() -> int:
     lp.add_argument("--minutes", type=int, default=40, help="sandbox lifetime backstop")
     lp.add_argument("--max-jobs", type=int, default=24)
     lp.add_argument("--only", nargs="+", help="restrict to date:class:variant triples")
+    lp.add_argument("--owner", default="fliebenseutter", help="GitHub user for the sandboxes' owner tag (default: WS B owner)")
     lp.add_argument("--wait-minutes", type=int, default=0,
                     help="on CPU-quota errors, retry for up to this many minutes instead of failing")
     for name in ("status", "collect"):
         sp = sub.add_parser(name)
-        sp.add_argument("--run", required=True)
+        sp.add_argument("--run", required=True, type=run_name)
         if name == "collect":
             sp.add_argument("--publish", action="store_true", help="write merged records back to the volume's main")
     args = ap.parse_args()

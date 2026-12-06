@@ -8,10 +8,11 @@ Remotion project and clip player for the pitch opener described in [`docs/ui/ani
 |---|---|
 | `src/frames/intro/` | Illustrative intro, code-built in the brief's style (flat vector, grain, dromos palette, no numbers): **01** ship, **02** satellite, **03** radar cross-section, **03b** context layers, and the transitions 01→02→03→03b→04 |
 | `src/frames/` | Code-built frames: **04** ice map, **04b** Chalk fan-out, **05** routes + KPI card (PC7), **05b** same day for a non-ice-class ship, **06** voyage cost, and the transitions between them |
+| `src/frames/own/` | Frames **07** why our own satellites, **08** orbit (polar SSO vs GEO), **09** business case and outlook. Pitch roadmap, after the demo. Numbers from `docs/research/fliebenseutter/2026-12-05-own-satellite/` (`orbit.py`, `economics.py`, `summary.md`) |
 | `src/lib/` | Theme tokens (brief §2), polar projection, cached map bitmap, route map, shared UI |
 | `scripts/prepare-data.mjs` | Reads the ice grid (`.nc`, NetCDF4 via `h5wasm`) and route GeoJSON from the fixtures, computes POLARIS risk per cell and ship class, and writes `src/data/scene.json` (git-ignored) |
 | `scripts/render.mjs` | Renders clips to `clips/*.mp4` and rest keyframes to `keyframes/rest_*.png` |
-| `player/` | Arrow-key player: loops each frame until →, finishes the loop, plays the transition, starts the next loop. Frames marked `once` in `manifest.json` (03b, 06) play a single time and hold their last frame. Loops are double-buffered (two `<video>` copies), so there is no blink at the wrap. `manifest.json` lists the 9 frames |
+| `player/` | Arrow-key player: loops each frame until →, finishes the loop, plays the transition, starts the next loop. Frames marked `once` in `manifest.json` (03b, 06, 07, 09) play a single time and hold their last frame. Loops are double-buffered (two `<video>` copies), so there is no blink at the wrap. `manifest.json` lists the 12 frames |
 
 Frames 01–03b are code-built too (`src/frames/intro/`), so the whole deck renders from this project. How they connect:
 - **One camera move.** Each transition starts on the previous loop's frame 0 and ends on the next loop's frame 0. All eight hand-off frames (01→02 … 03b→04) match the loops they join pixel for pixel (checked on PNG stills).
@@ -40,7 +41,7 @@ Rendering needs a Chromium. Set `REMOTION_BROWSER` to use an installed Chrome in
 $env:REMOTION_BROWSER = "C:\Program Files\Google\Chrome\Application\chrome.exe"; npm run render
 ```
 
-Player keys: → / space / click = next (or the next caption step), ← = back (cut), 1–9 = jump, F = fullscreen, H = hide the status bar. Add `?frame=5` to the URL to start at a given frame.
+Player keys: → / space / click = next (or the next caption step), ← = back (cut), 1–9 = jump (frames 07–09 sit at positions 10–12: reach them with →), F = fullscreen, H = hide the status bar. Add `?frame=5` to the URL to start at a given frame.
 
 ## Data and honesty
 

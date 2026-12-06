@@ -7,6 +7,7 @@ Endpoints:
   GET /routes?run=r1[&date=...][&ship_class=...][&variant=...]
                                       → GeoJSON FeatureCollection in the shared route format (PLAN.md §3),
                                         plus properties.no_route = jobs where no compliant path exists
+                                        and properties.failed = jobs that crashed (route unknown)
 CORS is open so the UI can call it from a browser.
 
   python server.py --root /routes --port 8080        (Chalk)
@@ -26,11 +27,25 @@ ROOT = Path("/routes")
 RUN_RE = re.compile(r"[A-Za-z0-9_-]{1,64}")  # run names only: no paths (endpoint is public)
 
 
-def load_run(run: str) -> tuple[list[dict], list[dict]]:
-    features, no_route = [], []
+EXC_PREFIX_RE = re.compile(r"^[\w.]+(?:Error|Exception)\s*:\s*")  # e.g. "polar_route.x.NoRouteFoundError: "
+PATH_RE = re.compile(r"(?<![\w.])(?:/|[A-Za-z]:\\)[^\s'\"]+")  # absolute paths, also quoted '/tmp/x'; "km/h" stays
+
+
+def public_error(err: object) -> str:
+    """Error text for the public endpoint: drop a leading exception type and replace file paths with <path>."""
+    return PATH_RE.sub("<path>", EXC_PREFIX_RE.sub("", str(err or "").strip()))[:160]
+
+
+def load_run(run: str) -> tuple[list[dict], list[dict], list[dict]]:
+    """Split a run's records into (features, no_route, failed).
+
+    no_route: status "no_path", PolarRoute found no compliant path (the passage is closed for that ship).
+    failed:   any other non-ok status (job crash, bad input): NOT evidence that no route exists.
+    """
+    features, no_route, failed = [], [], []
     folder = ROOT / run
     if not folder.is_dir():
-        return features, no_route
+        return features, no_route, failed
     for f in sorted(folder.glob("*.json")):
         try:
             rec = json.loads(f.read_text())
@@ -41,34 +56,43 @@ def load_run(run: str) -> tuple[list[dict], list[dict]]:
                 feat["properties"]["compute_s"] = rec.get("seconds")
                 features.append(feat)
             else:
-                # Public endpoint: only the exception's first clause, no file paths.
-                err = str(rec.get("error") or "").split(":", 1)[-1].strip()
-                no_route.append({"route_id": rec.get("route_id"), "status": rec.get("status"),
-                                 "error": re.sub(r"(?:/|[A-Za-z]:\\)\S+", "<path>", err)[:160],
-                                 "seconds": rec.get("seconds")})
+                entry = {"route_id": rec.get("route_id"), "status": rec.get("status"),
+                         "error": public_error(rec.get("error")), "seconds": rec.get("seconds")}
+                (no_route if rec.get("status") == "no_path" else failed).append(entry)
         except (OSError, json.JSONDecodeError, KeyError, TypeError):
             continue  # skip malformed records instead of dropping the connection
-    return features, no_route
+    return features, no_route, failed
+
+
+def list_runs() -> list[str]:
+    """Run folders that /routes accepts (names matching RUN_RE); hidden or odd names are not listed."""
+    if not ROOT.is_dir():
+        return []
+    return sorted(p.name for p in ROOT.iterdir() if p.is_dir() and RUN_RE.fullmatch(p.name))
 
 
 FILTERS = ("date", "ship_class", "variant", "corridor")
 
 
 def rid_fields(rid: str) -> dict:
-    """route_id = <corridor>-<class>-<variant>-<YYYY-MM-DD>: parse it so no-route records filter on exact fields."""
+    """route_id = <corridor>-<class>-<variant>-<YYYY-MM-DD>: parse it so no-route records filter on exact fields.
+    Assumes corridor, class and variant contain no '-' (true for nwp / PC3 / ice_aware ...)."""
     parts = str(rid).split("-", 3)
     return dict(zip(("corridor", "ship_class", "variant", "date"), parts)) if len(parts) == 4 else {}
 
 
 def routes_response(run: str, q: dict) -> dict:
     """GeoJSON FeatureCollection for one run, filtered by the optional query fields in FILTERS."""
-    features, no_route = load_run(run)
+    features, no_route, failed = load_run(run)
 
     def keep(props: dict) -> bool:
         return all(props.get(k) == q[k] for k in FILTERS if k in q)
 
+    def keep_records(records: list[dict]) -> list[dict]:
+        return [r for r in records if keep(rid_fields(r.get("route_id") or ""))]
+
     return {"type": "FeatureCollection", "features": [f for f in features if keep(f["properties"])],
-            "properties": {"run": run, "no_route": [r for r in no_route if keep(rid_fields(r.get("route_id", "")))]}}
+            "properties": {"run": run, "no_route": keep_records(no_route), "failed": keep_records(failed)}}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -87,7 +111,7 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/health":
             return self._send(200, {"ok": True})
         if url.path == "/runs":
-            runs = sorted(p.name for p in ROOT.iterdir() if p.is_dir() and not p.name.startswith(".")) if ROOT.is_dir() else []
+            runs = list_runs()
             return self._send(200, {"runs": runs})
         if url.path == "/routes":
             run = q.get("run")

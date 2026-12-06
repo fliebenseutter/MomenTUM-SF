@@ -1,7 +1,8 @@
-"""CP2 (WS B): real thickness input, POLARIS speed caps and the route API's record loading/filters."""
+"""CP2 (WS B): real thickness input, POLARIS speed caps, no-path classification.
+Route API tests (standard library only) are in tests/test_route_api.py, so they run without xarray."""
 
-import importlib.util
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -51,6 +52,12 @@ def test_build_inputs_without_thickness_falls_back_to_climatology(tmp_path):
     assert loaders(tmp_path)["thickness"] == "thickness"
 
 
+def test_build_inputs_naive_without_thickness_uses_zero_csv_not_climatology(tmp_path):
+    route.build_inputs(grid(np.zeros((4, 4))), "PC7", "naive", tmp_path)
+    assert loaders(tmp_path)["thickness"] == "scalar_csv"
+    assert pd.read_csv(tmp_path / "thickness.csv")["thickness"].max() == 0
+
+
 def fake_routes(coords, traveltime_days):
     return {"paths": {"features": [{"geometry": {"coordinates": coords},
                                     "properties": {"traveltime": traveltime_days, "fuel": [0.0, 1.0, 2.0]}}]}}
@@ -80,36 +87,31 @@ def test_speed_caps_stretch_only_elevated_share_of_segments():
     assert naive["duration_h"] == pytest.approx(0.048, abs=0.1)
 
 
-@pytest.fixture
-def server(tmp_path, monkeypatch):
-    spec = importlib.util.spec_from_file_location("dromos_route_api", ROUTING / "api" / "server.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    monkeypatch.setattr(mod, "ROOT", tmp_path)
-    run = tmp_path / "r1"
-    run.mkdir()
-    ok = {"status": "ok", "seconds": 5.0, "feature": {"type": "Feature", "geometry": None, "properties": {
-        "route_id": "nwp-PC7-ice_aware-2025-08-20", "corridor": "nwp", "ship_class": "PC7",
-        "variant": "ice_aware", "date": "2025-08-20"}}}
-    (run / "nwp-PC7-ice_aware-2025-08-20.json").write_text(json.dumps(ok))
-    (run / "nwp-none-ice_aware-2025-08-20.json").write_text(json.dumps(
-        {"status": "no_path", "route_id": "nwp-none-ice_aware-2025-08-20", "seconds": 3.0,
-         "error": "RuntimeError: no path found in /tmp/dromos_work/mesh.json"}))
-    (run / "broken.json").write_text("{not json")
-    return mod
+def test_speed_caps_warn_when_traveltime_does_not_match_path():
+    ds = grid(np.zeros((4, 4)))
+    lon, lat = ds.long.values, ds.lat.values
+    coords = [[lon[0], lat[0]], [lon[3], lat[0]], [lon[3], lat[3]]]
+    layers = {"rio": np.zeros((4, 4)), "blocked": np.zeros((4, 4), bool), "elevated": np.ones((4, 4), bool)}
+    with pytest.warns(RuntimeWarning, match="speed caps skipped"):
+        f = route.to_feature(fake_routes(coords, [0.0, 0.002]), ds, layers, "nwp", "PC7", "ice_aware")["properties"]
+    assert f["speed_capped_nm"] is None
 
 
-def test_load_run_splits_records_and_skips_malformed(server):
-    features, no_route = server.load_run("r1")
-    assert [f["properties"]["route_id"] for f in features] == ["nwp-PC7-ice_aware-2025-08-20"]
-    assert features[0]["properties"]["compute_s"] == 5.0
-    assert [r["route_id"] for r in no_route] == ["nwp-none-ice_aware-2025-08-20"]
-    assert no_route[0]["error"] == "no path found in <path>"  # public endpoint: no exception type, no paths
+def test_empty_paths_raise_no_path_error():
+    with pytest.raises(route.NoPathError):
+        route.to_feature({"paths": {"features": []}}, grid(np.zeros((4, 4))), {}, "nwp", "PC7", "ice_aware")
 
 
-def test_route_filters_apply_to_features_and_no_route(server):
-    body = server.routes_response("r1", {"ship_class": "PC7"})
-    assert len(body["features"]) == 1 and body["properties"]["no_route"] == []
-    body = server.routes_response("r1", {"ship_class": "none", "date": "2025-08-20"})
-    assert body["features"] == [] and len(body["properties"]["no_route"]) == 1
-    assert server.routes_response("r1", {"variant": "naive"})["features"] == []
+@pytest.mark.parametrize("stderr, exc", [
+    ("Traceback ...\npolar_route.exceptions.NoRouteFoundError: x", route.NoPathError),
+    ("Traceback ...\nValueError: bad mesh", RuntimeError),
+    ("OSError: no path to config dir", RuntimeError),  # a crash that mentions "no path" is not a no-route
+])
+def test_run_polarroute_classifies_no_path(tmp_path, monkeypatch, stderr, exc):
+    monkeypatch.setattr(route.subprocess, "run",
+                        lambda cmd, **kw: subprocess.CompletedProcess(cmd, 1, stdout="", stderr=stderr))
+    with pytest.raises(RuntimeError) as info:
+        route.run_polarroute(tmp_path, (73.5, -68.0), (71.0, -130.0))
+    assert type(info.value) is exc
+
+
