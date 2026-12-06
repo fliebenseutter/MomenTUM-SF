@@ -106,7 +106,8 @@ def build_inputs(ds: xr.Dataset, ship_class: str, variant: str, workdir: Path, c
     if coarsen > 1:
         c = g.coarsen(lat=coarsen, long=coarsen, boundary="trim")
         # elevation: max keeps narrow land/blocks; SIC: mean, so mixed cells are not biased to the densest ice
-        g = xr.Dataset({"SIC": c.mean()["SIC"], "elevation": c.max()["elevation"]})
+        g = xr.Dataset({"SIC": c.mean()["SIC"], "elevation": c.max()["elevation"],
+                        "thickness": c.mean()["thickness"]})  # thickness: mean, like SIC
     df = g.to_dataframe().reset_index()
     df[["lat", "long", "SIC"]].round(4).to_csv(workdir / "sic.csv", index=False)
     df[["lat", "long", "elevation"]].round(4).to_csv(workdir / "elevation.csv", index=False)
