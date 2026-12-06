@@ -1,3 +1,4 @@
+import type React from "react";
 // Draws the static map layers once per browser tab and caches them as data URLs,
 // so frames and tiles reuse one bitmap instead of redrawing 13k ice cells every frame.
 import { project } from "./projection";
@@ -43,13 +44,19 @@ const quadPath = (ctx: CanvasRenderingContext2D, q: [number, number][]) => {
   ctx.closePath();
 };
 
+/** Bitmaps are drawn at 2× so the zoomed map frames (04b–05b, up to 1.9×) stay sharp. Show them at W×H. */
+export const MAP_RES = 2;
+/** Style for a full-frame map bitmap. */
+export const MAP_IMG: React.CSSProperties = { position: "absolute", left: 0, top: 0, width: W, height: H };
+
 const draw = (key: string, paint: (ctx: CanvasRenderingContext2D) => void): string => {
   const hit = cache.get(key);
   if (hit) return hit;
   const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = H;
+  canvas.width = W * MAP_RES;
+  canvas.height = H * MAP_RES;
   const ctx = canvas.getContext("2d")!;
+  ctx.scale(MAP_RES, MAP_RES);
   paint(ctx);
   const url = canvas.toDataURL("image/png");
   cache.set(key, url);

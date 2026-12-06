@@ -27,7 +27,8 @@
       "title": "Context layers",
       "loop": "clips/loop_03b.mp4",
       "trans": "clips/trans_03b_04.mp4",
-      "baked": true
+      "baked": true,
+      "once": true
     },
     {
       "id": "04",
@@ -62,7 +63,7 @@
       "title": "Cost",
       "loop": "clips/loop_06.mp4",
       "baked": true,
-      "holdAt": 3
+      "once": true
     }
   ]
 }
