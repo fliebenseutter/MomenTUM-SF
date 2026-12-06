@@ -99,21 +99,82 @@ def normalize(seg: str) -> str:
     s = re.sub(r"^(&\s*|env\s+)?(\w+=\S*\s+)*", "", s)
     s = re.sub(r"^(\S*[\\/])?git(\.exe)?(?=\s)", "git", s, flags=re.IGNORECASE)
     s = re.sub(
-        r"^git((\s+-[Cc]\s+\S+)|(\s+--(no-pager|paginate|bare|literal-pathspecs|no-replace-objects))"
+        r"^git((\s+-[Cc]\s+\S+)|(\s+--(no-pager|paginate|bare|literal-pathspecs|no-replace-objects|no-optional-locks))"
         r"|(\s+--(git-dir|work-tree|namespace|exec-path)=\S+))+",
         "git", s,
     )
     return s
 
 
-def check_segment(seg: str, cwd: str, override: str | None = None) -> str | None:
+GIT_GLOBAL_LONG = {
+    "no-pager", "paginate", "bare", "literal-pathspecs", "no-replace-objects",
+    "git-dir", "work-tree", "namespace", "exec-path", "no-optional-locks",
+}
+
+
+def target_dir(seg: str, cwd: str) -> str | None:
+    """Repo dir the git command acts on: `git -C <dir>` wins over the session cwd.
+
+    Returns None when the dir cannot be resolved (e.g. a shell variable like $wt),
+    so callers skip current-branch checks instead of checking the wrong repo.
+    """
+    s = re.sub(r"^(&\s*|env\s+)?(\w+=\S*\s+)*", "", seg.strip().lstrip("(").strip())
+    m = re.match(r"^(?:\S*[\\/])?git(?:\.exe)?\s+(.*)$", s, flags=re.IGNORECASE | re.DOTALL)
+    if not m:
+        return cwd
+    # Walk git's global options in order. `-C` (case-sensitive!) changes dir and may repeat;
+    # `-c key=value` is config and must not be confused with it.
+    tokens, i, dirs = m.group(1).split(), 0, []
+    while i < len(tokens):
+        t = tokens[i]
+        if t in ("-C", "-c") and i + 1 < len(tokens):
+            if t == "-C":
+                dirs.append(tokens[i + 1].strip("\"'"))
+            i += 2
+        elif t.startswith("--") and t[2:].split("=")[0] in GIT_GLOBAL_LONG:
+            i += 1
+        else:
+            break
+    if not dirs:
+        return cwd
+    p = Path(cwd)
+    for d in dirs:
+        if not d or "$" in d or "%" in d:
+            return None
+        if sys.platform == "win32":
+            d = re.sub(r"^/([a-zA-Z])(?=/|$)", r"\1:", d)  # Git Bash /c/Users -> C:/Users
+        p = Path(d) if Path(d).is_absolute() else p / d
+    return str(p) if p.is_dir() else None
+
+
+def repo_key(path: str) -> str:
+    """Identify a checkout by its worktree root, so `-C src` and the repo root match."""
+    try:
+        top = subprocess.run(
+            [GIT, "rev-parse", "--show-toplevel"], cwd=path, capture_output=True, text=True,
+            encoding="utf-8", errors="replace", timeout=10,
+        ).stdout.strip()
+    except Exception:
+        top = ""
+    return str(Path(top or path).resolve()).lower()
+
+
+def check_segment(seg: str, cwd: str, switched: dict[str, str] | None = None) -> str | None:
     s = normalize(seg)
     low = s.lower()
+    repo = target_dir(seg, cwd)
+    if repo is None:  # unknown target repo: still check refspecs/flags, skip current-branch checks
+        repo, override = cwd, "<unknown>"
+    else:  # an earlier `git switch` in this command line applies only to the repo it ran in
+        override = (switched or {}).get(repo_key(repo))
+    cwd = repo
     if re.match(r"^git\s+push\b", low):
         if "--mirror" in low.split():
             return "git push --mirror can overwrite every remote branch, including main."
         return check_push(s, cwd, override)
     if re.match(r"^git\s+commit\b", low):
+        if override == "<unknown>":  # can't tell which repo's branch or staged files to check
+            return None
         return check_commit(cwd, override)
     if re.match(r"^git\s+reset\s+.*--hard\b", low) or (
         re.match(r"^git\s+clean\b", low) and re.search(r"\s-(\w*f\w*)\b|\s--force\b", low)
@@ -137,15 +198,17 @@ def main() -> int:
     command = re.sub(r"""&?\s*["'][^"']*[\\/]git(\.exe)?["'](?=\s)""", "git", command, flags=re.IGNORECASE)
     command = re.sub(r"@'.*?\n'@|@\".*?\n\"@", '""', command, flags=re.DOTALL)  # PowerShell here-strings
     command = re.sub(r"<<-?\s*['\"]?(\w+)['\"]?[^\n]*\n.*?\n\s*\1\b", "", command, flags=re.DOTALL)  # heredocs
-    command = re.sub(r"([\"'])([\w./:@+~^-]+)\1", r"\2", command)  # unquote single words: "main" -> main
+    command = re.sub(r"([\"'])([\w./\\:@+~^-]+)\1", r"\2", command)  # unquote single words/paths: "main" -> main
     command = QUOTED.sub('""', command)
-    override: str | None = None  # branch selected by an earlier `git switch` in this command line
+    switched: dict[str, str] = {}  # repo dir -> branch selected by an earlier `git switch` in this command line
     for seg in SEPARATORS.split(command):
-        switched = SWITCH.match(normalize(seg))
-        if switched:
-            override = switched.group(1)
+        m = SWITCH.match(normalize(seg))
+        if m:
+            target = target_dir(seg, cwd)
+            if target is not None:
+                switched[repo_key(target)] = m.group(1)
             continue
-        reason = check_segment(seg, cwd, override)
+        reason = check_segment(seg, cwd, switched)
         if reason:
             deny(reason)
             return 0
