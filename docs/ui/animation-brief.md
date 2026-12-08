@@ -1,6 +1,6 @@
 # Animation brief: dromos pitch opener
 
-Owner: rhat27 (WS C: UI and story). Agreed in a grill-me session on 2026-12-05. Context: [`PLAN.md`](../../PLAN.md) §5 (pitch answers to the judging criteria) and §6 (demo script).
+Owner: rhat27 (WS C: UI and story). Agreed in a grill-me session on 2026-12-05. Context: [`docs/hackathon/PLAN.md`](../hackathon/PLAN.md) §5 (pitch answers to the judging criteria) and §6 (demo script).
 
 Claim labels: *verified* (checked, with a link), *reported* (from a source we did not check ourselves), *speculation*. Tool facts come from a web research pass on 2026-12-05. Check prices and features on the vendor pages before you buy.
 
@@ -170,7 +170,7 @@ and three transparent horizontal layers rise from it like stacked glass sheets.
 Smooth continuous camera move.
 ```
 
-**Overlay:** labels "thin ice", "first-year", "multi-year" with thickness bands ("thickness inferred from ice type"). An arrow at the rough water patch reads "wind-roughened water looks like ice". Do **not** say the satellite measures thickness: Sentinel-1 doesn't (see `PLAN.md` §7).
+**Overlay:** labels "thin ice", "first-year", "multi-year" with thickness bands ("thickness inferred from ice type"). An arrow at the rough water patch reads "wind-roughened water looks like ice". Do **not** say the satellite measures thickness: Sentinel-1 doesn't (see `docs/hackathon/PLAN.md` §7).
 
 ### Frame 3b: context layers (AI background + code layers)
 
@@ -195,7 +195,7 @@ Seamless loop, the last frame matches the first frame exactly.
 3. "+ thermal (surface temperature)" slides in; the edges sharpen.
 4. "+ ship class (POLARIS)" turns the map into go / caution / blocked.
 
-This mirrors the live context toggle (`PLAN.md` §5, criterion 2). Show no percentages here: the measured effect comes in the demo.
+This mirrors the live context toggle (`docs/hackathon/PLAN.md` §5, criterion 2). Show no percentages here: the measured effect comes in the demo.
 
 **Transition 3b→4 (start = rest 3b, end = Remotion still of frame 4, 6 s)**
 ```
@@ -260,7 +260,7 @@ Bunker price and charter rate are **assumptions**: put the value, the source and
 
 ## 6. Files and naming
 
-Keep rendered media **out of Git**. It's large, and `.gitignore` does not ignore `.mp4` or `.png` (checked 2026-12-05; it ignores `*.nc`). Add ignore rules for the media folders before the first render, and say so in the PR, since `.gitignore` is shared. Put it on shared storage (to be decided in `docs/PROJECT.md` open questions) and commit only the Remotion source and this brief.
+Keep rendered media **out of Git**. It's large, and `.gitignore` does not ignore `.mp4` or `.png` (checked 2026-12-05; it ignores `*.nc`). Add ignore rules for the media folders before the first render, and say so in the PR, since `.gitignore` is shared. Put it on shared storage (to be decided in `docs/hackathon/PROJECT.md` open questions) and commit only the Remotion source and this brief.
 
 ```
 keyframes/  rest_01_ship.png  rest_02_satellite.png  rest_03_radar.png  rest_03b_layers.png

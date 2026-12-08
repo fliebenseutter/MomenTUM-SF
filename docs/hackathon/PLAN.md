@@ -1,8 +1,10 @@
 # PLAN: dromos
 
+> **Archived.** Working document from the MomenTUM SF hackathon (Dec 5–6, 2026), kept as it was at the end of the event. Open questions and owners below are no longer tracked.
+
 *dromos* (working title): satellite ice detection → ice-aware routes for Arctic shipping, running on Chalk.
 
-Agreed in the grill-me session on 2026-12-05. Research basis: [`docs/research/fliebenseutter/2026-12-05-arctic-ice-routing/summary.md`](docs/research/fliebenseutter/2026-12-05-arctic-ice-routing/summary.md). This is a prototype: the story and Chalk's role come first. Scientific gaps are listed as **technical gaps**, not hidden.
+Agreed in the grill-me session on 2026-12-05. Research basis: [`docs/research/fliebenseutter/2026-12-05-arctic-ice-routing/summary.md`](../research/fliebenseutter/2026-12-05-arctic-ice-routing/summary.md). This is a prototype: the story and Chalk's role come first. Scientific gaps are listed as **technical gaps**, not hidden.
 
 ## 1. Scope
 
@@ -74,7 +76,7 @@ The **demo deployment** (first mainline `chalk apply`) is owned by Ferdinand, wi
 | **Rehearse** | Sun 10:00–12:30 | Pitch runs ×3, backup video, slides final |
 | **Submit** | Sun ≤ 12:45 | Submission done before 13:00 |
 
-Merge to `main` every 30–90 minutes (AGENTS.md flow). Agree the sleep shifts as a team.
+Merge to `main` every 30–90 minutes (the team's PR review and auto-merge flow). Agree the sleep shifts as a team.
 
 ## 5. Pitch: our answers to the four judging criteria
 

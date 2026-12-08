@@ -5,7 +5,7 @@ Endpoints:
   GET /health                         → {"ok": true}
   GET /runs                           → list of route runs on the volume
   GET /routes?run=r1[&date=...][&ship_class=...][&variant=...]
-                                      → GeoJSON FeatureCollection in the shared route format (PLAN.md §3),
+                                      → GeoJSON FeatureCollection in the shared route format (docs/hackathon/PLAN.md §3),
                                         plus properties.no_route = jobs where no compliant path exists
                                         and properties.failed = jobs that crashed (route unknown)
 CORS is open so the UI can call it from a browser.

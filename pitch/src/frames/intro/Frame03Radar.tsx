@@ -7,7 +7,7 @@ import { Satellite, Stars } from "./art";
 // Frame 03 (brief §5): side cross-section of the sea, like a textbook diagram. A side-looking radar
 // beam sweeps left to right: rough surfaces (ridged multi-year ice, wind-roughened water) send a
 // bright echo back, smooth ones (new ice, calm water) reflect it away. Illustrative, no numbers.
-// Never claim the satellite measures thickness (brief §5, PLAN.md §7).
+// Never claim the satellite measures thickness (brief §5, docs/hackathon/PLAN.md §7).
 export const LOOP_03 = 8 * FPS;
 export const WL = 470; // waterline (screen y)
 /** Small satellite, upper left. The 02→03 transition flies frame 02's satellite to exactly here. */

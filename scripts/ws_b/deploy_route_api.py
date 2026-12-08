@@ -7,7 +7,7 @@ the replica started, so redeploy after new route runs to serve them.
     uv run python scripts/ws_b/deploy_route_api.py url
     uv run python scripts/ws_b/deploy_route_api.py delete
 
-Owner: fliebenseutter (demo deployment owner per docs/PROJECT.md). The endpoint is unauthenticated so
+Owner: fliebenseutter (demo deployment owner per docs/hackathon/PROJECT.md). The endpoint is unauthenticated so
 the UI can fetch from a browser. It only serves route GeoJSON, nothing sensitive.
 """
 

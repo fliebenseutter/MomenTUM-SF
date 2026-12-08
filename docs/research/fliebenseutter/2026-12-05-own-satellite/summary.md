@@ -4,7 +4,7 @@
 
 **Purpose:** the "future" part of the dromos pitch. Today dromos runs on public satellite data. That is the demonstrator. Next, we launch our own satellites, so we own the full data stack. That data is then fused with the public sources to make the routes better. This page backs that claim with an orbit design, a business case and an outlook. It is high level, because the pitch has three minutes for everything.
 
-**Claim labels** (`AGENTS.md`):
+**Claim labels:**
 - *verified*: we read it on the cited page, or computed it with the scripts here.
 - *reported*: a secondary source that we did not check ourselves.
 - *speculation*: our own assumption.
@@ -25,7 +25,7 @@
 |---|---|---|
 | **Fresh** | Sentinel-1 repeats its orbit every 12 days per satellite (*verified*, ESA SentiWiki). Over the Arctic that means roughly one look a day, and the near-real-time product arrives within 3 h, with 1 h as the goal (*reported*) | A look every **≈1 h** at 70–75°N with 6 satellites (*verified*, `orbit.py`). Svalbard downlink on **96%** of orbits, so data can be on Chalk minutes after the pass |
 | **Safe** | We depend on others' satellites and policies. **Sentinel-1B** failed in Dec 2021, and Europe flew a single radar satellite until 1C became operational in May 2025 (*verified*, ESA). Replacement data could not fully cover sea-ice drift (*reported*). In 2026 **Planet** withheld regional imagery indefinitely at a government's request (*verified*, Al Jazeera) | We decide what gets imaged, when, and who sees it. Customer routes and fleet positions never leave our stack, which is the data-security argument |
-| **Better** | Our model learns from sensors built for other missions: mixed modes, mixed calibration | One sensor stack built for sea ice, with every image in the same calibration. The model is trained on exactly the data it runs on. AIS from the same satellites gives the validation data we lack today (no free Arctic AIS, `PLAN.md` §8) |
+| **Better** | Our model learns from sensors built for other missions: mixed modes, mixed calibration | One sensor stack built for sea ice, with every image in the same calibration. The model is trained on exactly the data it runs on. AIS from the same satellites gives the validation data we lack today (no free Arctic AIS, `docs/hackathon/PLAN.md` §8) |
 | **Cheaper than buying** | Buying commercial SAR for 1M km² a day at the $0.46/km² catalog strip price costs ≈ **€154M a year** (*reported* price; *speculation*: the area, and that six smallsats can image that much a day given their duty cycle; `economics.py`) | The full constellation costs ≈ €94M once (*speculation*) |
 
 Pitch line: ***"We stop renting the eyes our safety depends on."***

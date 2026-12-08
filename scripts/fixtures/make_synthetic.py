@@ -5,7 +5,7 @@
 """Generate SYNTHETIC dromos fixtures so the UI and routing can start before real data exists.
 
 Writes to data/fixtures/:
-  ice_nwp_20240915_synthetic.nc        ice grid in the shared format (PLAN.md §3)
+  ice_nwp_20240915_synthetic.nc        ice grid in the shared format (docs/hackathon/PLAN.md §3)
   ice_nwp_20240915_synthetic_sic.csv   same SIC as lat,long,SIC for MeshiPhi's `scalar_csv` loader
   routes_nwp_20240915_synthetic.geojson  three example routes in the shared route format
   currents_zero_nwp.csv                zero ocean currents (lat,long,uC,vC) for PolarRoute

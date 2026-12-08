@@ -45,7 +45,7 @@ def fuse_arrays(bg: dict[str, np.ndarray], bg_lat, bg_lon, bg_land: np.ndarray,
 
 
 def fuse(bg_ds, model_ds):
-    """xarray wrapper: model grid over background grid, both in the shared format (PLAN.md §3)."""
+    """xarray wrapper: model grid over background grid, both in the shared format (docs/hackathon/PLAN.md §3)."""
     for need in ("coverage",):
         if need not in model_ds:
             raise ValueError(f"model grid lacks '{need}'; export it with dromos.model.infer (WS A)")

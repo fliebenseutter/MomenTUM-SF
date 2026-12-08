@@ -1,4 +1,4 @@
-"""Model input sets for the context toggle (PLAN.md §5, criterion 2).
+"""Model input sets for the context toggle (docs/hackathon/PLAN.md §5, criterion 2).
 
 Variable names are the AI4Arctic Ready-To-Train ones (checked on a downloaded scene,
 20180311T111524_cis_prep.nc). SAR-grid variables are 80 m; the rest are on the 2 km grid.
