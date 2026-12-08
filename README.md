@@ -31,7 +31,7 @@ Sentinel-1 SAR + AMSR2 + thermal ──► U-Net ice model ──► ice grid �
 
 Chalk does the heavy lifting:
 
-- **Training.** It trains a 5-member U-Net ensemble on one H100 in a Chalk Sandbox, with the data and weights on Chalk Volumes.
+- **Training.** It trains five U-Nets (three input sets, three seeds for the best one) on one H100 in a Chalk Sandbox, and the three seeds form the uncertainty ensemble. The data and weights live on Chalk Volumes.
 - **Routing.** It fans route jobs out in parallel, one sandbox per date × ship class × variant.
 - **Serving.** It serves the routes from an HTTP API on a Chalk ScalingGroup.
 

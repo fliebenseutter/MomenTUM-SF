@@ -76,7 +76,7 @@ The **demo deployment** (first mainline `chalk apply`) is owned by Ferdinand, wi
 | **Rehearse** | Sun 10:00–12:30 | Pitch runs ×3, backup video, slides final |
 | **Submit** | Sun ≤ 12:45 | Submission done before 13:00 |
 
-Merge to `main` every 30–90 minutes (AGENTS.md flow). Agree the sleep shifts as a team.
+Merge to `main` every 30–90 minutes (the team's PR review and auto-merge flow). Agree the sleep shifts as a team.
 
 ## 5. Pitch: our answers to the four judging criteria
 
