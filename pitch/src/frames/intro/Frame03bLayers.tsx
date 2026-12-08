@@ -10,7 +10,7 @@ import { CAM_3B, css, ORIGIN, PERSPECTIVE, planeMatrix, project3, type Cam3 } fr
 // Frame 03b (brief §5): angled view of the sea with three glass sheets above it. On a timer the sheets
 // fill in: radar only (with a false ice patch where wind roughened the water), + passive microwave
 // (the false patch goes), + thermal (edges sharpen), + ship class (go / caution / blocked).
-// Mirrors the live context toggle (PLAN.md §5). Schematic map, not data: no numbers.
+// Mirrors the live context toggle (docs/hackathon/PLAN.md §5). Schematic map, not data: no numbers.
 /** One-shot length (frame 03b no longer loops). */
 export const ONCE_03B = Math.round(6.5 * FPS);
 /** Sheet heights above the sea plane's sheet level, bottom to top (plane px, scaled with the camera). */

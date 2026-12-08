@@ -95,7 +95,7 @@ This round replaces the frame table below; the table further down is kept for it
 Before the pitch, open this in a browser tab:
 
 ```
-https://crtcc97c7d38-dromos-route-api.mdwje5.svls.customers.gcp.chalk.ai/routes?run=r2&date=2024-08-25&ship_class=PC7
+<route-api-url>/routes?run=r2&date=2024-08-25&ship_class=PC7
 ```
 
 *Verified 2026-12-06:* it returns one feature, `ship_class: PC7, variant: ice_aware, distance_nm: 1167.4, duration_h: 92.2, blocked: false`. Reload it once just before going on stage, so the ScalingGroup is warm.

@@ -1,8 +1,10 @@
 # PLAN: dromos
 
+> **Archived.** Working document from the MomenTUM SF hackathon (Dec 5–6, 2026), kept as it was at the end of the event. Open questions and owners below are no longer tracked.
+
 *dromos* (working title): satellite ice detection → ice-aware routes for Arctic shipping, running on Chalk.
 
-Agreed in the grill-me session on 2026-12-05. Research basis: [`docs/research/fliebenseutter/2026-12-05-arctic-ice-routing/summary.md`](docs/research/fliebenseutter/2026-12-05-arctic-ice-routing/summary.md). This is a prototype: the story and Chalk's role come first. Scientific gaps are listed as **technical gaps**, not hidden.
+Agreed in the grill-me session on 2026-12-05. Research basis: [`docs/research/fliebenseutter/2026-12-05-arctic-ice-routing/summary.md`](../research/fliebenseutter/2026-12-05-arctic-ice-routing/summary.md). This is a prototype: the story and Chalk's role come first. Scientific gaps are listed as **technical gaps**, not hidden.
 
 ## 1. Scope
 

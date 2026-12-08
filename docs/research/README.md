@@ -23,7 +23,7 @@ docs/research/
 - Commit only to your own folder and lane file. To comment on someone else's research, open a PR comment or add a row/note in `COMPARISON.md`.
 - Mark claims **[verified]** (link/command/output), **[reported]** (from a source you didn't check) or **[speculation]**.
 - No datasets, rasters, weights or credentials here. Small images (< 1 MB) and CSV samples (< 1 MB) are fine; link to large data instead.
-- Commit from a branch and open a small PR (see `CONTRIBUTING.md`):
+- Commit from a branch and open a small PR:
 
 ```bash
 git switch main && git pull --ff-only

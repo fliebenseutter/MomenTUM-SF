@@ -112,7 +112,7 @@ def build_inputs(ds: xr.Dataset, ship_class: str, variant: str, workdir: Path, c
         blk = blk | polaris.elevated(rio, ship_class)
 
     elev_risk = polaris.elevated(rio, ship_class)
-    has_thickness = "thickness" in ds  # optional in PLAN.md §3; without it fall back to MeshiPhi's climatology
+    has_thickness = "thickness" in ds  # optional in docs/hackathon/PLAN.md §3; without it fall back to MeshiPhi's climatology
     use_thickness_csv = has_thickness or variant == "naive"  # naive is ice-free: zero thickness, never climatology
     thick = np.nan_to_num(ds["thickness"].values[0]) if has_thickness else np.zeros_like(sic)
 

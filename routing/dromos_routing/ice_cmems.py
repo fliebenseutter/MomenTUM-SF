@@ -1,4 +1,4 @@
-"""Copernicus Marine Arctic ice → dromos shared ice-grid format (PLAN.md §3).
+"""Copernicus Marine Arctic ice → dromos shared ice-grid format (docs/hackathon/PLAN.md §3).
 
 Source: ARCTIC_ANALYSISFORECAST_PHY_002_001, dataset cmems_mod_arc_phy_anfc_6km_detided_P1D-m
 (TOPAZ/NERSC-HYCOM model, daily, 2024-07-19 onward). Needs a Copernicus Marine login (`copernicusmarine login`).

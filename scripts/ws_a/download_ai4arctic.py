@@ -1,4 +1,4 @@
-"""Download an AI4Arctic Ready-To-Train subset from figshare (WS A, PLAN.md §2).
+"""Download an AI4Arctic Ready-To-Train subset from figshare (WS A, docs/hackathon/PLAN.md §2).
 
 Standard library only, so it runs in a bare python image inside a Chalk sandbox,
 writing straight into the `ai4arctic` Chalk Volume.

@@ -26,4 +26,4 @@ One row per candidate, from all lanes. Merge duplicates (same physics, different
 
 ## Team decision
 
-Record the final choice in the decision log in `docs/PROJECT.md`.
+Record the final choice in the decision log in `docs/hackathon/PROJECT.md`.

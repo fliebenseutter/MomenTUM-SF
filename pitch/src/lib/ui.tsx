@@ -66,7 +66,7 @@ export const Title: React.FC<{ kicker?: string; title: string; opacity?: number 
 );
 
 /**
- * Honesty tag (PLAN.md §5). Synthetic fixtures get a loud "illustrative" tag; real data gets its
+ * Honesty tag (docs/hackathon/PLAN.md §5). Synthetic fixtures get a loud "illustrative" tag; real data gets its
  * source credits, one per ice input (prepare-data: Copernicus Marine requires "E.U. Copernicus Marine Service
  * Information", OSI SAF "Copyright EUMETSAT"; the AI model credits AI4Arctic / Sentinel-1).
  */

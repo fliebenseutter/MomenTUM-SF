@@ -1,6 +1,6 @@
 // Builds src/data/scene.json (git-ignored) from the shared fixtures for the Remotion frames.
 //
-// Inputs (PLAN.md §3 formats), looked up in DROMOS_FIXTURES (default ../data/fixtures):
+// Inputs (docs/hackathon/PLAN.md §3 formats), looked up in DROMOS_FIXTURES (default ../data/fixtures):
 //   routes_<corridor>_<YYYYMMDD>_<source>.geojson   route FeatureCollection
 //   ice_<corridor>_<YYYYMMDD>_<source>[_*].nc       ice grid (NetCDF4: SIC %, SOD POLARIS index, optional land,
 //                                                   SIC_std, and `coverage` on a WS A model grid)
@@ -32,7 +32,7 @@ const fail = (msg) => {
 };
 
 // The default scene is pinned file by file, so new fixtures never change the default renders.
-// Hero scenes (decision log in docs/PROJECT.md) pin their files by path, relative to the repo root: the dromos route
+// Hero scenes (decision log in docs/hackathon/PROJECT.md) pin their files by path, relative to the repo root: the dromos route
 // and the conventional detour (hero GeoJSON), the fresh ice grid dromos planned on, the week-old coarse grid the
 // conventional ship planned on, and compare.json for the scenario assumptions (fuel price, day rate).
 const DEFAULT_SCENE = "nwp_20240825";

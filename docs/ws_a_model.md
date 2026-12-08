@@ -1,6 +1,6 @@
 # WS A: data and model (runbook)
 
-Owner: `fabianfrankwerner`. Plan: [PLAN.md §2](../PLAN.md). Output contract: `dromos/ice_grid.py` (PLAN.md §3, as merged in #14).
+Owner: `fabianfrankwerner`. Plan: [PLAN.md §2](hackathon/PLAN.md). Output contract: `dromos/ice_grid.py` (docs/hackathon/PLAN.md §3, as merged in #14).
 
 ## What exists
 

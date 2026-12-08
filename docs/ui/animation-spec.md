@@ -6,7 +6,7 @@ Status: draft by fabianfrankwerner, 2026-12-06, pending review by rhat27 (owner 
 
 **Code is the source of truth.** Tokens live in `pitch/src/lib/theme.ts`, shared components in `pitch/src/lib/ui.tsx` and the logo in `pitch/src/lib/ChalkLogo.tsx`. Use them, and don't copy hex values into frames. If this spec and `theme.ts` disagree, fix one of them in the same PR.
 
-Claim labels follow `AGENTS.md`. Values marked *verified* were read from chalk.ai's production CSS and HTML on 2026-12-06: the three `/_next/static/chunks/*.css` files and the nav bar markup.
+Values marked *verified* were read from chalk.ai's production CSS and HTML on 2026-12-06: the three `/_next/static/chunks/*.css` files and the nav bar markup.
 
 ---
 

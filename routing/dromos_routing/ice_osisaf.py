@@ -1,4 +1,4 @@
-"""OSI SAF sea-ice concentration climate data record → dromos shared ice-grid format (PLAN.md §3).
+"""OSI SAF sea-ice concentration climate data record → dromos shared ice-grid format (docs/hackathon/PLAN.md §3).
 
 Historical background for WS A model dates (2018-2021), which the CMEMS forecast (2024-07-19 onward)
 does not cover. No login needed; files come over plain HTTP from the MET Norway THREDDS server:

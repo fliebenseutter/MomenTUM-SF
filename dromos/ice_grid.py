@@ -1,4 +1,4 @@
-"""Shared ice-grid format (PLAN.md §3), the hand-off from WS A (model) to WS B (routing).
+"""Shared ice-grid format (docs/hackathon/PLAN.md §3), the hand-off from WS A (model) to WS B (routing).
 
 One NetCDF per corridor and date, ``ice_<corridor>_<YYYYMMDD>_<source>.nc``:
 

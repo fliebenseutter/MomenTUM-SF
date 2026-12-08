@@ -1,8 +1,8 @@
 
 [project]
-name = "chalk-project"
+name = "dromos"
 version = "0.1.0"
-description = "Chalk project"
+description = "Satellite sea-ice maps to POLARIS-compliant Arctic shipping routes, on Chalk"
 readme = "README.md"
 requires-python = ">=3.11,<3.15"
 dependencies = [

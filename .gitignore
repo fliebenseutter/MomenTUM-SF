@@ -35,6 +35,9 @@ secrets.*
 *.secret
 .chalk.yml
 .netrc
+_netrc
+.dodsrc
+.urs_cookies
 # Holds secrets when written by `chalk mcp configure-claude --claude-scope project`; use user scope instead
 .mcp.json
 
