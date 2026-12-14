@@ -1,4 +1,4 @@
-Required Notice: Copyright 2026 Ferdinand Lieben-Seutter, Fabian Frank Werner and rhat27 (https://github.com/fliebenseutter/MomenTUM-SF)
+Required Notice: Copyright 2026 Ferdinand Lieben-Seutter, Fabian Frank Werner and Rupert Hatschek (https://github.com/fliebenseutter/MomenTUM-SF)
 
 Third-party code bundled in this repository (for example the React build inside deck/deck.js) and third-party data keep their own licenses and terms.
 
