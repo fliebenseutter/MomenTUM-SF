@@ -71,6 +71,6 @@ Data: E.U. Copernicus Marine Service, EUMETSAT OSI SAF, the AI4Arctic dataset (E
 
 ## License
 
-Copyright 2026 Ferdinand Lieben-Seutter, Fabian Frank Werner and rhat27.
+Copyright 2026 Ferdinand Lieben-Seutter, Fabian Frank Werner and Rupert Hatschek.
 
-This project is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). You may use, study and modify it for noncommercial purposes, such as personal projects, research and education. **Commercial use is not permitted.** For a commercial license, contact the team.
+This project is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). You may use, study and modify it for noncommercial purposes, such as personal projects, research and education. **Commercial use is not permitted.** For a commercial license, we kindly ask you to contact the team.
