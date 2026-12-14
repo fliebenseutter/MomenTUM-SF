@@ -68,3 +68,9 @@ This is a hackathon prototype, not navigation software. The fuel and cost figure
 [Ferdinand Lieben-Seutter](https://github.com/fliebenseutter) (routing, Chalk deployment) · [Fabian Frank Werner](https://github.com/fabianfrankwerner) (data and ice model) · [rhat27](https://github.com/rhat27) (UI and pitch)
 
 Data: E.U. Copernicus Marine Service, EUMETSAT OSI SAF, the AI4Arctic dataset (ESA Sentinel-1, AMSR2). Routing: [PolarRoute](https://github.com/bas-logist/PolarRoute) by the British Antarctic Survey.
+
+## License
+
+Copyright 2026 Ferdinand Lieben-Seutter, Fabian Frank Werner and rhat27.
+
+This project is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). You may use, study and modify it for noncommercial purposes, such as personal projects, research and education. **Commercial use is not permitted.** For a commercial license, contact the team.
